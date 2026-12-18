@@ -5651,3 +5651,21 @@ button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible
 .desp-prog-row .desp-prog-header { display: flex; justify-content: space-between; gap: 12px; }
 /* Janela aberta no celular: o menu de baixo não cobre os botões */
 body:has(.modal.active) .mobile-nav { display: none; }
+
+/* Dívidas quitadas */
+.quitadas { border-top: 1px solid var(--linha); }
+.quitadas summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 10px 20px; cursor: pointer; list-style: none; font-size: 14px; }
+.quitadas summary::-webkit-details-marker { display: none; }
+.quitadas > summary { font-weight: 600; color: var(--gold); }
+.quitadas > summary::after { content: 'Ver'; font-size: 13px; }
+.quitadas[open] > summary::after { content: 'Ocultar'; }
+.quitada { border-top: 1px solid var(--linha); }
+.quitada small { display: block; margin-top: 2px; font-size: 13px; color: var(--text-sub); }
+.quitada-valor { font-weight: 600; white-space: nowrap; }
+.quitada-corpo { padding: 4px 20px 16px; font-size: 14px; max-width: 640px; }
+.quitada-corpo h4 { margin: 14px 0 4px; font-size: 13px; font-weight: 600; color: var(--text-sub); }
+.quitada-linha { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; }
+.quitada-linha span:last-child { white-space: nowrap; font-weight: 600; }
+.quitada-acoes { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.quitada-btn { min-height: 40px; padding: 0 14px; border: 1px solid var(--linha); border-radius: 8px; background: none; color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
+.quitada-btn.perigo { color: var(--red); }

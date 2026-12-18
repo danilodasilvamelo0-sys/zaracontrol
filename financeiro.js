@@ -61,7 +61,6 @@
     // Estado da aplicação
     let mesSelecionado = '';
     let anoSelecionado = new Date().getFullYear();
-    let viewMode = 'ativos';
     let itemEditando = null;
     let emprestimoSelecionado = null;
 
@@ -503,16 +502,6 @@
         }
     }
 
-    function verComprovanteHistoricoArquivado(emprestimoId, historicoIdx) {
-        // Busca tanto em ativos quanto em arquivados
-        let emp = financeiro.emprestimos.find(e => String(e.id) === String(emprestimoId));
-        if (!emp) {
-            emp = financeiro.arquivados?.emprestimos?.find(e => String(e.id) === String(emprestimoId));
-        }
-        if (emp?.historico?.[historicoIdx]?.comprovante) {
-            verComprovante(emp.historico[historicoIdx].comprovante);
-        }
-    }
 
     // ==========================================
     // MODAIS
@@ -1183,6 +1172,7 @@
 
     function gerarInstanciasReceitas() {
         const key = getMesAnoKey();
+        let gerou = false;
         if (!financeiro.receitasMes[key]) {
             financeiro.receitasMes[key] = [];
         }
@@ -1200,6 +1190,7 @@
 
             const jaExiste = financeiro.receitasMes[key].some(r => r.modeloId === modelo.id);
             if (!jaExiste) {
+                gerou = true;
                 financeiro.receitasMes[key].push({
                     id: gerarId(),
                     modeloId: modelo.id,
@@ -1213,7 +1204,7 @@
             }
         });
 
-        gravarLocal();
+        if (gerou) gravarLocal();
     }
 
     function getReceitasMes() {
@@ -1462,6 +1453,7 @@
     // Gera instâncias mensais das despesas fixas ativas
     function gerarInstanciasDespesasFixas() {
         const key = getMesAnoKey();
+        let gerou = false;
         
         // SÓ PROCESSAR MESES DE 2026 EM DIANTE
         if (key < '2026-01') {
@@ -1480,6 +1472,7 @@
             const existente = financeiro.despesasFixasMes[key].find(d => String(d.modeloId) === String(modelo.id) && !d.atrasada && !d.mesOrigem);
             if (existente && existente.estimado && !existente.pago) existente.valor = modelo.valor;
             if (!existente) {
+                gerou = true;
                 financeiro.despesasFixasMes[key].push({
                     id: gerarId(),
                     modeloId: modelo.id,
@@ -1518,7 +1511,7 @@
         // é mantido apenas para compatibilidade com dados já salvos
         // anteriormente a esta mudança.
 
-        gravarLocal();
+        if (gerou) gravarLocal();
     }
 
 
@@ -3249,7 +3242,6 @@
             emp.jurosAcumulados = 0;
             emp.arquivado = true;
             emp.arquivadoEm = new Date().toISOString();
-            financeiro.arquivados.emprestimos.push(emp);
         }
 
         salvarDados();
@@ -3340,7 +3332,6 @@
         if (emp.principal <= 0 && (emp.jurosAcumulados || 0) <= 0) {
             emp.arquivado = true;
             emp.arquivadoEm = new Date().toISOString();
-            financeiro.arquivados.emprestimos.push(emp);
             mostrarStatus('Dívida quitada e arquivada!', 'success');
         } else {
             mostrarStatus('Amortização: ' + formatarMoeda(valor), 'success');
@@ -3460,7 +3451,6 @@
             emp.principal = 0;
             emp.arquivado = true;
             emp.arquivadoEm = new Date().toISOString();
-            financeiro.arquivados.emprestimos.push(emp);
             msg = '🎉 Última parcela paga! Dívida quitada e arquivada.';
         }
 
@@ -3622,31 +3612,7 @@
         });
     }
 
-    // Toggle menu de ações
-    function toggleMenuAcoes(id) {
-        // Fechar todos os outros menus
-        document.querySelectorAll('.menu-acoes-dropdown').forEach(menu => {
-            if (menu.id !== `menuAcoes-${id}`) {
-                menu.classList.remove('active');
-            }
-        });
-        
-        const menu = document.getElementById(`menuAcoes-${id}`);
-        menu.classList.toggle('active');
-    }
 
-    function fecharMenuAcoes() {
-        document.querySelectorAll('.menu-acoes-dropdown').forEach(menu => {
-            menu.classList.remove('active');
-        });
-    }
-
-    // Fechar menu ao clicar fora
-    document.addEventListener('click', function(e) {
-        if (!e.target.closest('.menu-acoes-container')) {
-            fecharMenuAcoes();
-        }
-    });
 
     // Iniciar processo de exclusão com modal
     function iniciarExclusaoEmprestimo(id, teveMovimentacao) {
@@ -3744,6 +3710,7 @@
         const idExcluir = itemEditando.id;
                 
         financeiro.emprestimos = financeiro.emprestimos.filter(e => String(e.id) !== String(idExcluir));
+        financeiro.arquivados.emprestimos = financeiro.arquivados.emprestimos.filter(e => String(e.id) !== String(idExcluir));
         
         salvarDados();
         fecharModal('modalExcluir');
@@ -4188,17 +4155,6 @@
 
 
     function renderizar() {
-        if (viewMode === 'arquivados') {
-            renderizarArquivados();
-            return;
-        }
-
-        // Restaurar exibição normal (caso venha do modo arquivados)
-        const empTableWrapperNormal = document.querySelector('#sectionEmprestimos .table-container');
-        const empArqContainerNormal = document.getElementById('emprestimosArquivadosContainer');
-        if (empTableWrapperNormal) empTableWrapperNormal.style.display = '';
-        if (empArqContainerNormal) { empArqContainerNormal.style.display = 'none'; empArqContainerNormal.innerHTML = ''; }
-
         // Gerar instâncias de receitas recorrentes
         gerarInstanciasReceitas();
 
@@ -5205,6 +5161,8 @@
             `;
         }).join('');
 
+        renderizarQuitadas();
+
         // === CARDS DE RESERVAS ===
         const reservasContainer = document.getElementById('reservasContainer');
         const todasReservas = financeiro.economias || [];
@@ -5289,107 +5247,32 @@
         }).join('');
     }
 
-    // Renderizar itens arquivados
-    function renderizarArquivados() {
-        // Limpar tabelas ativas
-        document.getElementById('receitasFixasTable').innerHTML = '';
-        document.getElementById('receitasVariaveisTable').innerHTML = '';
-        document.getElementById('despesasFixasTable').innerHTML = '';
-        document.getElementById('despesasVariaveisTable').innerHTML = '';
-        document.getElementById('despesasAvulsasTable').innerHTML = '';
-        document.getElementById('reservasContainer').innerHTML = '';
-        
-        // Mostrar empréstimos arquivados
-        const empArquivados = financeiro.emprestimos.filter(e => e.arquivado);
-        // No modo arquivado, usar div separada (o tbody da tabela é para ativos)
-        const empTableWrapper = document.querySelector('#sectionEmprestimos .table-container');
-        const empArqContainer = document.getElementById('emprestimosArquivadosContainer');
-        const empContainer = empArqContainer;
-        if (empTableWrapper) empTableWrapper.style.display = 'none';
-        if (empArqContainer) empArqContainer.style.display = 'block';
-        
-        if (empArquivados.length === 0) {
-            empContainer.innerHTML = '<div class="empty-state">Nenhum item arquivado</div>';
-            return;
-        }
-
-        empContainer.innerHTML = empArquivados.map(e => {
-            // Renderizar histórico com comprovantes
-            const historicoComComprovantes = (e.historico || [])
-                .filter(h => h.comprovante)
-                .map((h, idx) => {
-                    const tipoLabel = h.tipo === 'pagamento_juros' ? 'Juros' : 
-                                     h.tipo === 'amortizacao' ? 'Amortização' : h.tipo;
-                    return `<button class="comprovante" onclick="verComprovanteHistoricoArquivado(${e.id}, ${e.historico.indexOf(h)})" 
-                            title="${tipoLabel} - ${formatarMoeda(h.valor)}" style="margin:2px;">
-                            Anexo: ${tipoLabel}
-                    </button>`;
-                }).join('');
-
-            // Verificar se teve movimentações reais
-            const teveMovimentacao = (e.totalJurosPagos || 0) > 0 || (e.totalAmortizado || 0) > 0;
-
-            return `
-                <div class="emprestimo-card arquivado">
-                    <div class="emprestimo-card-header">
-                        <div class="emprestimo-card-title">
-                            ${e.descricao}
-                            <span class="badge arquivado">Quitado</span>
-                            <small>Arquivado em ${formatarData(e.arquivadoEm?.split('T')[0])}</small>
-                        </div>
-                        <div class="menu-acoes-container">
-                            <button class="btn-menu-acoes" onclick="toggleMenuAcoes(${e.id})" title="Ações">
-                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-                                    <circle cx="12" cy="12" r="1"></circle>
-                                    <circle cx="12" cy="5" r="1"></circle>
-                                    <circle cx="12" cy="19" r="1"></circle>
-                                </svg>
-                            </button>
-                            <div class="menu-acoes-dropdown" id="menuAcoes-${e.id}">
-                                <button class="menu-acao-item" onclick="restaurarEmprestimo(${e.id}); fecharMenuAcoes();">
-                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-                                        <polyline points="1 4 1 10 7 10"></polyline>
-                                        <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
-                                    </svg>
-                                    Restaurar dívida
-                                </button>
-                                <div class="menu-acao-divisor"></div>
-                                <button class="menu-acao-item menu-acao-danger" onclick="iniciarExclusaoEmprestimo(${e.id}, ${teveMovimentacao}); fecharMenuAcoes();">
-                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-                                        <polyline points="3 6 5 6 21 6"></polyline>
-                                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-                                    </svg>
-                                    Excluir permanentemente
-                                </button>
-                            </div>
-                        </div>
+    // Dívidas quitadas: lista recolhida no fim da seção de empréstimos
+    function renderizarQuitadas() {
+        const quitadas = financeiro.emprestimos.filter(e => e.arquivado)
+            .sort((a, b) => (b.arquivadoEm || '').localeCompare(a.arquivadoEm || ''));
+        document.getElementById('empQuitadas').hidden = quitadas.length === 0;
+        document.getElementById('empQuitadasTitulo').textContent = `Dívidas quitadas (${quitadas.length})`;
+        const nomes = { juros: 'Juros', parcela: 'Parcela', amortizacao: 'Amortização', cancelamento: 'Juros cancelados', juros_gerado: 'Juros gerados' };
+        document.getElementById('empQuitadasLista').innerHTML = quitadas.map(e => {
+            const comMovimento = (e.totalJurosPagos || 0) > 0 || (e.totalAmortizado || 0) > 0;
+            const movimentos = [...(e.historicoPagamentos || [])].reverse().map(h =>
+                `<div class="quitada-linha"><span>${formatarData(h.dataPagamento || h.data)} · ${nomes[h.tipo] || h.tipo}</span><span>${formatarMoeda(h.valor)}</span></div>`).join('');
+            const anexos = (e.historico || []).map((h, i) => h.comprovante
+                ? `<button class="quitada-btn" onclick="verComprovanteHistorico('${e.id}', ${i})">Comprovante de ${formatarMoeda(h.valor)}</button>` : '').join('');
+            return `<details class="quitada">
+                <summary><span><strong>${e.descricao}</strong><small>Quitada em ${formatarData(e.arquivadoEm)}</small></span><span class="quitada-valor">${formatarMoeda(e.principalOriginal)}</span></summary>
+                <div class="quitada-corpo">
+                    <div class="quitada-linha"><span>Valor amortizado</span><span>${formatarMoeda(e.totalAmortizado || 0)}</span></div>
+                    <div class="quitada-linha"><span>Juros pagos</span><span>${formatarMoeda(e.totalJurosPagos || 0)}</span></div>
+                    ${movimentos ? '<h4>Movimentações</h4>' + movimentos : ''}
+                    <div class="quitada-acoes">${anexos}
+                        <button class="quitada-btn" onclick="restaurarEmprestimo('${e.id}')">Voltar para ativas</button>
+                        <button class="quitada-btn perigo" onclick="iniciarExclusaoEmprestimo('${e.id}', ${comMovimento})">Excluir</button>
                     </div>
-                    <div class="emprestimo-valores">
-                        <div class="emprestimo-valor-item">
-                            <label>Valor Original</label>
-                            <div class="valor">${formatarMoeda(e.principalOriginal)}</div>
-                        </div>
-                        <div class="emprestimo-valor-item">
-                            <label>Total Juros Pagos</label>
-                            <div class="valor">${formatarMoeda(e.totalJurosPagos || 0)}</div>
-                        </div>
-                        <div class="emprestimo-valor-item">
-                            <label>Total Amortizado</label>
-                            <div class="valor">${formatarMoeda(e.totalAmortizado || 0)}</div>
-                        </div>
-                    </div>
-                    ${historicoComComprovantes ? `
-                        <div style="margin-top:15px;padding-top:15px;border-top:1px solid rgba(26, 26, 26, 0.1);">
-                            <label style="font-size:0.8em;color:rgba(26, 26, 26, 0.5);display:block;margin-bottom:8px;">Anexo: Comprovantes Salvos:</label>
-                            ${historicoComComprovantes}
-                        </div>
-                    ` : ''}
                 </div>
-            `;
+            </details>`;
         }).join('');
-
-        // Ocultar empty states
-        document.querySelectorAll('.empty-state').forEach(el => el.style.display = 'none');
     }
 
     // ==========================================
@@ -5880,7 +5763,6 @@
         renderizar();
     }
 
-    // Botão "Ativos" removido — viewMode permanece 'ativos' por padrão.
 
 
 
@@ -5919,6 +5801,14 @@
                 modificado = true;
             }
         }));
+
+        // Dívidas quitadas eram guardadas duas vezes, com os comprovantes: fica só a da lista principal
+        const idsEmp = new Set(financeiro.emprestimos.map(e => String(e.id)));
+        const semRepetir = financeiro.arquivados.emprestimos.filter(e => !idsEmp.has(String(e.id)));
+        if (semRepetir.length !== financeiro.arquivados.emprestimos.length) {
+            financeiro.arquivados.emprestimos = semRepetir;
+            modificado = true;
+        }
 
         // 3. Para cada mês de 2026+, limpar instâncias atrasadas inválidas
         Object.keys(financeiro.despesasFixasMes || {}).forEach(key => {
