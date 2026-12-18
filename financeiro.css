@@ -6915,3 +6915,10 @@ font-size: 1.1em;
     background: rgba(255,107,91,0.12) !important;
     border-color: rgba(255,107,91,0.4) !important;
 }
+
+/* Backup e estado da nuvem */
+.backup-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 24px; font-size: 0.8em; }
+.backup-bar span { flex: 1 1 220px; color: rgba(255,255,255,0.75); }
+.backup-bar span.pendente { color: #f0a04b; }
+.backup-bar button { min-height: 40px; padding: 8px 16px; border-radius: 10px; border: 1px solid rgba(70,240,210,0.35); background: rgba(70,240,210,0.10); color: #46f0d2; font: inherit; font-weight: 700; cursor: pointer; }
+.backup-bar button:focus-visible { outline: 2px solid #46f0d2; outline-offset: 2px; }

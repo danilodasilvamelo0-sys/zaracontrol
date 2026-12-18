@@ -10,7 +10,7 @@
     <title>ZARA | Financeiro</title>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,300;1,400;1,500;1,600&display=swap" rel="stylesheet">
 
-<link rel="stylesheet" href="financeiro.css?v=1793650250">
+<link rel="stylesheet" href="financeiro.css?v=1797587371">
 
 </head>
 <body>
@@ -84,6 +84,14 @@
         <button class="btn-periodo-nav" onclick="navegarPeriodo(1)" title="Próximo mês"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;display:block;"><polyline points="9 18 15 12 9 6"/></svg></button>
         <button class="btn-periodo-hoje" onclick="irParaHoje()" title="Ir para mês atual">Hoje</button>
     </div>
+</div>
+
+<!-- BACKUP E ESTADO DA NUVEM -->
+<div class="backup-bar">
+    <span id="backupEstado" role="status">Verificando a nuvem…</span>
+    <button type="button" onclick="baixarBackup()">Salvar backup</button>
+    <button type="button" onclick="document.getElementById('backupArquivo').click()">Restaurar backup</button>
+    <input type="file" id="backupArquivo" accept=".json,.txt,application/json,text/plain" hidden onchange="restaurarBackup(this)">
 </div>
 
 <!-- CALENDÁRIO FINANCEIRO -->
@@ -630,7 +638,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
-<script src="financeiro.js?v=1797586602"></script>
+<script src="financeiro.js?v=1797587371"></script>
 
 <script>
 // ── PATCH v1785104432 — sobrescreve funções independente do cache ──
