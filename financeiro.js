@@ -1202,7 +1202,7 @@
             }
         });
 
-        salvarDados();
+        gravarLocal();
     }
 
     function getReceitasMes() {
@@ -1511,7 +1511,7 @@
         // é mantido apenas para compatibilidade com dados já salvos
         // anteriormente a esta mudança.
 
-        salvarDados();
+        gravarLocal();
     }
 
 
@@ -5664,87 +5664,215 @@
     // PERSISTÊNCIA (localStorage + Supabase)
     // ==========================================
     
-    function salvarDados() {
-        // Timestamp local para resolver conflito com Supabase
-        financeiro._localUpdatedAt = new Date().toISOString();
-        localStorage.setItem('financeiro_v5', JSON.stringify(financeiro));
-        salvarSupabase();
+    function gravarLocal() {
+        try {
+            localStorage.setItem('financeiro_v5', JSON.stringify(financeiro));
+            return true;
+        } catch (e) {
+            console.error('Armazenamento do navegador:', e);
+            return false;
+        }
     }
 
-    // Sincronização com fila (um envio por vez), tentativas automáticas e
-    // reenvio quando a conexão volta. Os dados SEMPRE ficam salvos no aparelho.
+    // Chamar somente quando o usuário altera algo. Gerar lançamentos do mês ou
+    // redesenhar a tela usa gravarLocal(), que não envia nada para a nuvem.
+    function salvarDados() {
+        financeiro._localUpdatedAt = new Date().toISOString();
+        const coube = gravarLocal();
+        _syncMeta.alterado = true;
+        gravarSyncMeta();
+        if (!coube) mostrarStatus('Armazenamento deste navegador cheio: mantenha a página aberta até aparecer "Sincronizado"', 'error');
+        sincronizar();
+    }
+
+    // ── Estado da sincronização neste aparelho ──
+    // base: updated_at da última versão da nuvem que este aparelho conhece
+    // alterado: há mudança do usuário ainda não enviada
+    let _syncMeta = { base: null, alterado: false };
+    try { _syncMeta = Object.assign(_syncMeta, JSON.parse(localStorage.getItem('fin_sync_v1') || '{}')); } catch (_) {}
+    function gravarSyncMeta() {
+        try { localStorage.setItem('fin_sync_v1', JSON.stringify(_syncMeta)); } catch (_) {}
+    }
+
     let _syncEmAndamento = false;
     let _syncPendente = false;
     let _syncFalhou = false;
     let _syncRetryTimer = null;
 
-    function ehErroDeRede(e) {
-        const m = String((e && (e.message || e.details)) || e || '');
-        return /load failed|failed to fetch|networkerror|network request failed|network connection|timed? ?out|aborted/i.test(m);
+    const tsNum = v => { const n = Date.parse(v || ''); return isNaN(n) ? 0 : n; };
+
+    // Quantidade de cadastros do usuário (ignora lançamentos mensais gerados)
+    function contarRegistros(d) {
+        if (!d) return 0;
+        const n = a => Array.isArray(a) ? a.length : 0;
+        const listas = ['receitas', 'despesasFixas', 'despesasVariaveis', 'despesasAvulsas', 'emprestimos', 'economias', 'receitasFixas', 'receitasAvulsas'];
+        return listas.reduce((s, k) => s + n(d[k]) + n(d.arquivados && d.arquivados[k]), 0);
     }
 
-    async function salvarSupabase() {
+    function completarEstrutura(d) {
+        const vazio = JSON.parse(JSON.stringify(dadosVazios));
+        return { ...vazio, ...d, arquivados: { ...vazio.arquivados, ...(d && d.arquivados) } };
+    }
+
+    // Junta duas versões sem perder cadastros; no mesmo registro vale a deste aparelho
+    function juntarDados(nuvem, local) {
+        const unir = (a, b) => {
+            const m = new Map();
+            (a || []).concat(b || []).forEach(x => m.set(String(x.id), x));
+            return [...m.values()];
+        };
+        const unirMeses = (a, b) => {
+            const r = {};
+            new Set([...Object.keys(a || {}), ...Object.keys(b || {})]).forEach(k => {
+                const m = new Map();
+                ((a || {})[k] || []).concat((b || {})[k] || []).forEach(x => {
+                    const chave = x.modeloId && !x.atrasada ? 'm' + x.modeloId : 'i' + x.id;
+                    const atual = m.get(chave);
+                    if (atual && (atual.pago || atual.recebido) && !(x.pago || x.recebido)) return;
+                    m.set(chave, x);
+                });
+                r[k] = [...m.values()];
+            });
+            return r;
+        };
+        const n = completarEstrutura(nuvem), l = completarEstrutura(local);
+        const res = { ...n, ...l, arquivados: {} };
+        Object.keys(dadosVazios).forEach(k => {
+            if (Array.isArray(dadosVazios[k])) res[k] = unir(n[k], l[k]);
+        });
+        Object.keys(dadosVazios.arquivados).forEach(k => { res.arquivados[k] = unir(n.arquivados[k], l.arquivados[k]); });
+        res.despesasFixasMes = unirMeses(n.despesasFixasMes, l.despesasFixasMes);
+        res.receitasMes = unirMeses(n.receitasMes, l.receitasMes);
+        return res;
+    }
+
+    // Cópia de segurança neste aparelho (IndexedDB) antes de qualquer substituição
+    function guardarCopia(dados, motivo) {
+        if (contarRegistros(dados) === 0) return Promise.resolve();
+        return new Promise((ok, erro) => {
+            const req = indexedDB.open('zara_backup', 1);
+            req.onupgradeneeded = () => req.result.createObjectStore('financeiro', { keyPath: 'quando' });
+            req.onerror = () => erro(req.error);
+            req.onsuccess = () => {
+                const tx = req.result.transaction('financeiro', 'readwrite');
+                const st = tx.objectStore('financeiro');
+                st.put({ quando: new Date().toISOString(), motivo, dados: JSON.parse(JSON.stringify(dados)) });
+                st.getAllKeys().onsuccess = e => e.target.result.slice(0, -15).forEach(k => st.delete(k));
+                tx.oncomplete = () => { req.result.close(); ok(); };
+                tx.onerror = tx.onabort = () => { req.result.close(); erro(tx.error); };
+            };
+        }).catch(e => console.warn('Cópia de segurança não gravada:', e));
+    }
+
+    function usuarioEditando() {
+        return !!document.querySelector('.modal.active, .form-container.active');
+    }
+
+    function aplicarDados(d) {
+        financeiro = completarEstrutura(d);
+        limparDadosAntigos();
+        gerarInstanciasDespesasFixas();
+        gravarLocal();
+        renderizar();
+    }
+
+    async function sincronizar() {
         if (!useSupabase) return;
-        // Se já há um envio em andamento, apenas marca que precisa reenviar o dado mais novo
         if (_syncEmAndamento) { _syncPendente = true; return; }
         _syncEmAndamento = true;
+        clearTimeout(_syncRetryTimer);
         try {
             do {
                 _syncPendente = false;
-                await enviarSupabaseComRetry();
+                await sincronizarUmaVez();
             } while (_syncPendente);
+            _syncFalhou = false;
+        } catch (e) {
+            console.error('Falha ao sincronizar:', e);
+            const avisar = !_syncFalhou || _syncMeta.alterado;
+            _syncFalhou = true;
+            if (avisar) {
+                mostrarStatus(_syncMeta.alterado
+                    ? 'Nuvem sem resposta: alteração salva só neste aparelho, vou tentar de novo'
+                    : 'Nuvem sem resposta: mostrando os dados deste aparelho', 'info');
+            }
+            _syncRetryTimer = setTimeout(sincronizar, 30000);
         } finally {
             _syncEmAndamento = false;
         }
     }
 
-    async function enviarSupabaseComRetry() {
-        const esperas = [0, 1500, 4000];
-        let ultimoErro = null;
-        for (let i = 0; i < esperas.length; i++) {
-            if (esperas[i]) await new Promise(r => setTimeout(r, esperas[i]));
-            try {
-                const _ts = financeiro._localUpdatedAt || new Date().toISOString();
-                const { error } = await supabaseClient.from('financeiro').upsert({
-                    id: USER_ID,
-                    user_id: USER_ID,
-                    dados: financeiro,
-                    updated_at: _ts
-                });
-                if (!error) {
-                    _syncFalhou = false;
-                    clearTimeout(_syncRetryTimer);
-                    mostrarStatus('Sincronizado', 'success');
-                    return true;
-                }
-                ultimoErro = error;
-                if (!ehErroDeRede(error)) break; // erro do servidor (permissão etc.) — repetir não adianta
-            } catch (e) {
-                ultimoErro = e;
-                if (!ehErroDeRede(e)) break;
+    async function sincronizarUmaVez() {
+        // 1. A nuvem mudou desde a última vez? (consulta leve, sem baixar os dados)
+        const v = await supabaseClient.from('financeiro').select('updated_at').eq('user_id', USER_ID).maybeSingle();
+        if (v.error) throw v.error;
+        const versao = v.data ? v.data.updated_at : null;
+
+        if (versao && tsNum(versao) !== tsNum(_syncMeta.base)) {
+            // Não troca os dados com um formulário aberto
+            const adiar = () => { _syncRetryTimer = setTimeout(sincronizar, 5000); };
+            if (usuarioEditando()) return adiar();
+            const r = await supabaseClient.from('financeiro').select('dados,updated_at').eq('user_id', USER_ID).maybeSingle();
+            if (r.error) throw r.error;
+            if (usuarioEditando()) return adiar();
+            const nuvem = r.data && r.data.dados;
+            const nNuvem = contarRegistros(nuvem), nLocal = contarRegistros(financeiro);
+            const local = financeiro;
+            const marcarAlterado = () => {
+                financeiro._localUpdatedAt = new Date().toISOString();
+                _syncMeta.alterado = true;
+            };
+
+            if (nNuvem === 0) {
+                // Nuvem vazia nunca apaga o que existe neste aparelho
+                if (nLocal > 0) marcarAlterado();
+            } else if (nLocal === 0) {
+                aplicarDados(nuvem);
+                _syncMeta.alterado = false;
+                mostrarStatus('Dados carregados da nuvem', 'success');
+            } else if (_syncMeta.alterado) {
+                await guardarCopia(nuvem, 'nuvem antes de juntar');
+                await guardarCopia(local, 'aparelho antes de juntar');
+                aplicarDados(juntarDados(nuvem, local));
+                marcarAlterado();
+                gravarLocal();
+                mostrarStatus('Alterações dos dois aparelhos foram juntadas', 'success');
+            } else if (_syncMeta.base || tsNum(versao) >= tsNum(local._localUpdatedAt)) {
+                await guardarCopia(local, 'aparelho antes de baixar da nuvem');
+                aplicarDados(nuvem);
+                mostrarStatus('Dados atualizados da nuvem', 'success');
+            } else {
+                await guardarCopia(nuvem, 'nuvem antes de enviar');
+                marcarAlterado();
             }
+            _syncMeta.base = r.data.updated_at;
+            gravarSyncMeta();
+        } else if (!versao && contarRegistros(financeiro) > 0) {
+            _syncMeta.alterado = true;
         }
 
-        console.error('Falha ao sincronizar:', ultimoErro);
-        _syncFalhou = true;
-        const msg = (ultimoErro && (ultimoErro.message || ultimoErro.hint || ultimoErro.code)) || 'motivo desconhecido';
-        if (ehErroDeRede(ultimoErro)) {
-            let kb = 0;
-            try { kb = Math.round(JSON.stringify(financeiro).length / 1024); } catch (_) {}
-            mostrarStatus('Sem conexão com o servidor — salvo neste aparelho, vou tentar de novo' + (kb > 3000 ? ' (dados grandes: ' + (kb / 1024).toFixed(1) + ' MB)' : ''), 'info');
-            clearTimeout(_syncRetryTimer);
-            _syncRetryTimer = setTimeout(() => { if (_syncFalhou) salvarSupabase(); }, 30000);
-        } else {
-            mostrarStatus('Erro ao sincronizar: ' + msg, 'error');
-        }
-        return false;
+        // 2. Enviar somente se houver alteração do usuário
+        if (!_syncMeta.alterado) return;
+        const ts = financeiro._localUpdatedAt || (financeiro._localUpdatedAt = new Date().toISOString());
+        const env = await supabaseClient.from('financeiro').upsert({
+            id: USER_ID, user_id: USER_ID, dados: financeiro, updated_at: ts
+        });
+        if (env.error) throw env.error;
+        _syncMeta.base = ts;
+        if (financeiro._localUpdatedAt === ts) _syncMeta.alterado = false;
+        else _syncPendente = true;
+        gravarSyncMeta();
+        mostrarStatus('Sincronizado', 'success');
     }
 
-    // Reenvia assim que a internet volta ou o app volta para a tela
-    window.addEventListener('online', () => { if (_syncFalhou) salvarSupabase(); });
+    // Busca novidades ao voltar para a tela, ao reconectar e a cada minuto
+    window.addEventListener('online', sincronizar);
     document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible' && _syncFalhou) salvarSupabase();
+        if (document.visibilityState === 'visible') sincronizar();
     });
+    setInterval(() => {
+        if (document.visibilityState === 'visible' && !_syncFalhou && !usuarioEditando()) sincronizar();
+    }, 60000);
 
     // Recomprime comprovantes (imagens) já salvos que ficaram pesados — roda uma vez por aparelho
     async function recomprimirDataUrl(dataUrl, maxLado = 1200, qualidade = 0.6) {
@@ -5802,49 +5930,6 @@
         if (alterados > 0) {
             console.log('Comprovantes otimizados:', alterados);
             salvarDados();
-        }
-    }
-
-    async function carregarSupabase() {
-        if (!useSupabase) return false;
-        try {
-            const { data, error } = await supabaseClient
-                .from('financeiro')
-                .select('*')
-                .eq('user_id', USER_ID)
-                .maybeSingle();
-
-            if (error) {
-                console.error('Erro ao carregar:', error);
-                return false;
-            }
-
-            if (data?.dados) {
-                // Comparar timestamps: só sobrescreve se Supabase for mais novo que local
-                const localData = JSON.parse(localStorage.getItem('financeiro_v5') || '{}');
-                const localTs   = localData._localUpdatedAt || '0';
-                const remotoTs  = data.updated_at || data.dados._localUpdatedAt || '0';
-
-                if (remotoTs >= localTs) {
-                    // Supabase é mais novo ou igual — aceitar
-                    financeiro = {
-                        ...dadosVazios,
-                        ...data.dados,
-                        arquivados: { ...dadosVazios.arquivados, ...data.dados.arquivados }
-                    };
-                    localStorage.setItem('financeiro_v5', JSON.stringify(financeiro));
-                    mostrarStatus('Dados carregados', 'success');
-                } else {
-                    // Local é mais novo — manter local e sincronizar para Supabase
-                    mostrarStatus('Dados locais mais recentes — sincronizando...', 'info');
-                    await salvarSupabase();
-                }
-                return true;
-            }
-            return false;
-        } catch (e) {
-            console.error('Exceção:', e);
-            return false;
         }
     }
 
@@ -6069,12 +6154,13 @@
         });
         
         if (modificado) {
-            localStorage.setItem('financeiro_v5', JSON.stringify(financeiro));
+            gravarLocal();
             console.log('Dados limpos: removidas instâncias inválidas/duplicadas');
         }
     }
     
     async function init() {
+        await null; // deixa o restante do arquivo carregar antes de desenhar a tela
         // Definir mês e ano atual
         const hoje = new Date();
         mesSelecionado = String(hoje.getMonth() + 1).padStart(2, '0');
@@ -6085,9 +6171,6 @@
         document.getElementById('mesSelect').value = mesSelecionado;
         document.getElementById('anoSelect').value = anoSelecionado;
         
-        // Carregar dados do Supabase (prioridade)
-        await carregarSupabase();
-        
         // Limpar dados antigos de 2025 e atrasadas antigas
         limparDadosAntigos();
         
@@ -6096,6 +6179,9 @@
         
         // Renderizar interface
         renderizar();
+
+        // A tela abre já com os dados do aparelho; a nuvem entra em seguida
+        await sincronizar();
 
         // Em segundo plano: reduz comprovantes pesados que travam o envio no celular
         setTimeout(() => { otimizarComprovantesExistentes().catch(e => console.warn(e)); }, 1500);
