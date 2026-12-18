@@ -5833,7 +5833,7 @@
         );
     }
 
-    let _syncEspera = 30000;
+    let _syncEspera = 10000;
 
     async function sincronizar() {
         if (!useSupabase) return;
@@ -5847,7 +5847,7 @@
                 await sincronizarUmaVez();
             } while (_syncPendente);
             _syncFalhou = false;
-            _syncEspera = 30000;
+            _syncEspera = 10000;
             mostrarEstadoNuvem(_syncMeta.alterado ? 'envio pendente' : 'nuvem em dia');
         } catch (e) {
             console.error('Falha ao sincronizar:', e);
@@ -5858,27 +5858,47 @@
                     ? 'Nuvem sem resposta: alteração salva só neste aparelho, vou tentar de novo'
                     : 'Nuvem sem resposta: mostrando os dados deste aparelho', 'info');
             }
-            mostrarEstadoNuvem(_syncMeta.alterado ? 'ainda não enviado para a nuvem' : 'nuvem sem resposta');
-            // Espera cada vez mais (até 5 min) para não sobrecarregar o banco
+            const motivo = /57014|statement timeout/.test(String(e && (e.code + ' ' + e.message))) ? 'banco lento' : ((e && e.message) || 'sem conexão').slice(0, 80);
+            mostrarEstadoNuvem((_syncMeta.alterado ? 'ainda não enviado' : 'nuvem sem resposta') + ` (${motivo}) · nova tentativa em ${Math.round(_syncEspera / 1000)} s`);
             _syncRetryTimer = setTimeout(sincronizar, _syncEspera);
-            _syncEspera = Math.min(_syncEspera * 2, 300000);
+            _syncEspera = Math.min(_syncEspera * 2, 60000);
         } finally {
             _syncEmAndamento = false;
         }
     }
 
+    // O banco cancela consultas com mais de 3 s; quando está lento, a tentativa
+    // seguinte costuma passar. Insiste antes de desistir.
+    async function comInsistencia(consulta) {
+        let erro;
+        for (const espera of [0, 1500, 3000, 6000]) {
+            if (espera) await new Promise(r => setTimeout(r, espera));
+            try {
+                const r = await consulta();
+                if (!r.error) return r;
+                erro = r.error;
+            } catch (e) { erro = e; }
+            if (/^(42|22|23|PGRST1)/.test(String(erro && erro.code))) break; // permissão ou dado inválido: repetir não resolve
+        }
+        throw erro;
+    }
+
+    function sincronizarAgora() {
+        if (_syncEmAndamento) { mostrarStatus('Já está tentando falar com a nuvem. Mantenha esta tela aberta', 'info'); return; }
+        _syncEspera = 10000;
+        sincronizar();
+    }
+
     async function sincronizarUmaVez() {
         // 1. A nuvem mudou desde a última vez? (consulta leve, sem baixar os dados)
-        const v = await supabaseClient.from('financeiro').select('updated_at').eq('user_id', USER_ID).maybeSingle();
-        if (v.error) throw v.error;
+        const v = await comInsistencia(() => supabaseClient.from('financeiro').select('updated_at').eq('user_id', USER_ID).maybeSingle());
         const versao = v.data ? v.data.updated_at : null;
 
         if (versao && tsNum(versao) !== tsNum(_syncMeta.base)) {
             // Não troca os dados com um formulário aberto
             const adiar = () => { _syncRetryTimer = setTimeout(sincronizar, 5000); };
             if (usuarioEditando()) return adiar();
-            const r = await supabaseClient.from('financeiro').select('dados,updated_at').eq('user_id', USER_ID).maybeSingle();
-            if (r.error) throw r.error;
+            const r = await comInsistencia(() => supabaseClient.from('financeiro').select('dados,updated_at').eq('user_id', USER_ID).maybeSingle());
             if (usuarioEditando()) return adiar();
             const nuvem = r.data && r.data.dados;
             const nNuvem = contarRegistros(nuvem), nLocal = contarRegistros(financeiro);
@@ -5918,11 +5938,12 @@
 
         // 2. Enviar somente se houver alteração do usuário
         if (!_syncMeta.alterado) return;
+        mostrarEstadoNuvem('enviando para a nuvem…');
         const ts = financeiro._localUpdatedAt || (financeiro._localUpdatedAt = new Date().toISOString());
-        const env = await supabaseClient.from('financeiro').upsert({
-            id: USER_ID, user_id: USER_ID, dados: financeiro, updated_at: ts
-        });
-        if (env.error) throw env.error;
+        const copia = JSON.parse(JSON.stringify(financeiro));
+        await comInsistencia(() => supabaseClient.from('financeiro').upsert({
+            id: USER_ID, user_id: USER_ID, dados: copia, updated_at: ts
+        }));
         _syncMeta.base = ts;
         if (financeiro._localUpdatedAt === ts) _syncMeta.alterado = false;
         else _syncPendente = true;
