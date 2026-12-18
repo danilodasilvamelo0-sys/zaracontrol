@@ -10,7 +10,7 @@
     <title>ZARA | Financeiro</title>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,300;1,400;1,500;1,600&display=swap" rel="stylesheet">
 
-<link rel="stylesheet" href="financeiro.css?v=1797587371">
+<link rel="stylesheet" href="financeiro.css?v=1797591171">
 
 </head>
 <body>
@@ -89,6 +89,7 @@
 <!-- BACKUP E ESTADO DA NUVEM -->
 <div class="backup-bar">
     <span id="backupEstado" role="status">Verificando a nuvem…</span>
+    <button type="button" onclick="sincronizarAgora()">Sincronizar agora</button>
     <button type="button" onclick="baixarBackup()">Salvar backup</button>
     <button type="button" onclick="document.getElementById('backupArquivo').click()">Restaurar backup</button>
     <input type="file" id="backupArquivo" accept=".json,.txt,application/json,text/plain" hidden onchange="restaurarBackup(this)">
@@ -638,7 +639,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
-<script src="financeiro.js?v=1797587371"></script>
+<script src="financeiro.js?v=1797591171"></script>
 
 <script>
 // ── PATCH v1785104432 — sobrescreve funções independente do cache ──
