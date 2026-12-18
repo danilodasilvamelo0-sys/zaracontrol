@@ -8,7 +8,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>ZARA | GYM</title>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,300;1,400;1,500;1,600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="gym.css?v=1788390045">
+    <link rel="stylesheet" href="zara-base.css?v=1797624744">
+<link rel="stylesheet" href="gym.css?v=1797624744">
 </head>
 <body>
 
@@ -46,22 +47,22 @@
     <div class="page-header">
         <div>
             <h1>GYM</h1>
-            <p>Treino & Nutrição</p>
+            <p>Treino e nutrição</p>
         </div>
-        <div id="gymHeaderStats" style="text-align:right;"></div>
+        <div id="gymHeaderStats"></div>
     </div>
 
     <!-- Tabs -->
-    <div class="gym-tabs">
-        <button class="gym-tab active" onclick="showTab('treino',this)">
+    <div class="abas">
+        <button class="aba gym-tab active" onclick="showTab('treino',this)">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
             Treinos
         </button>
-        <button class="gym-tab" onclick="showTab('dieta',this)">
+        <button class="aba gym-tab" onclick="showTab('dieta',this)">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>
             Dieta
         </button>
-        <button class="gym-tab" onclick="showTab('meds',this)">
+        <button class="aba gym-tab" onclick="showTab('meds',this)">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.5 20H4a2 2 0 0 1-2-2V5c0-1.1.9-2 2-2h3.93a2 2 0 0 1 1.66.9l.82 1.2a2 2 0 0 0 1.66.9H20a2 2 0 0 1 2 2v3"/><circle cx="18" cy="18" r="4"/><path d="M18 16v4"/><path d="M16 18h4"/></svg>
             Medicamentos
         </button>
@@ -74,9 +75,6 @@
         <div class="section">
             <div class="section-header">
                 <div class="section-header-left">
-                    <div class="section-icon">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-                    </div>
                     <div>
                         <div class="section-title">Meus Treinos</div>
                         <div class="section-sub" id="treinoSubtitle">0 treinos cadastrados</div>
@@ -103,9 +101,6 @@
         <div class="section">
             <div class="section-header">
                 <div class="section-header-left">
-                    <div class="section-icon">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
-                    </div>
                     <div>
                         <div class="section-title">Metas Diárias</div>
                         <div class="section-sub">Macronutrientes do dia</div>
@@ -121,25 +116,25 @@
                     <div class="macro-label">Calorias</div>
                     <div class="macro-val" id="macroKcalVal">0</div>
                     <div class="macro-unit">/ <span id="macroKcalMeta">2000</span> kcal</div>
-                    <div class="macro-bar-wrap"><div class="macro-bar-fill" id="macroKcalBar" style="width:0%"></div></div>
+                    <div class="barra"><div id="macroKcalBar" style="width:0%"></div></div>
                 </div>
                 <div class="macro-card macro-prot">
                     <div class="macro-label">Proteína</div>
                     <div class="macro-val" id="macroProtVal">0</div>
                     <div class="macro-unit">/ <span id="macroProtMeta">150</span>g</div>
-                    <div class="macro-bar-wrap"><div class="macro-bar-fill" id="macroProtBar" style="width:0%"></div></div>
+                    <div class="barra"><div id="macroProtBar" style="width:0%"></div></div>
                 </div>
                 <div class="macro-card macro-carb">
                     <div class="macro-label">Carbo</div>
                     <div class="macro-val" id="macroCarbVal">0</div>
                     <div class="macro-unit">/ <span id="macroCarbMeta">250</span>g</div>
-                    <div class="macro-bar-wrap"><div class="macro-bar-fill" id="macroCarbBar" style="width:0%"></div></div>
+                    <div class="barra"><div id="macroCarbBar" style="width:0%"></div></div>
                 </div>
                 <div class="macro-card macro-gord">
                     <div class="macro-label">Gordura</div>
                     <div class="macro-val" id="macroGordVal">0</div>
                     <div class="macro-unit">/ <span id="macroGordMeta">70</span>g</div>
-                    <div class="macro-bar-wrap"><div class="macro-bar-fill" id="macroGordBar" style="width:0%"></div></div>
+                    <div class="barra"><div id="macroGordBar" style="width:0%"></div></div>
                 </div>
             </div>
         </div>
@@ -148,9 +143,6 @@
         <div class="section">
             <div class="section-header">
                 <div class="section-header-left">
-                    <div class="section-icon">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>
-                    </div>
                     <div>
                         <div class="section-title">Refeições</div>
                         <div class="section-sub" id="refeicoesSubtitle">0 refeições cadastradas</div>
@@ -172,9 +164,6 @@
         <div class="section">
             <div class="section-header">
                 <div class="section-header-left">
-                    <div class="section-icon">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
-                    </div>
                     <div>
                         <div class="section-title">Meus Medicamentos</div>
                         <div class="section-sub" id="medsSubtitle">0 medicamentos</div>
@@ -186,15 +175,12 @@
                 </button>
             </div>
             <div class="section-content">
-                <div id="medsList" style="padding:16px 22px;display:flex;flex-direction:column;gap:10px;"></div>
+                <div id="medsList"></div>
             </div>
         </div>
         <div class="section">
             <div class="section-header">
                 <div class="section-header-left">
-                    <div class="section-icon">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                    </div>
                     <div>
                         <div class="section-title">Aplicações de Hoje</div>
                         <div class="section-sub" id="appsSubtitle">0 aplicações registradas</div>
@@ -206,7 +192,7 @@
                 </button>
             </div>
             <div class="section-content">
-                <div id="appsList" style="padding:16px 22px;display:flex;flex-direction:column;gap:8px;"></div>
+                <div id="appsList"></div>
             </div>
         </div>
     </div>
@@ -255,7 +241,7 @@
         </div>
         <div class="form-group" id="grupoObsWrap">
             <label id="grupoObsLabel">Observação <span id="grupoObsOpt" style="font-weight:400;opacity:0.5;">(opcional)</span></label>
-            <textarea id="treinoObs" rows="2" placeholder="Ex: Foco em hipertrofia" style="resize:none;transition:all 0.3s;"></textarea>
+            <textarea id="treinoObs" rows="2" placeholder="Ex: Foco em hipertrofia"></textarea>
         </div>
         <div class="modal-btns">
             <button class="btn-cancel" onclick="fecharModal('modalTreino')">Cancelar</button>
@@ -488,7 +474,7 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
             Registrar Aplicação
         </div>
-        <div id="modalAppMedNome" style="font-size:.95em;font-weight:700;color:var(--gold);margin-bottom:16px;padding:10px 14px;background:var(--s3);border-radius:8px;"></div>
+        <div id="modalAppMedNome" class="med-escolhido"></div>
         <div class="form-row">
             <div class="form-group">
                 <label>Horário</label>
@@ -533,10 +519,10 @@
 </div>
 
 <!-- Toast -->
-<div id="gymStatus"></div>
+<div id="gymStatus" class="aviso-canto"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="gym.js?v=1788390045"></script>
+<script src="gym.js?v=1797624744"></script>
 </body>
 </html>
 

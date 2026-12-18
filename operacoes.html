@@ -6,7 +6,8 @@
     <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
     <title>ZARA | Operações</title>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@200;300;400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="operacoes.css?v=1787211415">
+    <link rel="stylesheet" href="zara-base.css?v=1797624744">
+<link rel="stylesheet" href="operacoes.css?v=1797624744">
 </head>
 <body>
 
@@ -41,48 +42,50 @@
 <div class="container">
 
     <!-- HERO -->
-    <div class="op-hero">
-        <div class="op-hero-eyebrow">Centro de Comando</div>
-        <h1><strong>Operações</strong></h1>
-        <div class="op-hero-status">
-            <div class="op-kpi">
-                <div class="op-kpi-val" id="heroNivel">5</div>
-                <div class="op-kpi-label">Nível de Poder</div>
-            </div>
-            <div class="op-kpi">
-                <div class="op-kpi-val parado" id="heroTendencia">→ Parado</div>
-                <div class="op-kpi-label">Tendência</div>
-            </div>
-            <div class="op-kpi">
-                <div class="op-kpi-val" id="heroDias">0d</div>
-                <div class="op-kpi-label">Tempo na tendência</div>
-            </div>
-            <div class="op-kpi">
-                <div class="op-kpi-val" id="heroMetas">0</div>
-                <div class="op-kpi-label">Metas atingidas</div>
-            </div>
+    <div class="page-header">
+        <div>
+            <h1>Operações</h1>
+            <p>Centro de comando</p>
         </div>
     </div>
+    <div class="numeros">
+            <div class="numero">
+                <div class="numero-nome">Nível de poder</div>
+                <div class="numero-valor" id="heroNivel">5</div>
+            </div>
+            <div class="numero">
+                <div class="numero-nome">Tendência</div>
+                <div class="numero-valor parado" id="heroTendencia">→ Parado</div>
+            </div>
+            <div class="numero">
+                <div class="numero-nome">Tempo na tendência</div>
+                <div class="numero-valor" id="heroDias">0d</div>
+            </div>
+            <div class="numero">
+                <div class="numero-nome">Metas atingidas</div>
+                <div class="numero-valor" id="heroMetas">0</div>
+            </div>
+        </div>
 
     <!-- TABS -->
-    <div class="op-tabs">
-        <button class="op-tab active" onclick="showTab('operacoes',this)">
+    <div class="abas">
+        <button class="aba op-tab active" onclick="showTab('operacoes',this)">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
-            Operações <span class="op-tab-count" id="count_operacoes">0</span>
+            Operações <span class="aba-num" id="count_operacoes">0</span>
         </button>
-        <button class="op-tab" onclick="showTab('status',this)">
+        <button class="aba op-tab" onclick="showTab('status',this)">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
             Status de Poder
         </button>
-        <button class="op-tab" onclick="showTab('rede',this)">
+        <button class="aba op-tab" onclick="showTab('rede',this)">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
             Rede de Influência
         </button>
-        <button class="op-tab" onclick="showTab('favores',this)">
+        <button class="aba op-tab" onclick="showTab('favores',this)">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
             Livro de Favores
         </button>
-        <button class="op-tab" onclick="showTab('estrela',this)">
+        <button class="aba op-tab" onclick="showTab('estrela',this)">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" fill="currentColor"/></svg>
             Estrela Negra
         </button>
@@ -90,27 +93,25 @@
 
     <!-- ═══ TAB: OPERAÇÕES ═══ -->
     <div id="tab_operacoes">
-        <div class="op-section">
-            <div class="op-section-header">
+        <div class="section">
+            <div class="section-header">
                 <div>
-                    <div class="op-section-title">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
-                        Minhas Operações
+                    <div class="section-title">Minhas Operações
                     </div>
-                    <div class="op-section-sub">Jogadas e missões em andamento</div>
+                    <div class="section-sub">Jogadas e missões em andamento</div>
                 </div>
-                <button class="btn-novo" onclick="abrirModalOp()">
+                <button class="btn-primary" onclick="abrirModalOp()">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
                     Nova Operação
                 </button>
             </div>
             <!-- Filtros de status -->
-            <div style="display:flex;gap:5px;padding:12px 20px 0;flex-wrap:wrap;">
-                <button class="op-btn filtro-status-btn active" onclick="setFiltroStatus('ativa',this)" style="font-size:0.65em;">Ativas</button>
-                <button class="op-btn filtro-status-btn" onclick="setFiltroStatus('suspensa',this)" style="font-size:0.65em;">Suspensas</button>
-                <button class="op-btn filtro-status-btn" onclick="setFiltroStatus('executada',this)" style="font-size:0.65em;">Executadas</button>
-                <button class="op-btn filtro-status-btn" onclick="setFiltroStatus('descartada',this)" style="font-size:0.65em;">Descartadas</button>
-                <button class="op-btn filtro-status-btn" onclick="setFiltroStatus('todas',this)" style="font-size:0.65em;">Todas</button>
+            <div class="filtros">
+                <button class="filtro filtro-status-btn active" onclick="setFiltro('ativa',this)">Ativas</button>
+                <button class="filtro filtro-status-btn" onclick="setFiltro('suspensa',this)">Suspensas</button>
+                <button class="filtro filtro-status-btn" onclick="setFiltro('executada',this)">Executadas</button>
+                <button class="filtro filtro-status-btn" onclick="setFiltro('descartada',this)">Descartadas</button>
+                <button class="filtro filtro-status-btn" onclick="setFiltro('todas',this)">Todas</button>
             </div>
             <div id="opList" class="op-list"></div>
         </div>
@@ -118,70 +119,46 @@
 
     <!-- ═══ TAB: STATUS DE PODER ═══ -->
     <div id="tab_status" style="display:none">
-        <div class="op-section">
-            <div class="op-section-header">
+        <div class="section">
+            <div class="section-header">
                 <div>
-                    <div class="op-section-title">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/></svg>
-                        Visão de Poder
+                    <div class="section-title">Visão de Poder
                     </div>
-                    <div class="op-section-sub">Seu posicionamento e movimento atual</div>
+                    <div class="section-sub">Seu posicionamento e movimento atual</div>
                 </div>
             </div>
             <div class="poder-grid">
                 <!-- Nível -->
                 <div class="poder-card">
-                    <div class="poder-card-label">Nível de Poder</div>
-                    <div class="poder-nivel-display">
-                        <div class="poder-nivel-num" id="statusNivel">5</div>
-                        <div class="poder-nivel-barra">
-                            <div class="poder-nivel-track"><div class="poder-nivel-fill" id="statusNivelBar" style="width:10%"></div></div>
-                            <div class="poder-nivel-sub" id="statusNivelSub">1 / 10</div>
-                        </div>
-                    </div>
-                    <div style="display:flex;gap:6px;margin-top:14px;align-items:center;">
-                        <button onclick="descerNivel()" style="
-                            width:36px;height:36px;border-radius:9px;flex-shrink:0;
-                            background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.10);
-                            color:rgba(255,255,255,0.6);font-size:1.2em;cursor:pointer;
-                            display:flex;align-items:center;justify-content:center;transition:all 0.2s;"
-                            onmouseover="this.style.borderColor='rgba(255,255,255,0.25)'"
-                            onmouseout="this.style.borderColor='rgba(255,255,255,0.10)'">−</button>
-                        <div id="nivelNumGrande" style="
-                            flex:1;text-align:center;font-size:1.8em;font-weight:800;
-                            color:var(--gold);line-height:1;">1</div>
-                        <button onclick="subirNivel()" style="
-                            width:36px;height:36px;border-radius:9px;flex-shrink:0;
-                            background:rgba(201,168,76,0.15);border:1px solid rgba(201,168,76,0.3);
-                            color:var(--gold);font-size:1.2em;cursor:pointer;
-                            display:flex;align-items:center;justify-content:center;transition:all 0.2s;"
-                            onmouseover="this.style.background='rgba(201,168,76,0.25)'"
-                            onmouseout="this.style.background='rgba(201,168,76,0.15)'">+</button>
+                    <div class="numero-nome">Nível de poder</div>
+                    <div class="poder-valor" id="statusNivel">5</div>
+                    <div class="barra"><div id="statusNivelBar" style="width:10%"></div></div>
+                    <div class="poder-sub" id="statusNivelSub">1 / 10</div>
+                    <div class="poder-botoes">
+                        <button class="op-btn" onclick="descerNivel()" aria-label="Diminuir nível">−</button>
+                        <button class="op-btn" onclick="subirNivel()" aria-label="Aumentar nível">+</button>
                     </div>
                 </div>
                 <!-- Tendência -->
                 <div class="poder-card">
-                    <div class="poder-card-label">Tendência Atual</div>
+                    <div class="numero-nome">Tendência atual</div>
                     <div id="statusTendencia"></div>
-                    <div style="display:flex;gap:5px;margin-top:12px;">
-                        <button class="op-btn" onclick="setTendencia('subindo')" style="flex:1;font-size:0.60em;color:var(--green-b);">↑ Subindo</button>
-                        <button class="op-btn" onclick="setTendencia('parado')" style="flex:1;font-size:0.60em;">→ Parado</button>
-                        <button class="op-btn" onclick="setTendencia('recuando')" style="flex:1;font-size:0.60em;color:#e74c3c;">↓ Recuando</button>
+                    <div class="poder-botoes" id="botoesTendencia">
+                        <button class="op-btn" data-t="subindo" onclick="setTendencia('subindo')">Subindo</button>
+                        <button class="op-btn" data-t="parado" onclick="setTendencia('parado')">Parado</button>
+                        <button class="op-btn" data-t="recuando" onclick="setTendencia('recuando')">Recuando</button>
                     </div>
                 </div>
                 <!-- Tempo na tendência -->
                 <div class="poder-card">
-                    <div class="poder-card-label">Tempo na Tendência</div>
+                    <div class="numero-nome">Tempo na tendência</div>
                     <div id="statusDias"></div>
                 </div>
                 <!-- Metas atingidas -->
                 <div class="poder-card">
-                    <div class="poder-card-label">Metas Atingidas</div>
+                    <div class="numero-nome">Metas atingidas</div>
                     <div id="statusMetas"></div>
-                    <button class="op-btn" onclick="addMetaAtingida()" style="margin-top:10px;font-size:0.65em;color:var(--green-b);border-color:rgba(46,204,113,0.3);">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width:11px;height:11px;"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-                        Registrar meta
-                    </button>
+                    <div class="poder-botoes"><button class="op-btn" onclick="addMetaAtingida()">Registrar meta</button></div>
                 </div>
             </div>
         </div>
@@ -189,16 +166,14 @@
 
     <!-- ═══ TAB: REDE ═══ -->
     <div id="tab_rede" style="display:none">
-        <div class="op-section">
-            <div class="op-section-header">
+        <div class="section">
+            <div class="section-header">
                 <div>
-                    <div class="op-section-title">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-                        Rede de Influência
+                    <div class="section-title">Rede de Influência
                     </div>
-                    <div class="op-section-sub" id="redeSubtitle">0 pessoas na rede</div>
+                    <div class="section-sub" id="redeSubtitle">0 pessoas na rede</div>
                 </div>
-                <button class="btn-novo" onclick="abrirModalAliado()">
+                <button class="btn-primary" onclick="abrirModalAliado()">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
                     Adicionar
                 </button>
@@ -209,84 +184,62 @@
 
     <!-- ═══ TAB: FAVORES ═══ -->
     <div id="tab_favores" style="display:none">
-        <div class="op-section">
-            <div class="op-section-header">
+        <div class="section">
+            <div class="section-header">
                 <div>
-                    <div class="op-section-title">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
-                        Livro de Favores
+                    <div class="section-title">Livro de Favores
                     </div>
-                    <div class="op-section-sub" id="favoresSubtitle">0 pendentes</div>
+                    <div class="section-sub" id="favoresSubtitle">0 pendentes</div>
                 </div>
-                <button class="btn-novo" onclick="abrirModalFavor()">
+                <button class="btn-primary" onclick="abrirModalFavor()">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
                     Registrar
                 </button>
             </div>
-            <div class="favores-tabs">
-                <button class="fav-tab active" onclick="showFavTab('receber',this)">Me devem</button>
-                <button class="fav-tab" onclick="showFavTab('dever',this)">Devo</button>
+            <div class="filtros">
+                <button class="filtro fav-tab active" onclick="showFavTab('receber',this)">Me devem</button>
+                <button class="filtro fav-tab" onclick="showFavTab('dever',this)">Devo</button>
             </div>
             <div id="favoresList" class="favores-list"></div>
         </div>
     </div>
 
-</div>
-
     <!-- ═══ TAB: ESTRELA NEGRA ═══ -->
     <div id="tab_estrela" style="display:none">
-        <div class="op-section">
-            <div class="op-section-header">
+        <div class="section">
+            <div class="section-header">
                 <div>
-                    <div class="op-section-title">
-                        <svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-                        Estrela Negra
+                    <div class="section-title">Estrela Negra
                     </div>
-                    <div class="op-section-sub">Marque o dia que vai executar um alvo ou meta</div>
+                    <div class="section-sub">Marque o dia que vai executar um alvo ou meta</div>
                 </div>
-                <button class="btn-novo" onclick="abrirModalEstrela()">
+                <button class="btn-primary" onclick="abrirModalEstrela()">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
                     Marcar Data
                 </button>
             </div>
 
-            <!-- Calendário -->
-            <div style="padding:20px 24px;">
-                <div style="max-width:480px;margin:0 auto;">
-                <!-- Navegação do mês -->
-                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
-                    <button class="op-btn" onclick="navMes(-1)">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
-                    </button>
-                    <div id="calMesTitulo" style="font-size:0.82em;font-weight:700;color:var(--gold);text-transform:uppercase;letter-spacing:2px;"></div>
-                    <button class="op-btn" onclick="navMes(1)">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
-                    </button>
+            <div class="estrela-corpo">
+                <div class="cal">
+                    <div class="cal-topo">
+                        <button class="btn-icone" onclick="navMes(-1)" aria-label="Mês anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg></button>
+                        <div id="calMesTitulo" class="cal-mes"></div>
+                        <button class="btn-icone" onclick="navMes(1)" aria-label="Próximo mês"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></button>
+                    </div>
+                    <div class="cal-grade">
+                        <div class="cal-sem">Dom</div><div class="cal-sem">Seg</div><div class="cal-sem">Ter</div><div class="cal-sem">Qua</div><div class="cal-sem">Qui</div><div class="cal-sem">Sex</div><div class="cal-sem">Sáb</div>
+                    </div>
+                    <div id="calGrid" class="cal-grade"></div>
                 </div>
-
-                <!-- Grid dos dias da semana -->
-                <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:8px;">
-                    <div style="text-align:center;font-size:0.60em;font-weight:700;color:var(--text-dim);padding:4px;">DOM</div>
-                    <div style="text-align:center;font-size:0.60em;font-weight:700;color:var(--text-dim);padding:4px;">SEG</div>
-                    <div style="text-align:center;font-size:0.60em;font-weight:700;color:var(--text-dim);padding:4px;">TER</div>
-                    <div style="text-align:center;font-size:0.60em;font-weight:700;color:var(--text-dim);padding:4px;">QUA</div>
-                    <div style="text-align:center;font-size:0.60em;font-weight:700;color:var(--text-dim);padding:4px;">QUI</div>
-                    <div style="text-align:center;font-size:0.60em;font-weight:700;color:var(--text-dim);padding:4px;">SEX</div>
-                    <div style="text-align:center;font-size:0.60em;font-weight:700;color:var(--text-dim);padding:4px;">SÁB</div>
+                <div class="datas">
+                    <div class="datas-titulo">Datas marcadas</div>
+                    <div id="estrelasLista"></div>
                 </div>
-
-                <!-- Dias -->
-                <div id="calGrid" style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;"></div>
-                </div><!-- /max-width -->
-            </div>
-
-            <!-- Lista de datas marcadas -->
-            <div style="border-top:1px solid var(--border-s);padding:16px 24px;">
-                <div style="font-size:0.62em;font-weight:700;text-transform:uppercase;letter-spacing:2px;color:var(--text-dim);margin-bottom:12px;">Datas Marcadas</div>
-                <div id="estrelasLista" style="display:flex;flex-direction:column;gap:6px;"></div>
             </div>
         </div>
     </div>
+
+</div>
 
 <!-- MODAL: ESTRELA NEGRA -->
 <div class="modal-overlay" id="modalEstrela">
@@ -444,9 +397,9 @@
     </div>
 </div>
 
-<div id="opStatus"></div>
+<div id="opStatus" class="aviso-canto"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="operacoes.js?v=1787211415"></script>
+<script src="operacoes.js?v=1797624744"></script>
 </body>
 </html>
 

@@ -4,8 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>CENTRO DE COMANDO</title>
-<link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,300;1,400;1,500;1,600&family=Cinzel:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="comando.css?v=1790721242">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,300;1,400;1,500;1,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="zara-base.css?v=1797624744">
+<link rel="stylesheet" href="comando.css?v=1797624744">
 
 </head>
 <body>
@@ -41,23 +42,11 @@
     </nav>
 
 
-<!-- WAR LAYERS -->
-<div id="warLayer"></div>
-<div id="warRing"></div>
-<div id="impactFlash"></div>
-
-<!-- WAR BANNER -->
-<div id="warBanner">
-  <div class="wb-title">⬛ Protocolo de Emergência</div>
-  <div class="wb-msg" id="wbMsg">Controle foi perdido.</div>
-  <button class="wb-close" onclick="null"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
-</div>
-
-<!-- TRIGGER MODAL -->
+<!-- Janela: o que causou a falha -->
 <div id="triggerModal">
-  <div class="modal">
-    <div class="m-title">O que desencadeou isso?</div>
-    <div class="m-sub">Registrar o gatilho é o primeiro passo para romper o ciclo.</div>
+  <div class="modal-box">
+    <div class="modal-title">O que desencadeou isso?</div>
+    <p class="m-sub">Registrar o gatilho é o primeiro passo para romper o ciclo.</p>
     <div class="trig-grid" id="trigGrid">
       <button class="trig-opt" onclick="selTrig(this)">Estresse</button>
       <button class="trig-opt" onclick="selTrig(this)">Tédio</button>
@@ -66,266 +55,248 @@
       <button class="trig-opt" onclick="selTrig(this)">Ansiedade</button>
       <button class="trig-opt" onclick="selTrig(this)">Impulso</button>
     </div>
-    <button class="m-confirm" onclick="confirmTrig()">REGISTRAR</button>
-    <button class="m-skip" onclick="closeTrigModal()">pular</button>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeTrigModal()">Pular</button>
+      <button class="btn-save" onclick="confirmTrig()">Registrar</button>
+    </div>
   </div>
 </div>
 
-<!-- APP -->
-<div id="app">
-  <div class="hdr">
-    <div class="hdr-date" id="hdrDate"></div>
-    <div class="hdr-eyebrow">Sistema Operacional Pessoal</div>
-    <h1 class="hdr-title">CENTRO DE COMANDO</h1>
-    <p class="hdr-sub">Disciplina &nbsp;&bull;&nbsp; Execução &nbsp;&bull;&nbsp; Controle</p>
+<!-- Janela: nova tarefa / editar tarefa -->
+<div id="taskModal" style="display:none">
+  <div class="modal-box">
+    <div class="modal-title" id="taskModalTitle">Nova Tarefa</div>
+    <div class="form-group">
+      <label for="taskLabelInp">Tarefa</label>
+      <input id="taskLabelInp" spellcheck="true" lang="pt-BR" type="text" maxlength="60" placeholder="Ex: Meditação 10min">
+    </div>
+    <div class="form-group">
+      <label for="taskSubInp">Descrição (opcional)</label>
+      <input id="taskSubInp" spellcheck="true" lang="pt-BR" type="text" maxlength="80" placeholder="Frase do Toji ou descrição curta">
+    </div>
+    <span class="rotulo">Categoria</span>
+    <div class="cat-linha" id="taskCatBtns">
+      <button class="cat-opt active" data-cat="FÍSICO" onclick="selectCat(this)">FÍSICO</button>
+      <button class="cat-opt" data-cat="MENTAL" onclick="selectCat(this)">MENTAL</button>
+      <button class="cat-opt" data-cat="HÁBITO" onclick="selectCat(this)">HÁBITO</button>
+    </div>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeTaskModal()">Cancelar</button>
+      <button class="btn-save" onclick="saveTask()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<div id="impactFlash" hidden></div>
+
+<div id="app" class="container">
+  <div class="page-header">
+    <div>
+      <h1>Centro de Comando</h1>
+      <p class="frase" id="rpText">&nbsp;</p>
+    </div>
+    <div class="data-hoje" id="hdrDate"></div>
   </div>
 
-  <div class="rotating-phrase"><div class="rp-text" id="rpText"></div></div>
-
-  <div class="tabs">
-    <button class="tab-btn on" id="tab-toji" onclick="switchTab('toji')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;display:inline;vertical-align:-2px;margin-right:4px"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> TOJI</button>
-    <button class="tab-btn" id="tab-thomas" onclick="switchTab('thomas')">◈ SEM LIMITES</button>
-    <button class="tab-btn" id="tab-report" onclick="switchTab('report');buildReport()">◉ RELATÓRIO</button>
+  <div class="abas">
+    <button class="aba tab-btn on" id="tab-toji" onclick="switchTab('toji')">Toji</button>
+    <button class="aba tab-btn" id="tab-thomas" onclick="switchTab('thomas')">Sem Limites</button>
+    <button class="aba tab-btn" id="tab-report" onclick="switchTab('report');buildReport()">Relatório</button>
   </div>
 
-  <!-- TOJI PANEL -->
+  <div id="warBanner" role="status">
+    <span class="wb-title">Protocolo de emergência</span>
+    <span class="wb-msg" id="wbMsg">Controle foi perdido.</span>
+  </div>
+
+  <!-- ABA TOJI -->
   <div class="panel on" id="panel-toji">
-    <div class="wrap">
-
-      <div class="estado-block" id="estadoBlock">
-        <div class="estado-label">Estado Operacional</div>
-        <div class="estado-main">
-          <div class="estado-indicator"></div>
-          <span class="estado-name" id="estadoName">FRACO</span>
-          <span class="estado-sub" id="estadoSub">sem dados suficientes</span>
-        </div>
-        <div style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.06);display:flex;flex-direction:column;gap:6px">
-          <div style="font-family:'Montserrat',sans-serif;font-size:.82em;font-style:italic;color:rgba(255,255,255,.7);line-height:1.6" id="tojiVoice">—</div>
-        </div>
+    <div class="estado-block" id="estadoBlock">
+      <div class="estado-label">Estado operacional</div>
+      <div class="estado-main">
+        <span class="estado-name" id="estadoName">FRACO</span>
+        <span class="estado-sub" id="estadoSub">sem dados suficientes</span>
       </div>
+      <div class="estado-voz" id="tojiVoice">—</div>
+    </div>
 
-      <div class="sbar">
-        <div class="stat"><span class="stat-l">Sequência</span><span class="stat-v" id="t-streak">0</span></div>
-        <div class="stat-sep"></div>
-        <div class="stat"><span class="stat-l">Hoje</span><span class="stat-v" id="t-score">—</span></div>
-        <div class="stat-sep"></div>
-        <div class="stat"><span class="stat-l">Ontem</span><span class="stat-v" id="t-yest">—</span></div>
-        <div class="stat-sep"></div>
-        <div class="stat"><span class="stat-l">Fase</span><span class="stat-v" id="t-fase">1</span></div>
+    <div class="faixas">
+      <div class="faixa">
+        <div><span class="faixa-nome">Sequência</span><span class="faixa-valor" id="t-streak">0</span></div>
+        <div><span class="faixa-nome">Hoje</span><span class="faixa-valor" id="t-score">—</span></div>
+        <div><span class="faixa-nome">Ontem</span><span class="faixa-valor" id="t-yest">—</span></div>
+        <div><span class="faixa-nome">Fase</span><span class="faixa-valor" id="t-fase">1</span></div>
       </div>
-
-      <div class="counters-row">
-        <div class="counter-card"><span class="counter-v" id="cnt-treinos">0</span><span class="counter-l">Treinos / Semana</span></div>
-        <div class="counter-card"><span class="counter-v" id="cnt-cardio">0</span><span class="counter-l">Cardio / Semana</span></div>
-        <div class="counter-card"><span class="counter-v" id="cnt-acordar">0</span><span class="counter-l">Acordou cedo</span></div>
-        <div class="counter-card"><span class="counter-v red" id="cnt-porno">0</span><span class="counter-l">Recaídas</span></div>
+      <div class="faixa">
+        <div><span class="faixa-nome">Treinos na semana</span><span class="faixa-valor" id="cnt-treinos">0</span></div>
+        <div><span class="faixa-nome">Cardio na semana</span><span class="faixa-valor" id="cnt-cardio">0</span></div>
+        <div><span class="faixa-nome">Acordou cedo</span><span class="faixa-valor" id="cnt-acordar">0</span></div>
+        <div><span class="faixa-nome">Recaídas</span><span class="faixa-valor" id="cnt-porno">0</span></div>
       </div>
+    </div>
 
-      <div class="alvo-block">
-        <div class="alvo-inner">
-          <input class="alvo-inp" id="alvo-toji" spellcheck="true" lang="pt-BR" type="text" placeholder="Defina o alvo. Toji não erra dois tiros." />
-          <button class="alvo-btn" id="alvo-toji-btn" onclick="saveAlvo('toji')">ELIMINAR</button>
-        </div>
+    <div class="section">
+      <div class="linha-campo">
+        <input class="campo" id="alvo-toji" spellcheck="true" lang="pt-BR" type="text" aria-label="Alvo do dia" placeholder="Defina o alvo. Toji não erra dois tiros." />
+        <button class="btn-primary alvo-btn" id="alvo-toji-btn" onclick="saveAlvo('toji')">Eliminar</button>
       </div>
+    </div>
 
-      <div class="sec">
-        <div class="sec-hdr">
-          <span class="sec-hdr-title">Protocolo Diário</span>
-          <div style="display:flex;align-items:center;gap:10px">
-            <span class="sec-hdr-count" id="t-count">0/7</span>
-            <button class="add-task-btn" onclick="openAddTask()" title="Adicionar tarefa">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
-            </button>
-          </div>
-        </div>
-        <div id="toji-dynamic-checklist"></div>
-      </div>
-
-      <!-- ADD/EDIT TASK MODAL -->
-      <div id="taskModal" style="display:none;position:fixed;inset:0;z-index:9800;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.85)">
-        <div style="background:#1e1e27;border:1px solid rgba(212,168,67,.2);border-radius:4px;padding:28px 24px;max-width:420px;width:100%;position:relative">
-          <div style="position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(212,168,67,.4),transparent)"></div>
-          <div style="font-family:'Montserrat',sans-serif;font-size:.82em;font-weight:700;letter-spacing:.5px;color:#f0c040;text-transform:uppercase;margin-bottom:18px" id="taskModalTitle">Nova Tarefa</div>
-          <div style="margin-bottom:14px">
-            <div style="font-family:'Montserrat',sans-serif;font-size:.65em;font-weight:600;color:rgba(255,255,255,.5);letter-spacing:1px;text-transform:uppercase;margin-bottom:6px">Tarefa</div>
-            <input id="taskLabelInp" spellcheck="true" lang="pt-BR" type="text" maxlength="60" placeholder="Ex: Meditação 10min" style="width:100%;background:transparent;border:none;border-bottom:1px solid rgba(255,255,255,.15);color:#fff;font-family:'Montserrat',sans-serif;font-size:.95em;padding:8px 0;outline:none" />
-          </div>
-          <div style="margin-bottom:20px">
-            <div style="font-family:'Montserrat',sans-serif;font-size:.65em;font-weight:600;color:rgba(255,255,255,.5);letter-spacing:1px;text-transform:uppercase;margin-bottom:6px">Descrição <span style="opacity:.5;font-weight:400">(opcional)</span></div>
-            <input id="taskSubInp" spellcheck="true" lang="pt-BR" type="text" maxlength="80" placeholder="Frase do Toji ou descrição curta" style="width:100%;background:transparent;border:none;border-bottom:1px solid rgba(255,255,255,.15);color:#fff;font-family:'Montserrat',sans-serif;font-size:.88em;padding:8px 0;outline:none" />
-          </div>
-          <div style="margin-bottom:20px">
-            <div style="font-family:'Montserrat',sans-serif;font-size:.65em;font-weight:600;color:rgba(255,255,255,.5);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px">Categoria</div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap" id="taskCatBtns">
-              <button class="cat-opt active" data-cat="FÍSICO" onclick="selectCat(this)">FÍSICO</button>
-              <button class="cat-opt" data-cat="MENTAL" onclick="selectCat(this)">MENTAL</button>
-              <button class="cat-opt" data-cat="HÁBITO" onclick="selectCat(this)">HÁBITO</button>
+    <div class="colunas">
+      <div>
+        <div class="section">
+          <div class="section-header">
+            <div class="section-title">Protocolo diário</div>
+            <div class="sec-dir">
+              <span id="t-count">0/7</span>
+              <button class="btn-primary" onclick="openAddTask()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>Tarefa</button>
             </div>
           </div>
-          <div style="display:flex;gap:10px">
-            <button onclick="saveTask()" style="flex:1;padding:11px;background:rgba(212,168,67,.12);border:1px solid rgba(212,168,67,.35);color:#f0c040;font-family:'Montserrat',sans-serif;font-size:.7em;font-weight:700;letter-spacing:2px;cursor:pointer;text-transform:uppercase;transition:all .2s" onmouseover="this.style.background='rgba(212,168,67,.2)'" onmouseout="this.style.background='rgba(212,168,67,.12)'">SALVAR</button>
-            <button onclick="closeTaskModal()" style="padding:11px 18px;background:transparent;border:1px solid rgba(255,255,255,.1);color:rgba(255,255,255,.4);font-family:'Montserrat',sans-serif;font-size:.7em;cursor:pointer;transition:all .2s" onmouseover="this.style.color='rgba(255,255,255,.7)'" onmouseout="this.style.color='rgba(255,255,255,.4)'">CANCELAR</button>
-          </div>
+          <div id="toji-dynamic-checklist"></div>
         </div>
       </div>
-
-      <div class="sec">
-        <div class="sec-hdr">
-          <span class="sec-hdr-title">Registro de Falha</span>
-          <span class="ch-badge b-fail">Registre se ocorreu</span>
-        </div>
-        <div>
-          <label class="check-row" id="row-porno">
+      <div>
+        <div class="section">
+          <div class="section-header">
+            <div><div class="section-title">Registro de falha</div><div class="section-sub">Registre se ocorreu</div></div>
+          </div>
+          <label class="check-row falha" id="row-porno">
             <div class="cbx cbx-fail"><input type="checkbox" id="ch-porno" onchange="handleCheck('porno','toji',true)"><div class="cbx-box"></div></div>
             <div class="ch-info"><div class="ch-label">Pornografia</div><div class="ch-sub">Você sabe o que fez. Eu sei o que você fez.</div></div>
-            <span class="ch-badge b-fail">FALHA</span>
           </label>
+          <div class="war-alert" id="alert-porno">
+            <div class="wa-title">Falha operacional</div>
+            <div class="wa-quote" id="q-porno"></div>
+          </div>
         </div>
-        <div class="war-alert" id="alert-porno">
-          <div class="wa-title">Falha Operacional</div>
-          <div class="wa-quote" id="q-porno"></div>
+
+        <div class="section">
+          <div class="section-header"><div class="section-title">Progressão atual</div></div>
+          <div class="fase-corpo">
+            <div class="fase-name" id="t-fase-nome">FASE 1 — SOBREVIVÊNCIA</div>
+            <div class="fase-desc" id="t-fase-desc">Cortar apostas · Estabilizar mente · Acordar cedo</div>
+            <div class="barra"><div id="t-fase-fill" style="width:0%"></div></div>
+            <div class="fase-foot"><span id="t-fase-meta">0 de 7 tarefas</span><span class="fase-pct" id="t-fase-pct">0%</span></div>
+          </div>
         </div>
+        <p class="ftr">Reset automático: segunda-feira, 05:00</p>
       </div>
-
-      <div class="fase-block">
-        <div class="fase-eyebrow">Progressão Atual</div>
-        <div class="fase-name" id="t-fase-nome">FASE 1 — SOBREVIVÊNCIA</div>
-        <div class="fase-desc" id="t-fase-desc">Cortar apostas · Estabilizar mente · Acordar cedo</div>
-        <div class="fase-track"><div class="fase-fill" id="t-fase-fill" style="width:0%"></div></div>
-        <div class="fase-foot"><span id="t-fase-meta">0 de 7 tarefas</span><span class="fase-pct" id="t-fase-pct">0%</span></div>
-      </div>
-
-      <div class="ftr"><div class="ftr-txt">⏰ Reset automático · Segunda-feira · 05:00</div></div>
     </div>
   </div>
 
-  <!-- THOMAS PANEL -->
+  <!-- ABA SEM LIMITES -->
   <div class="panel" id="panel-thomas">
-    <div class="wrap">
+    <div class="faixa">
+      <div><span class="faixa-nome">Sequência</span><span class="faixa-valor" id="th-streak">0</span></div>
+      <div><span class="faixa-nome">Hoje</span><span class="faixa-valor" id="th-score">—</span></div>
+      <div><span class="faixa-nome">Ontem</span><span class="faixa-valor" id="th-yest">—</span></div>
+      <div><span class="faixa-nome">Fase</span><span class="faixa-valor" id="th-fase">1</span></div>
+    </div>
 
-      <div class="sbar">
-        <div class="stat"><span class="stat-l">Sequência</span><span class="stat-v" id="th-streak">0</span></div>
-        <div class="stat-sep"></div>
-        <div class="stat"><span class="stat-l">Hoje</span><span class="stat-v" id="th-score">—</span></div>
-        <div class="stat-sep"></div>
-        <div class="stat"><span class="stat-l">Ontem</span><span class="stat-v" id="th-yest">—</span></div>
-        <div class="stat-sep"></div>
-        <div class="stat"><span class="stat-l">Fase</span><span class="stat-v" id="th-fase">1</span></div>
+    <div class="licao-block" id="licaoBlock"><div id="licaoText"></div></div>
+
+    <div class="section">
+      <div class="linha-campo">
+        <input class="campo" id="alvo-thomas" spellcheck="true" lang="pt-BR" type="text" aria-label="Movimento do dia" placeholder="Qual movimento estratégico hoje?" />
+        <button class="btn-primary alvo-btn" id="alvo-thomas-btn" onclick="saveAlvo('thomas')">Executar</button>
       </div>
+    </div>
 
-      <div id="licaoBlock" class="licao-block">
-        <div class="licao-text" id="licaoText"></div>
-      </div>
-
-      <div class="alvo-block">
-        <div class="alvo-inner">
-          <input class="alvo-inp" id="alvo-thomas" spellcheck="true" lang="pt-BR" type="text" placeholder="Qual movimento estratégico hoje?" />
-          <button class="alvo-btn" id="alvo-thomas-btn" onclick="saveAlvo('thomas')">EXECUTAR</button>
-        </div>
-      </div>
-
-      <div class="sec">
-        <div class="sec-hdr">
-          <span class="sec-hdr-title">Controle Mental e Estratégico</span>
-          <span class="sec-hdr-count" id="th-count">0/5</span>
-        </div>
-        <div class="checklist">
+    <div class="colunas">
+      <div>
+        <div class="section">
+          <div class="section-header">
+            <div class="section-title">Controle mental e estratégico</div>
+            <div class="sec-dir"><span id="th-count">0/5</span></div>
+          </div>
           <label class="check-row" id="row-estudo">
             <div class="cbx"><input type="checkbox" id="ch-estudo" onchange="handleCheck('estudo','thomas',false)"><div class="cbx-box"></div></div>
             <div class="ch-info"><div class="ch-label">Estudar Direito — 1h</div><div class="ch-sub">OAB exige consistência, não intensidade</div></div>
-            <span class="ch-badge b-mind">MENTE</span>
-          </label>          <label class="check-row" id="row-gastos">
+            <span class="etiqueta">Mente</span>
+          </label>
+          <label class="check-row" id="row-gastos">
             <div class="cbx"><input type="checkbox" id="ch-gastos" onchange="handleCheck('gastos','thomas',false)"><div class="cbx-box"></div></div>
             <div class="ch-info"><div class="ch-label">Controlar gastos</div><div class="ch-sub">Dinheiro exige disciplina antes de inteligência</div></div>
-            <span class="ch-badge b-mind">FINAN.</span>
+            <span class="etiqueta">Finanças</span>
           </label>
           <label class="check-row" id="row-presenca">
             <div class="cbx"><input type="checkbox" id="ch-presenca" onchange="handleCheck('presenca','thomas',false)"><div class="cbx-box"></div></div>
             <div class="ch-info"><div class="ch-label">Presença real com família — 20min</div><div class="ch-sub">Sem celular. Só presença.</div></div>
-            <span class="ch-badge b-mind">RELAÇÃO</span>
+            <span class="etiqueta">Relação</span>
           </label>
           <label class="check-row" id="row-plano">
             <div class="cbx"><input type="checkbox" id="ch-plano" onchange="handleCheck('plano','thomas',false)"><div class="cbx-box"></div></div>
             <div class="ch-info"><div class="ch-label">Planejar o próximo dia</div><div class="ch-sub">Thomas Shelby não improvisa o amanhã</div></div>
-            <span class="ch-badge b-mind">ESTRATÉGIA</span>
+            <span class="etiqueta">Estratégia</span>
           </label>
           <label class="check-row" id="row-emocao">
             <div class="cbx"><input type="checkbox" id="ch-emocao" onchange="handleCheck('emocao','thomas',false)"><div class="cbx-box"></div></div>
             <div class="ch-info"><div class="ch-label">Não reagi emocionalmente</div><div class="ch-sub">Sentiu tudo. Continuou funcionando.</div></div>
-            <span class="ch-badge b-mind">CONTROLE</span>
+            <span class="etiqueta">Controle</span>
           </label>
         </div>
-      </div>
 
-      <div class="sec">
-        <div class="sec-hdr">
-          <span class="sec-hdr-title">Registro de Falha</span>
-          <span class="ch-badge b-fail">Registre se ocorreu</span>
+        <div class="section">
+          <div class="section-header"><div class="section-title">Cofre mental</div></div>
+          <div id="cofreList"></div>
+          <div class="linha-campo">
+            <input class="campo" id="cofreInp" spellcheck="true" lang="pt-BR" type="text" aria-label="Novo princípio" placeholder="Registrar princípio ou aprendizado..." maxlength="200" onkeydown="if(event.key==='Enter')addCofre()" />
+            <button class="btn-primary" onclick="addCofre()">Guardar</button>
+          </div>
         </div>
-        <div>
-          <label class="check-row" id="row-aposta">
+      </div>
+      <div>
+        <div class="section">
+          <div class="section-header">
+            <div><div class="section-title">Registro de falha</div><div class="section-sub">Registre se ocorreu</div></div>
+          </div>
+          <label class="check-row falha" id="row-aposta">
             <div class="cbx cbx-fail"><input type="checkbox" id="ch-aposta" onchange="handleCheck('aposta','thomas',true)"><div class="cbx-box"></div></div>
             <div class="ch-info"><div class="ch-label">Apostei hoje</div><div class="ch-sub">Registre com honestidade — sem negação</div></div>
-            <span class="ch-badge b-fail">FALHA</span>
           </label>
+          <div class="war-alert" id="alert-aposta">
+            <div class="wa-title">Controle comprometido</div>
+            <div class="wa-quote" id="q-aposta"></div>
+          </div>
         </div>
-        <div class="war-alert" id="alert-aposta">
-          <div class="wa-title">Controle Comprometido</div>
-          <div class="wa-quote" id="q-aposta"></div>
-        </div>
-      </div>
 
-      <!-- COFRE MENTAL -->
-      <div class="sec">
-        <div class="sec-hdr">
-          <span class="sec-hdr-title">Cofre Mental</span>
+        <div class="section">
+          <div class="section-header"><div class="section-title">Progressão atual</div></div>
+          <div class="fase-corpo">
+            <div class="fase-name" id="th-fase-nome">FASE 1 — SOBREVIVÊNCIA</div>
+            <div class="fase-desc" id="th-fase-desc">Cortar apostas · Estabilizar mente · Acordar cedo</div>
+            <div class="barra"><div id="th-fase-fill" style="width:0%"></div></div>
+            <div class="fase-foot"><span id="th-fase-meta">0 de 6 tarefas</span><span class="fase-pct" id="th-fase-pct">0%</span></div>
+          </div>
         </div>
-        <div class="cofre-list" id="cofreList"></div>
-        <div class="cofre-add">
-          <input class="cofre-add-inp" id="cofreInp" spellcheck="true" lang="pt-BR" type="text" placeholder="Registrar princípio ou aprendizado..." maxlength="200" onkeydown="if(event.key==='Enter')addCofre()" />
-          <button class="cofre-add-btn" onclick="addCofre()">+ GUARDAR</button>
-        </div>
+        <p class="ftr">Reset automático: segunda-feira, 05:00</p>
       </div>
-
-      <div class="fase-block">
-        <div class="fase-eyebrow">Progressão Atual</div>
-        <div class="fase-name" id="th-fase-nome">FASE 1 — SOBREVIVÊNCIA</div>
-        <div class="fase-desc" id="th-fase-desc">Cortar apostas · Estabilizar mente · Acordar cedo</div>
-        <div class="fase-track"><div class="fase-fill" id="th-fase-fill" style="width:0%"></div></div>
-        <div class="fase-foot"><span id="th-fase-meta">0 de 6 tarefas</span><span class="fase-pct" id="th-fase-pct">0%</span></div>
-      </div>
-
-      <div class="ftr"><div class="ftr-txt">⏰ Reset automático · Segunda-feira · 05:00</div></div>
     </div>
   </div>
 
-  <!-- REPORT PANEL -->
+  <!-- ABA RELATÓRIO -->
   <div class="panel" id="panel-report">
-    <div class="wrap">
-      <div class="rpt-grid">
-        <div class="rpt-card"><span class="rpt-v grn" id="rpt-treinos">0</span><span class="rpt-l">Treinos</span></div>
-        <div class="rpt-card"><span class="rpt-v grn" id="rpt-estudo">0h</span><span class="rpt-l">Estudo</span></div>
-        <div class="rpt-card"><span class="rpt-v red" id="rpt-apostas">0</span><span class="rpt-l">Apostas</span></div>
-        <div class="rpt-card"><span class="rpt-v red" id="rpt-porno">0</span><span class="rpt-l">Pornografia</span></div>
-        <div class="rpt-card"><span class="rpt-v" id="rpt-st">0</span><span class="rpt-l">Seq. Toji</span></div>
-        <div class="rpt-card"><span class="rpt-v" id="rpt-sth">0</span><span class="rpt-l">Seq. Thomas</span></div>
-      </div>
-      <div class="sec" style="margin-bottom:14px">
-        <div class="sec-hdr"><span class="sec-hdr-title">Últimos 7 dias</span></div>
-        <div style="padding:14px 0 8px"><div class="rpt-days" id="rptDays"></div></div>
-      </div>
-      <div class="export-row">
-        <button class="exp-btn" onclick="exportTXT()"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>TXT</button>
-        <button class="exp-btn" onclick="exportJSON()"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>JSON</button>
-      </div>
+    <div class="faixa seis">
+      <div><span class="faixa-nome">Treinos</span><span class="faixa-valor" id="rpt-treinos">0</span></div>
+      <div><span class="faixa-nome">Estudo</span><span class="faixa-valor" id="rpt-estudo">0h</span></div>
+      <div><span class="faixa-nome">Apostas</span><span class="faixa-valor" id="rpt-apostas">0</span></div>
+      <div><span class="faixa-nome">Pornografia</span><span class="faixa-valor" id="rpt-porno">0</span></div>
+      <div><span class="faixa-nome">Sequência Toji</span><span class="faixa-valor" id="rpt-st">0</span></div>
+      <div><span class="faixa-nome">Sequência Thomas</span><span class="faixa-valor" id="rpt-sth">0</span></div>
+    </div>
+    <div class="section">
+      <div class="section-header"><div class="section-title">Últimos 7 dias</div></div>
+      <div class="rpt-days" id="rptDays"></div>
+    </div>
+    <div class="export-row">
+      <button class="btn-sec" onclick="exportTXT()">Baixar em TXT</button>
+      <button class="btn-sec" onclick="exportJSON()">Baixar em JSON</button>
     </div>
   </div>
-
-</div><!-- #app -->
+</div>
 <div class="toast" id="toast"></div>
 
-
-<script src="comando.js?v=1790721242"></script>
+<script src="comando.js?v=1797624744"></script>
 </body>
 </html>
 <!-- cache-bust 1787120185 -->

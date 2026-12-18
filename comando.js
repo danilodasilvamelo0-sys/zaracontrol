@@ -140,7 +140,7 @@ function activateWar(key){
   document.getElementById('wbMsg').textContent=WAR_MSGS[Math.floor(Math.random()*WAR_MSGS.length)];
   if(key==='porno')S.toji.streak=Math.max(0,(S.toji.streak||0)-1);
   if(key==='aposta')S.thomas.streak=Math.max(0,(S.thomas.streak||0)-1);
-  showToast('⬛ Modo Guerra ativado',true);
+  showToast('Modo guerra ativado',true);
 }
 function clearWarIfClean(){
   if(!S.toji.checks.porno&&!S.thomas.checks.aposta)document.body.classList.remove('war-mode');
@@ -173,7 +173,7 @@ function saveAlvo(mode){
   const btn=document.getElementById(`alvo-${mode}-btn`);
   if(!inp||!inp.value.trim())return;
   S[mode].alvo=inp.value.trim();
-  btn.classList.add('done');btn.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:12px;height:12px;vertical-align:-1px;margin-right:3px"><polyline points="20 6 9 12 4 12"/><polyline points="20 6 9 20 4 12"/></svg> REGISTRADO';
+  btn.classList.add('done');btn.textContent='Registrado';
   saveState();showToast('Alvo registrado.',false);
 }
 
@@ -181,8 +181,8 @@ function saveAlvo(mode){
 function renderCofre(){
   const c=document.getElementById('cofreList');if(!c)return;
   const items=S.thomas.cofre||[];
-  if(items.length===0){c.innerHTML='<div style="padding:16px 20px;font-family:Cormorant Garamond,serif;font-style:italic;color:var(--tf);font-size:.85em">O cofre está vazio. Adicione seu primeiro princípio.</div>';return;}
-  c.innerHTML=items.map((txt,i)=>`<div class="cofre-item"><div class="cofre-dot"></div><div class="cofre-text">"${txt}"</div><button class="cofre-del" onclick="delCofre(${i})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:11px;height:11px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>`).join('');
+  if(items.length===0){c.innerHTML='<div class="vazio">O cofre está vazio. Adicione seu primeiro princípio.</div>';return;}
+  c.innerHTML=items.map((txt,i)=>`<div class="cofre-item"><div class="cofre-text">"${txt}"</div><button class="btn-icone del" title="Excluir" onclick="delCofre(${i})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:11px;height:11px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>`).join('');
 }
 function addCofre(){
   const inp=document.getElementById('cofreInp');if(!inp||!inp.value.trim())return;
@@ -250,8 +250,8 @@ function updateUI(){
 
   // Alvo
   setVal('alvo-toji',S.toji.alvo||'');setVal('alvo-thomas',S.thomas.alvo||'');
-  if(S.toji.alvo){const b=document.getElementById('alvo-toji-btn');if(b){b.classList.add('done');b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:12px;height:12px;vertical-align:-1px;margin-right:3px"><polyline points="20 6 9 12 4 12"/><polyline points="20 6 9 20 4 12"/></svg> REGISTRADO';}}
-  if(S.thomas.alvo){const b=document.getElementById('alvo-thomas-btn');if(b){b.classList.add('done');b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:12px;height:12px;vertical-align:-1px;margin-right:3px"><polyline points="20 6 9 12 4 12"/><polyline points="20 6 9 20 4 12"/></svg> REGISTRADO';}}
+  if(S.toji.alvo){const b=document.getElementById('alvo-toji-btn');if(b){b.classList.add('done');b.textContent='Registrado';}}
+  if(S.thomas.alvo){const b=document.getElementById('alvo-thomas-btn');if(b){b.classList.add('done');b.textContent='Registrado';}}
 
   // Fase
   updateFase('t',ts,7);updateFase('th',thms,6);
@@ -402,33 +402,25 @@ function renderDynamicChecklist(){
   const done=tasks.filter(t=>S.toji.checks[t.id]).length;
   setText('t-count',`${done}/${total}`);
 
-  const catColors={
-    'FÍSICO':'b-phys',
-    'MENTAL':'b-mind',
-    'HÁBITO':'b-habit',
-  };
-
   const c=document.getElementById('toji-dynamic-checklist');
   if(!c)return;
   c.innerHTML=tasks.map(task=>{
     const checked=!!S.toji.checks[task.id];
-    return `<div class="check-row${checked?' done':''}" id="row-${task.id}" style="display:flex;align-items:center;gap:14px;padding:12px 20px;border-bottom:1px solid rgba(255,255,255,.025);transition:background .2s;position:relative">
-      <div class="cbx" onclick="toggleDynTask('${task.id}')">
-        <input type="checkbox" ${checked?'checked':''} style="position:absolute;opacity:0;width:0;height:0">
-        <div class="cbx-box" style="${checked?'background:#a8822a;border-color:var(--gold);box-shadow:0 0 10px rgba(201,165,90,.25)':''}">
-          ${checked?'<div style="position:absolute;width:4px;height:8px;border:1.5px solid #080808;border-width:0 1.5px 1.5px 0;top:47%;left:50%;transform:translate(-50%,-60%) rotate(45deg)"></div>':''}
-        </div>
+    return `<div class="check-row${checked?' done':''}" id="row-${task.id}">
+      <div class="cbx">
+        <input type="checkbox" aria-label="${task.label}" ${checked?'checked':''} onchange="toggleDynTask('${task.id}')">
+        <div class="cbx-box"></div>
       </div>
-      <div class="ch-info" style="flex:1;min-width:0;cursor:pointer" onclick="toggleDynTask('${task.id}')">
-        <div class="ch-label" style="${checked?'color:rgba(255,255,255,.3);text-decoration:line-through':'color:#ffffff'}">${task.label}</div>
-        ${task.sub?`<div class="ch-sub" style="${checked?'opacity:.3':''}color:rgba(255,255,255,.5)">${task.sub}</div>`:''}
+      <div class="ch-info" onclick="toggleDynTask('${task.id}')">
+        <div class="ch-label">${task.label}</div>
+        ${task.sub?`<div class="ch-sub">${task.sub}</div>`:''}
       </div>
-      <span class="ch-badge ${catColors[task.cat]||'b-phys'}">${task.cat}</span>
+      <span class="etiqueta">${task.cat}</span>
       <div class="dyn-task-actions">
-        <button class="task-act-btn" onclick="openEditTask('${task.id}')" title="Editar">
+        <button class="btn-icone" onclick="openEditTask('${task.id}')" title="Editar">
           <svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
         </button>
-        <button class="task-act-btn del" onclick="deleteTask('${task.id}')" title="Excluir">
+        <button class="btn-icone del" onclick="deleteTask('${task.id}')" title="Excluir">
           <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
         </button>
       </div>
