@@ -156,7 +156,7 @@ function showTab(tab, btn) {
         if (el) el.style.display = t===tab ? '' : 'none';
     });
     document.querySelectorAll('.op-tab').forEach(b => b.classList.remove('active'));
-    if (btn) btn.classList.add('active');
+    if (btn) { btn.classList.add('active'); btn.scrollIntoView({ inline:'center', block:'nearest' }); }
     if (tab === 'estrela') renderCalendario();
     atualizarContadores();
 }
@@ -169,11 +169,6 @@ function atualizarContadores() {
 // ══════════════════════════════════════════════
 //  STATUS DE PODER
 // ══════════════════════════════════════════════
-const TEND_ICONS = {
-    subindo:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width:20px;height:20px"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>',
-    parado:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width:20px;height:20px"><line x1="5" y1="12" x2="19" y2="12"/></svg>',
-    recuando: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width:20px;height:20px"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/></svg>',
-};
 const TEND_NOME = { subindo:'Subindo', parado:'Parado', recuando:'Recuando' };
 
 function getLevelLabel(n) {
@@ -230,28 +225,20 @@ function renderStatus() {
     if (elBar) elBar.style.width = (nivel*10)+'%';
     const elSub = document.getElementById('statusNivelSub');
     if (elSub) elSub.textContent = nivel+' / 10 — '+getLevelLabel(nivel);
-    const elNum = document.getElementById('nivelNumGrande');
-    if (elNum) elNum.textContent = nivel;
+    document.querySelectorAll('#botoesTendencia .op-btn').forEach(b=>b.classList.toggle('atual', b.dataset.t===tend));
 
     const elTend = document.getElementById('statusTendencia');
-    if (elTend) elTend.innerHTML = `
-        <div class="poder-tendencia">
-            <div class="poder-tendencia-icon ${tend}">${TEND_ICONS[tend]||''}</div>
-            <div class="poder-tendencia-txt">
-                <div class="poder-tendencia-nome ${tend}">${TEND_NOME[tend]||'—'}</div>
-                <div class="poder-tendencia-sub">Há ${dias} dia${dias!==1?'s':''}</div>
-            </div>
-        </div>`;
+    if (elTend) elTend.innerHTML = `<div class="poder-valor ${tend}">${TEND_NOME[tend]||'—'}</div><div class="poder-sub">Há ${dias} dia${dias!==1?'s':''}</div>`;
 
     const elDias = document.getElementById('statusDias');
-    if (elDias) elDias.innerHTML = `<div class="poder-tempo-val">${dias}d</div><div class="poder-tempo-sub">${tend==='subindo'?'em movimento':tend==='parado'?'sem se mover':'recuando'}</div>`;
+    if (elDias) elDias.innerHTML = `<div class="poder-valor">${dias}d</div><div class="poder-sub">${tend==='subindo'?'em movimento':tend==='parado'?'sem se mover':'recuando'}</div>`;
 
     const elMetas = document.getElementById('statusMetas');
-    if (elMetas) elMetas.innerHTML = `<div class="poder-metas-atingidas"><div class="poder-metas-num">${metas}</div></div><div style="font-size:0.62em;color:var(--text-dim);margin-top:4px;">metas atingidas</div>`;
+    if (elMetas) elMetas.innerHTML = `<div class="poder-valor">${metas}</div><div class="poder-sub">no total</div>`;
 
     document.getElementById('heroNivel').textContent    = nivel;
     document.getElementById('heroTendencia').textContent= (tend==='subindo'?'↑ ':tend==='recuando'?'↓ ':'→ ')+TEND_NOME[tend];
-    document.getElementById('heroTendencia').className  = 'op-kpi-val '+tend;
+    document.getElementById('heroTendencia').className  = 'numero-valor '+tend;
     document.getElementById('heroDias').textContent     = dias+'d';
     document.getElementById('heroMetas').textContent    = metas;
 }
@@ -287,8 +274,8 @@ function abrirModalOp(id) {
 function renderEtapasModal() {
     document.getElementById('etapasInputList').innerHTML = _etapas.map((e,i)=>`
         <div class="etapa-input-row">
-            <input type="text" value="${e.texto||''}" oninput="_etapas[${i}].texto=this.value" placeholder="Etapa ${i+1}...">
-            <button class="etapa-rem" onclick="_etapas.splice(${i},1);renderEtapasModal()">
+            <input type="text" class="campo" value="${e.texto||''}" oninput="_etapas[${i}].texto=this.value" placeholder="Etapa ${i+1}...">
+            <button class="btn-icone del" title="Remover etapa" onclick="_etapas.splice(${i},1);renderEtapasModal()">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
             </button>
         </div>`).join('');
@@ -355,7 +342,7 @@ function setFiltro(s, btn) {
 }
 
 const BTNS = {
-    ativa:     (id)=>`<button class="op-btn executar" onclick="mudarStatus('${id}','executada')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:11px;height:11px;"><polyline points="20 6 9 17 4 12"/></svg>Executar</button><button class="op-btn suspender" onclick="mudarStatus('${id}','suspensa')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:11px;height:11px;"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>Suspender</button><button class="op-btn descartar" onclick="mudarStatus('${id}','descartada')">Descartar</button>`,
+    ativa:     (id)=>`<button class="op-btn executar" onclick="mudarStatus('${id}','executada')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>Executar</button><button class="op-btn suspender" onclick="mudarStatus('${id}','suspensa')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>Suspender</button><button class="op-btn descartar" onclick="mudarStatus('${id}','descartada')">Descartar</button>`,
     suspensa:  (id)=>`<button class="op-btn reativar" onclick="mudarStatus('${id}','ativa')">Reativar</button><button class="op-btn descartar" onclick="mudarStatus('${id}','descartada')">Descartar</button>`,
     executada: (id)=>`<button class="op-btn reativar" onclick="mudarStatus('${id}','ativa')">Reabrir</button>`,
     descartada:(id)=>`<button class="op-btn reativar" onclick="mudarStatus('${id}','ativa')">Reativar</button>`,
@@ -366,7 +353,7 @@ function renderOps() {
     if (!el) return;
     const lista = db.ops.filter(o => _filtro==='todas' ? true : o.status===_filtro);
     if (!lista.length) {
-        el.innerHTML = `<div class="op-empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>${_filtro==='ativa'?'Nenhuma operação ativa.':'Nenhuma operação aqui.'}</div>`;
+        el.innerHTML = `<div class="vazio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>${_filtro==='ativa'?'Nenhuma operação ativa.':'Nenhuma operação aqui.'}</div>`;
         atualizarContadores(); return;
     }
     el.innerHTML = lista.map(op => {
@@ -374,15 +361,13 @@ function renderOps() {
         const feat = et.filter(e=>e.feita).length;
         const pct  = et.length ? Math.round((feat/et.length)*100) : null;
         return `<div class="op-card" data-status="${op.status}">
-            <div class="op-card-inner">
-                <div class="op-card-stripe"></div>
-                <div class="op-card-body">
+            
                     <div class="op-card-top">
                         <div class="op-card-nome">${op.nome}</div>
                         <div class="op-card-badges">
-                            <span class="op-badge ${op.status}">${{ativa:'Ativa',suspensa:'Suspensa',executada:'Executada',descartada:'Descartada'}[op.status]}</span>
-                            <span class="op-badge ${op.tipo}">${op.tipo==='missao'?'Missão':'Jogada'}</span>
-                            <span class="op-badge ${op.prio}">${{alta:'Alta',media:'Média',baixa:'Baixa'}[op.prio]}</span>
+                            <span class="etiqueta ${{ativa:'verde',suspensa:'ambar',executada:'verde'}[op.status]||''}">${{ativa:'Ativa',suspensa:'Suspensa',executada:'Executada',descartada:'Descartada'}[op.status]}</span>
+                            <span class="etiqueta">${op.tipo==='missao'?'Missão':'Jogada'}</span>
+                            <span class="etiqueta ${op.prio==='alta'?'vermelho':''}">Prioridade ${{alta:'alta',media:'média',baixa:'baixa'}[op.prio]}</span>
                         </div>
                     </div>
                     <div class="op-card-meta">
@@ -398,11 +383,9 @@ function renderOps() {
                     ${op.notas?`<div class="op-card-notas">${op.notas}</div>`:''}
                     <div class="op-card-acoes">
                         ${(BTNS[op.status]||BTNS.ativa)(op.id)}
-                        <button class="op-btn" onclick="abrirModalOp('${op.id}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:11px;height:11px;"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>Editar</button>
-                        <button class="op-btn descartar" onclick="excluirOp('${op.id}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:11px;height:11px;"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg></button>
+                        <button class="op-btn" onclick="abrirModalOp('${op.id}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>Editar</button>
+                        <button class="op-btn descartar" onclick="excluirOp('${op.id}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg></button>
                     </div>
-                </div>
-            </div>
         </div>`;
     }).join('');
     atualizarContadores();
@@ -468,12 +451,12 @@ function renderRede() {
     if (!el) return;
     sub.textContent = `${db.aliados.length} pessoa${db.aliados.length!==1?'s':''} na rede`;
     if (!db.aliados.length) {
-        el.innerHTML = `<div class="op-empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Rede vazia.<br>Adicione aliados.</div>`; return;
+        el.innerHTML = `<div class="vazio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Rede vazia.<br>Adicione aliados.</div>`; return;
     }
     const sorted = [...db.aliados].sort((a,b)=>(b.confianca||0)-(a.confianca||0));
     el.innerHTML = sorted.map(a => {
         const ini = a.nome.split(' ').slice(0,2).map(p=>p[0]).join('').toUpperCase();
-        const estrelas = [1,2,3,4,5].map(i=>`<span style="color:${i<=(a.confianca||0)?'var(--gold)':'var(--border-s)'}">★</span>`).join('');
+        const estrelas = [1,2,3,4,5].map(i=>`<span${i<=(a.confianca||0)?' class="cheia"':''}>★</span>`).join('');
         return `<div class="aliado-card">
             <div class="aliado-avatar">${ini}</div>
             <div class="aliado-info">
@@ -483,8 +466,8 @@ function renderRede() {
             </div>
             <div class="aliado-confianca">${estrelas}</div>
             <div class="aliado-acoes">
-                <button class="aliado-btn" onclick="abrirModalAliado('${a.id}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
-                <button class="aliado-btn del" onclick="excluirAliado('${a.id}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg></button>
+                <button class="btn-icone" title="Editar" onclick="abrirModalAliado('${a.id}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+                <button class="btn-icone del" title="Excluir" onclick="excluirAliado('${a.id}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg></button>
             </div>
         </div>`;
     }).join('');
@@ -552,7 +535,6 @@ function excluirFavor(id) {
     salvar(); renderFavores(); toast('Removido.','info');
 }
 
-const PESO_ICONS = { leve:'●', medio:'★', pesado:'▲' };
 
 function renderFavores() {
     const el  = document.getElementById('favoresList');
@@ -562,29 +544,24 @@ function renderFavores() {
     const pend  = lista.filter(f=>!f.resolvido).length;
     sub.textContent = `${pend} pendente${pend!==1?'s':''} · ${lista.length} total`;
     if (!lista.length) {
-        el.innerHTML = `<div class="op-empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>${_favTab==='receber'?'Ninguém te deve nada registrado.':'Nenhum favor a pagar.'}</div>`; return;
+        el.innerHTML = `<div class="vazio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>${_favTab==='receber'?'Ninguém te deve nada registrado.':'Nenhum favor a pagar.'}</div>`; return;
     }
     const sorted = [...lista].sort((a,b)=>a.resolvido-b.resolvido || (b.peso==='pesado'?1:0)-(a.peso==='pesado'?1:0));
     el.innerHTML = sorted.map(f=>`
         <div class="favor-item${f.resolvido?' resolvido':''}">
-            <div class="favor-tipo-icon ${f.tipo}">
-                ${f.tipo==='receber'
-                    ?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>'
-                    :'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>'}
-            </div>
             <div class="favor-info">
                 <div class="favor-pessoa">${f.pessoa}</div>
                 ${f.descricao?`<div class="favor-desc">${f.descricao}</div>`:''}
                 <div class="favor-meta">
-                    <span class="favor-peso ${f.peso}">${PESO_ICONS[f.peso]||''} ${{leve:'Leve',medio:'Médio',pesado:'Pesado'}[f.peso]}</span>
-                    ${f.data?`<span style="font-size:0.62em;color:var(--text-dim)">${fmtData(f.data)}</span>`:''}
-                    ${f.resolvido?'<span style="font-size:0.62em;color:var(--green-b);font-weight:700">✓ Resolvido</span>':''}
+                    <span class="etiqueta ${f.peso==='pesado'?'ambar':''}">${{leve:'Leve',medio:'Médio',pesado:'Pesado'}[f.peso]}</span>
+                    ${f.data?`<span>${fmtData(f.data)}</span>`:''}
+                    ${f.resolvido?'<span class="etiqueta verde">Resolvido</span>':''}
                 </div>
             </div>
             <div class="favor-acoes">
-                <button class="favor-btn resolver" onclick="resolverFavor('${f.id}')" title="Resolver"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg></button>
-                <button class="favor-btn" onclick="abrirModalFavor('${f.id}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
-                <button class="favor-btn del" onclick="excluirFavor('${f.id}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg></button>
+                <button class="btn-icone" onclick="resolverFavor('${f.id}')" title="Resolver"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg></button>
+                <button class="btn-icone" title="Editar" onclick="abrirModalFavor('${f.id}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+                <button class="btn-icone del" title="Excluir" onclick="excluirFavor('${f.id}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg></button>
             </div>
         </div>`).join('');
 }
@@ -670,19 +647,7 @@ function renderCalendario() {
         const es = mapa[d]||[];
         const isHoje = ds===hoje;
         const isPast = ds<hoje;
-        html += `<div onclick="abrirModalEstrela(null,'${ds}')" style="
-            aspect-ratio:1;border-radius:8px;cursor:pointer;
-            display:flex;flex-direction:column;align-items:center;justify-content:center;
-            position:relative;transition:all 0.15s;
-            background:${isHoje?'rgba(201,168,76,0.15)':es.length?'rgba(255,255,255,0.04)':'transparent'};
-            border:1px solid ${isHoje?'rgba(201,168,76,0.4)':es.length?'rgba(255,255,255,0.12)':'transparent'};
-            opacity:${isPast&&!es.length?0.3:1};"
-            onmouseover="this.style.background='rgba(201,168,76,0.08)'"
-            onmouseout="this.style.background='${isHoje?'rgba(201,168,76,0.15)':es.length?'rgba(255,255,255,0.04)':'transparent'}'">
-            <div style="font-size:0.72em;font-weight:${isHoje?800:es.length?700:500};color:${isHoje?'var(--gold)':es.length?'#fff':'var(--text-dim)'};">${d}</div>
-            ${es.length?`<div style="font-size:0.9em;color:${isPast?'rgba(255,255,255,0.3)':'#fff'}">★</div>`:''}
-            ${es.length>1?`<div style="position:absolute;top:2px;right:2px;background:var(--gold);color:#000;border-radius:50%;width:12px;height:12px;font-size:0.45em;font-weight:800;display:flex;align-items:center;justify-content:center;">${es.length}</div>`:''}
-        </div>`;
+        html += `<button class="cal-dia${isHoje?' hoje':''}${es.length?' tem':''}${isPast?' passado':''}" onclick="abrirModalEstrela(null,'${ds}')">${d}${es.length?`<span class="cal-estrela">★${es.length>1?' '+es.length:''}</span>`:''}</button>`;
     }
     elGrid.innerHTML = html;
 
@@ -692,20 +657,17 @@ function renderCalendario() {
     }).sort((a,b)=>a.data.localeCompare(b.data));
 
     if (!lista.length) {
-        elList.innerHTML = `<div style="font-size:0.75em;color:var(--text-dim);">Nenhuma data marcada neste mês.</div>`;
+        elList.innerHTML = `<div class="vazio">Nenhuma data marcada neste mês.</div>`;
         return;
     }
     elList.innerHTML = lista.map(e=>`
-        <div style="display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--s3);border:1px solid var(--border-s);border-radius:10px;opacity:${e.data<hoje?0.5:1};">
-            <div style="font-size:1.2em;color:${e.data<hoje?'rgba(255,255,255,0.3)':'#fff'};">★</div>
-            <div style="flex:1;min-width:0;">
-                <div style="font-size:0.82em;font-weight:700;color:var(--text);${e.data<hoje?'text-decoration:line-through;':''}">${e.nome}</div>
-                <div style="font-size:0.65em;color:var(--text-dim);margin-top:2px;">${fmtData(e.data)}${e.notas?` · ${e.notas}`:''}</div>
+        <div class="data-item${e.data<hoje?' passado':''}">
+            <div class="data-info">
+                <div class="data-nome">${e.nome}</div>
+                <div class="data-quando">${fmtData(e.data)}${e.notas?` · ${e.notas}`:''}</div>
             </div>
-            <div style="display:flex;gap:4px;">
-                <button class="op-btn" onclick="abrirModalEstrela('${e.id}')" style="padding:4px 7px;font-size:0.60em;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:11px;height:11px;"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
-                <button class="op-btn descartar" onclick="excluirEstrela('${e.id}')" style="padding:4px 7px;font-size:0.60em;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:11px;height:11px;"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg></button>
-            </div>
+            <button class="btn-icone" title="Editar" onclick="abrirModalEstrela('${e.id}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+            <button class="btn-icone del" title="Excluir" onclick="excluirEstrela('${e.id}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg></button>
         </div>`).join('');
 }
 

@@ -296,7 +296,7 @@ function renderTreinos() {
 
     const obsHtml = renderObsCards();
     if (!gym.treinos.length) {
-        el.innerHTML = obsHtml + `<div class="empty-state">
+        el.innerHTML = obsHtml + `<div class="vazio">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 4v16M18 4v16M2 8h4M18 8h4M2 16h4M18 16h4M6 12h12"/></svg>
             Nenhum treino cadastrado.<br>Clique em <strong>Novo Treino</strong> para começar.
         </div>`; return;
@@ -338,10 +338,10 @@ function renderTreinos() {
                     </div>
                 </div>
                 <div class="ex-acoes">
-                    <button class="ex-btn" onclick="abrirModalExercicio('${t.id}','${ex.id}')">
+                    <button class="btn-icone" title="Editar" onclick="abrirModalExercicio('${t.id}','${ex.id}')">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
                     </button>
-                    <button class="ex-btn del" onclick="excluirExercicio('${t.id}','${ex.id}')">
+                    <button class="btn-icone del" title="Excluir" onclick="excluirExercicio('${t.id}','${ex.id}')">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>
                     </button>
                 </div>
@@ -359,14 +359,14 @@ function renderTreinos() {
                     </div>
                 </div>
                 <div class="treino-card-acoes" onclick="event.stopPropagation()">
-                    <button class="tc-btn" onclick="abrirModalTreino('${t.id}')" title="Editar">
+                    <button class="btn-icone" onclick="abrirModalTreino('${t.id}')" title="Editar">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
                     </button>
-                    <button class="tc-btn tc-del" onclick="excluirTreino('${t.id}')" title="Excluir">
+                    <button class="btn-icone del" onclick="excluirTreino('${t.id}')" title="Excluir">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>
                     </button>
-                    <button class="tc-btn tc-toggle" title="Expandir">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="transition:transform 0.2s;transform:${!t.collapsed?'rotate(180deg)':'rotate(0deg)'}">
+                    <button class="btn-icone" title="Expandir">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="seta${!t.collapsed?' aberta':''}">
                             <polyline points="6 9 12 15 18 9"/>
                         </svg>
                     </button>
@@ -376,7 +376,7 @@ function renderTreinos() {
             ${!t.collapsed ? `
             <div class="treino-card-body">
                 <div class="exercicios-list">
-                    ${total > 0 ? exCards : '<div class="empty-state" style="padding:16px;font-size:0.78em">Nenhum exercício ainda.</div>'}
+                    ${total > 0 ? exCards : '<div class="vazio">Nenhum exercício ainda.</div>'}
                 </div>
                 <button class="btn-add-ex" onclick="abrirModalExercicio('${t.id}')">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
@@ -508,10 +508,10 @@ function renderDieta() {
     // Refeições
     const el = document.getElementById('refeicoesListEl');
     document.getElementById('refeicoesSubtitle').textContent =
-        `${gym.refeicoes.length} refeição${gym.refeicoes.length!==1?'ões':''}`;
+        `${gym.refeicoes.length} ${gym.refeicoes.length!==1?'refeições':'refeição'}`;
 
     if(!gym.refeicoes.length) {
-        el.innerHTML = `<div class="empty-state">
+        el.innerHTML = `<div class="vazio">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>
             Nenhuma refeição. Clique em <strong>Nova Refeição</strong>.
         </div>`; return;
@@ -522,7 +522,7 @@ function renderDieta() {
         const alRows = r.alimentos.map(a => `
             <div class="alimento-item">
                 <div>
-                    <div class="alimento-nome">${a.nome} <span style="color:var(--text-dim);font-weight:400">${a.qtd}g</span></div>
+                    <div class="alimento-nome">${a.nome} <span>${a.qtd}g</span></div>
                     <div class="alimento-macros">
                         <span>${Math.round(a.kcal)} kcal</span>
                         <span>P:<span>${a.prot.toFixed(0)}g</span></span>
@@ -530,7 +530,7 @@ function renderDieta() {
                         <span>G:<span>${a.gord.toFixed(0)}g</span></span>
                     </div>
                 </div>
-                <button class="alimento-del" onclick="excluirAlimento('${r.id}','${a.id}')">
+                <button class="btn-icone del" title="Excluir" onclick="excluirAlimento('${r.id}','${a.id}')">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>
                 </button>
             </div>`).join('');
@@ -544,13 +544,13 @@ function renderDieta() {
                         <div class="refeicao-hora">${r.hora||'--:--'} · ${r.alimentos.length} alimento${r.alimentos.length!==1?'s':''}</div>
                     </div>
                 </div>
-                <div style="display:flex;align-items:center;gap:8px;">
+                <div class="refeicao-header-right">
                     <div class="refeicao-kcal">${Math.round(rKcal)} kcal</div>
-                    <button class="ex-btn" onclick="event.stopPropagation();abrirModalRefeicao('${r.id}')">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;color:var(--text-dim)"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                    <button class="btn-icone" title="Editar" onclick="event.stopPropagation();abrirModalRefeicao('${r.id}')">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
                     </button>
-                    <button class="ex-btn del" onclick="event.stopPropagation();excluirRefeicao('${r.id}')">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>
+                    <button class="btn-icone del" title="Excluir" onclick="event.stopPropagation();excluirRefeicao('${r.id}')">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>
                     </button>
                 </div>
             </div>
@@ -666,11 +666,11 @@ function limparAplicacoes() {
 const FREQ_LABEL = { diario:'Diário', '2x':'2x/dia', '3x':'3x/dia', semanal:'Semanal', conforme:'Conforme necessário' };
 const VIA_LABEL  = { oral:'Oral', sublingual:'Sublingual', injetavel:'Injetável', topico:'Tópico', gotas:'Gotas' };
 const VIA_SVG = {
-    oral:       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="width:14px;height:14px;"><rect x="7" y="2" width="10" height="18" rx="5"/></svg>',
-    sublingual: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="width:14px;height:14px;"><path d="M12 20V4m-5 8h10"/></svg>',
-    injetavel:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="width:14px;height:14px;"><path d="m18 2 4 4-14 14H4v-4L18 2zM10.5 6.5l7 7"/></svg>',
-    topico:     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="width:14px;height:14px;"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z"/></svg>',
-    gotas:      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="width:14px;height:14px;"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>',
+    oral:       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="7" y="2" width="10" height="18" rx="5"/></svg>',
+    sublingual: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 20V4m-5 8h10"/></svg>',
+    injetavel:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m18 2 4 4-14 14H4v-4L18 2zM10.5 6.5l7 7"/></svg>',
+    topico:     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z"/></svg>',
+    gotas:      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>',
 };
 
 function renderMeds() {
@@ -684,12 +684,12 @@ function renderMeds() {
     document.getElementById('medsSubtitle').textContent =
         `${gym.meds.length} medicamento${gym.meds.length!==1?'s':''}`;
     document.getElementById('appsSubtitle').textContent =
-        `${appsHoje.length} aplicação${appsHoje.length!==1?'ões':''} hoje`;
+        `${appsHoje.length} ${appsHoje.length!==1?'aplicações':'aplicação'} hoje`;
 
     // Lista de medicamentos
     const el = document.getElementById('medsList');
     if(!gym.meds.length) {
-        el.innerHTML = `<div class="empty-state">
+        el.innerHTML = `<div class="vazio">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
             Nenhum medicamento. Clique em <strong>Adicionar</strong>.
         </div>`;
@@ -697,7 +697,7 @@ function renderMeds() {
         el.innerHTML = gym.meds.map(m => {
             const appsHojeM = (m.apps||[]).filter(a=>a.data===hoje);
             const chips = appsHojeM.map(a =>
-                `<span class="med-app-chip">
+                `<span class="etiqueta verde">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width:10px;height:10px;"><polyline points="20 6 9 17 4 12"/></svg>
                     ${a.hora}
                 </span>`
@@ -711,18 +711,18 @@ function renderMeds() {
                             ${m.dose ? `<span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:11px;height:11px;"><rect x="7" y="2" width="10" height="18" rx="5"/></svg>${m.dose}</span>` : ''}
                             <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:11px;height:11px;"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>${m.hora||'--:--'}</span>
                             <span>${FREQ_LABEL[m.freq]||m.freq}</span>
-                            ${m.obs ? `<span style="color:var(--text-dim)">${m.obs}</span>` : ''}
+                            ${m.obs ? `<span>${m.obs}</span>` : ''}
                         </div>
                     </div>
                     <div class="med-acoes">
-                        <button class="med-btn-aplicar" onclick="abrirRegistrarApp('${m.id}')">
+                        <button class="btn-primary" onclick="abrirRegistrarApp('${m.id}')">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
                             Aplicar
                         </button>
-                        <button class="ex-btn" onclick="abrirModalMed('${m.id}')" style="border:1px solid var(--border-s);padding:6px;">
+                        <button class="btn-icone" title="Editar" onclick="abrirModalMed('${m.id}')">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
                         </button>
-                        <button class="ex-btn del" onclick="excluirMed('${m.id}')" style="border:1px solid rgba(231,76,60,0.2);padding:6px;">
+                        <button class="btn-icone del" title="Excluir" onclick="excluirMed('${m.id}')">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>
                         </button>
                     </div>
@@ -735,7 +735,7 @@ function renderMeds() {
     // Histórico de aplicações hoje
     const apEl = document.getElementById('appsList');
     if(!appsHoje.length) {
-        apEl.innerHTML = `<div class="empty-state" style="padding:20px">
+        apEl.innerHTML = `<div class="vazio">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:28px;height:28px;"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
             Nenhuma aplicação registrada hoje.
         </div>`;
@@ -747,7 +747,7 @@ function renderMeds() {
                     <div class="app-nome">${a.medNome}</div>
                     ${a.dose||a.obs ? `<div class="app-dose">${[a.dose,a.obs].filter(Boolean).join(' · ')}</div>` : ''}
                 </div>
-                <button class="app-del" onclick="excluirApp('${a.id}')">
+                <button class="btn-icone del" title="Excluir" onclick="excluirApp('${a.id}')">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>
                 </button>
             </div>`).join('');
@@ -822,21 +822,12 @@ function editarObsInline(id) {
     if (!el) return;
     const atual = obs.conteudo || '';
     el.innerHTML = `
-        <textarea id="obs-edit-${id}" style="
-            width:100%;min-height:120px;
-            background:transparent;border:none;outline:none;
-            color:var(--text-sub);font-family:inherit;
-            font-size:0.85em;line-height:1.8;resize:none;padding:2px 0;
-        ">${atual}</textarea>
-        <div style="display:flex;justify-content:flex-end;gap:6px;margin-top:8px;">
-            <button onclick="cancelarEditObs('${id}')" style="
-                background:transparent;border:1px solid var(--border-s);border-radius:8px;
-                color:var(--text-dim);font-family:inherit;font-size:0.68em;padding:5px 12px;cursor:pointer;">
+        <textarea id="obs-edit-${id}" class="campo obs-campo">${atual}</textarea>
+        <div class="obs-botoes">
+            <button class="btn-cancel" onclick="cancelarEditObs('${id}')">
                 Cancelar
             </button>
-            <button onclick="confirmarEditObs('${id}')" style="
-                background:var(--gold);border:none;border-radius:8px;
-                color:#000;font-family:inherit;font-size:0.68em;font-weight:700;padding:5px 12px;cursor:pointer;">
+            <button class="btn-save" onclick="confirmarEditObs('${id}')">
                 Salvar
             </button>
         </div>`;
@@ -860,32 +851,27 @@ function renderObsCards() {
         <div class="treino-card obs-card-wrap">
             <div class="treino-card-header obs-header" onclick="toggleObs('${o.id}')">
                 <div class="treino-card-info">
-                    <div class="treino-card-nome" style="text-transform:none;letter-spacing:0;font-size:0.88em;">
-                        <span style="color:var(--gold);margin-right:8px;">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:13px;height:13px;vertical-align:-2px;"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
-                        </span>
-                        ${o.titulo}
-                    </div>
-                    <div class="treino-card-meta" style="margin-top:4px;">
-                        <span style="font-size:0.62em;color:var(--text-dim);">Observação</span>
+                    <div class="treino-card-nome">${o.titulo}</div>
+                    <div class="treino-card-meta">
+                        <span>Observação</span>
                     </div>
                 </div>
                 <div class="treino-card-acoes" onclick="event.stopPropagation()">
-                    <button class="tc-btn" onclick="editarObsInline('${o.id}')">
+                    <button class="btn-icone" onclick="editarObsInline('${o.id}')">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
                     </button>
-                    <button class="tc-btn tc-del" onclick="excluirObs('${o.id}')">
+                    <button class="btn-icone del" onclick="excluirObs('${o.id}')">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>
                     </button>
-                    <button class="tc-btn">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="transition:transform 0.25s;transform:${o.aberto?'rotate(180deg)':'rotate(0deg)'}">
+                    <button class="btn-icone">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="seta${o.aberto?' aberta':''}">
                             <polyline points="6 9 12 15 18 9"/>
                         </svg>
                     </button>
                 </div>
             </div>
-            ${o.aberto ? `<div class="treino-card-body" style="padding:14px 18px;" id="obs-body-${o.id}">
-                <div class="obs-conteudo" onclick="editarObsInline('${o.id}')" style="white-space:pre-wrap;line-height:1.8;font-size:0.85em;color:var(--text-sub);min-height:36px;cursor:text;">${o.conteudo ? o.conteudo.replace(/</g,'&lt;') : '<em style="color:var(--text-dim);">Clique para escrever...</em>'}</div>
+            ${o.aberto ? `<div class="treino-card-body" id="obs-body-${o.id}">
+                <div class="obs-conteudo" onclick="editarObsInline('${o.id}')">${o.conteudo ? o.conteudo.replace(/</g,'&lt;') : '<em>Clique para escrever...</em>'}</div>
             </div>` : ''}
         </div>`).join('');
 }
