@@ -94,9 +94,24 @@
         }).format(valor || 0);
     }
 
+    // Data de hoje no fuso do aparelho (toISOString usaria o dia seguinte após as 21h)
+    function hojeISO() {
+        const d = new Date();
+        return dataNoMes(d.getFullYear(), d.getMonth() + 1, d.getDate());
+    }
+
+    // Monta AAAA-MM-DD; o mês pode passar de 12 e o dia é limitado ao fim do mês (31/02 → 28/02)
+    function dataNoMes(ano, mes, dia) {
+        ano = Number(ano) + Math.floor((Number(mes) - 1) / 12);
+        mes = ((Number(mes) - 1) % 12 + 12) % 12 + 1;
+        const ultimo = new Date(ano, mes, 0).getDate();
+        return `${ano}-${String(mes).padStart(2, '0')}-${String(Math.min(Number(dia) || 1, ultimo)).padStart(2, '0')}`;
+    }
+
     function formatarData(data) {
-        if (!data) return '-';
-        return new Date(data + 'T00:00:00').toLocaleDateString('pt-BR');
+        const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(data || '');
+        if (!m) return '-';
+        return dataNoMes(m[1], m[2], m[3]).split('-').reverse().join('/');
     }
 
     // Calcula a data da próxima parcela com base no "dia de vencimento" (1-31).
@@ -128,73 +143,140 @@
         return `${novoAno}-${String(novoMes).padStart(2, '0')}-${String(diaAjustado).padStart(2, '0')}`;
     }
 
-    // Soma o valor das parcelas de empréstimos/financiamentos parcelados cuja
-    // próxima parcela é referente ao mês selecionado (ainda não paga).
+    // ==========================================
+    // REGRA DO MÊS (cartões, listas e calendário usam estas contas)
     //
-    // - Mês selecionado = mês real atual: também inclui parcelas ATRASADAS
-    //   (proximaParcelaData de um mês anterior que ainda não foi paga), para
-    //   que uma dívida em atraso não "desapareça" das Despesas Totais.
-    // - Outros meses (navegação para passado/futuro): correspondência exata,
-    //   evitando contar a mesma parcela em duas telas de meses diferentes.
-    //
-    // Por que normalmente "===" e não "<=": quando o usuário clica em
-    // "Pagar Parcela", proximaParcelaData avança para o mês seguinte e o
-    // valor pago passa a entrar pelo histórico de pagamentos
-    // (totalEmpPagoMes) — então deixa de bater aqui, evitando contar a
-    // mesma parcela duas vezes no mesmo mês.
-    function getParcelasPendentesMes() {
-        const mesAnoRef = getMesAnoKey();
+    // - Conta paga entra no mês em que o dinheiro saiu (data do pagamento).
+    // - Conta não paga entra no mês do vencimento.
+    // - Vencida de meses anteriores aparece como "em atraso", fora do total,
+    //   e passa a contar no mês em que for paga.
+    // ==========================================
+    const mesDe = data => (data || '').substring(0, 7);
 
-        let total = 0;
-        const detalhes = [];
-        (financeiro.emprestimos || []).forEach(e => {
-            if (e.arquivado) return;
-            // Inclui se: marcado como parcelado OU tem valorParcela + proximaParcelaData
-            // (cobre empréstimos cadastrados antes da feature parcelado:true existir)
-            const temParcela = e.parcelado || (e.valorParcela > 0 && e.proximaParcelaData);
-            if (!temParcela) return;
-            if (e.totalParcelas > 0 && (e.parcelasPagas || 0) >= e.totalParcelas) return;
-            if (!e.proximaParcelaData) return;
-            const parcelaMes = e.proximaParcelaData.substring(0, 7);
-            // A parcela conta no mês visualizado se a data dela for igual ou anterior
-            // a esse mês (cobre parcelas em atraso, sem depender do relógio real do
-            // dispositivo — só do mês que a pessoa está navegando na tela).
-            const conta = parcelaMes <= mesAnoRef;
-            if (conta) {
-                total += (e.valorParcela || 0);
-                detalhes.push({ id: e.id, descricao: e.descricao, valor: e.valorParcela || 0, atrasada: parcelaMes < mesAnoRef });
-            }
-        });
-        return { total, detalhes };
+    // 'pago' e 'pendente' somam no mês; os demais só aparecem na lista
+    function situacaoNoMes(conta, mesVencimento, key) {
+        if (conta.pago) {
+            if ((mesDe(conta.dataPagamento) || mesVencimento) === key) return 'pago';
+            return mesVencimento === key ? 'pago-fora' : null;
+        }
+        if (conta.pausado) return mesVencimento === key ? 'pausado' : null;
+        if (mesVencimento === key) return 'pendente';
+        return mesVencimento < key && (conta.data || mesVencimento) < hojeISO() ? 'atraso' : null;
     }
 
-    // Diagnóstico: rode no console (F12) digitando diagnosticarParcelas()
-    window.diagnosticarParcelas = function() {
-        console.log('=== DIAGNÓSTICO DE PARCELAS DE EMPRÉSTIMOS ===');
-        console.log('Mês/Ano selecionado:', getMesAnoKey(), '| Hoje (real):', new Date().toISOString().split('T')[0]);
-        console.log('');
-        (financeiro.emprestimos || []).forEach(e => {
-            const temParcela = e.parcelado || (e.valorParcela > 0 && e.proximaParcelaData);
-            const quitado = e.totalParcelas > 0 && (e.parcelasPagas || 0) >= e.totalParcelas;
-            console.log(`📋 ${e.descricao}`);
-            console.log(`   arquivado: ${e.arquivado} | parcelado: ${e.parcelado} | valorParcela: ${e.valorParcela} | proximaParcelaData: ${e.proximaParcelaData}`);
-            console.log(`   parcelasPagas: ${e.parcelasPagas} / totalParcelas: ${e.totalParcelas} | quitado: ${quitado}`);
-            let motivo = 'CONTANDO ✅';
-            if (e.arquivado) motivo = 'NÃO CONTA: está arquivado';
-            else if (!temParcela) motivo = 'NÃO CONTA: parcelado=false E não tem valorParcela+proximaParcelaData';
-            else if (quitado) motivo = 'NÃO CONTA: todas as parcelas já foram marcadas como pagas';
-            else if (!e.proximaParcelaData) motivo = 'NÃO CONTA: proximaParcelaData está vazio';
-            console.log(`   >>> ${motivo}`);
-            console.log('');
+    function somarSituacoes(lista) {
+        const t = { pago: 0, pendente: 0, atraso: 0 };
+        lista.forEach(x => { if (x.sit in t) t[x.sit] += x.d.valor || 0; });
+        t.total = t.pago + t.pendente;
+        return t;
+    }
+
+    // Primeiro mês em que a despesa fixa é cobrada
+    const inicioDaFixa = m => m.mesInicio || mesDe(m.criadaEm);
+
+    function fixasDoMes(key) {
+        const modelos = new Map((financeiro.despesasFixas || []).map(m => [String(m.id), m]));
+        const lista = [];
+        Object.entries(financeiro.despesasFixasMes || {}).forEach(([mes, contas]) => {
+            (contas || []).forEach(d => {
+                if (d.atrasada || d.adiada) return; // cópia de versão antiga, ou conta que foi para outro mês
+                const sit = situacaoNoMes(d, mes, key);
+                if (!sit) return;
+                if (!d.pago) {
+                    const m = modelos.get(String(d.modeloId));
+                    if (!m) return;
+                    if (!d.mesOrigem && mes < inicioDaFixa(m)) return; // antes do cadastro
+                    if (!m.ativa) {
+                        if (sit === 'atraso') return;
+                        if (m.encerradaEm && (d.data || mes) > m.encerradaEm.substring(0, 10)) return; // venceria após encerrar
+                    }
+                }
+                lista.push({ d, sit, mes });
+            });
         });
-        const r = getParcelasPendentesMes();
-        console.log('TOTAL que está entrando em Despesas Totais agora:', formatarMoeda(r.total));
-        console.log('Detalhes:', r.detalhes);
+        return lista;
+    }
+
+    function emprestimosDoMes(key) {
+        const hoje = hojeISO();
+        const r = { parcelas: [], pagamentos: [], jurosPendentes: [], atraso: 0,
+                    pagoJuros: 0, pagoAmortizacao: 0, pagoParcelas: 0, parcelasPendentes: 0, jurosDoMes: 0 };
+        (financeiro.emprestimos || []).forEach(e => {
+            // Pagamentos feitos (inclui dívidas já quitadas)
+            (e.historicoPagamentos || []).forEach(h => {
+                if (h.tipo === 'juros_gerado' || h.tipo === 'cancelamento') return;
+                const data = h.dataPagamento || h.data;
+                if (mesDe(data) !== key) return;
+                r.pagamentos.push({ data, valor: h.valor || 0, descricao: e.descricao });
+                if (h.tipo === 'juros') r.pagoJuros += h.valor || 0;
+                else if (h.tipo === 'parcela') r.pagoParcelas += h.valor || 0;
+                else r.pagoAmortizacao += h.valor || 0;
+            });
+            if (e.arquivado) return;
+
+            // Parcelas: uma por mês, até acabar o contrato
+            if ((e.parcelado || e.valorParcela > 0) && e.proximaParcelaData) {
+                const restam = e.totalParcelas > 0 ? e.totalParcelas - (e.parcelasPagas || 0) : 600;
+                const [ano, mes, dia] = e.proximaParcelaData.split('-').map(Number);
+                for (let i = 0; i < restam; i++) {
+                    const data = dataNoMes(ano, mes + i, e.diaVencimento || dia);
+                    if (mesDe(data) > key) break;
+                    if (mesDe(data) === key) {
+                        r.parcelasPendentes += e.valorParcela || 0;
+                        r.parcelas.push({ data, valor: e.valorParcela || 0, descricao: e.descricao });
+                    } else if (data < hoje) r.atraso += e.valorParcela || 0;
+                }
+            }
+
+            // Juros gerados e não pagos: contam só no mês em que foram gerados
+            let aberto = e.jurosAcumulados || 0;
+            (e.historicoPagamentos || []).filter(h => h.tipo === 'juros_gerado')
+                .sort((a, b) => (a.data < b.data ? 1 : -1))
+                .forEach(h => {
+                    const valor = Math.min(h.valor || 0, aberto);
+                    if (valor <= 0.005) return;
+                    aberto -= valor;
+                    if (mesDe(h.data) === key) {
+                        r.jurosDoMes += valor;
+                        r.jurosPendentes.push({ data: h.data, valor, descricao: e.descricao });
+                    } else if (mesDe(h.data) < key) r.atraso += valor;
+                });
+            if (aberto > 0.005 && key >= mesDe(hoje)) r.atraso += aberto; // saldo antigo, sem data
+        });
+        r.pago = r.pagoJuros + r.pagoAmortizacao + r.pagoParcelas;
+        r.pendente = r.parcelasPendentes + r.jurosDoMes;
+        r.total = r.pago + r.pendente;
+        return r;
+    }
+
+    function contasDoMes(key = getMesAnoKey()) {
+        const listar = contas => (contas || [])
+            .map(d => ({ d, sit: situacaoNoMes(d, mesDe(d.data), key), mes: mesDe(d.data) }))
+            .filter(x => x.sit);
+        const c = {
+            fixas: key < '2026-01' ? [] : fixasDoMes(key),
+            parceladas: listar(financeiro.despesasVariaveis),
+            avulsas: listar(financeiro.despesasAvulsas),
+            emprestimos: emprestimosDoMes(key)
+        };
+        c.tFixas = somarSituacoes(c.fixas);
+        c.tParceladas = somarSituacoes(c.parceladas);
+        c.tAvulsas = somarSituacoes(c.avulsas);
+        const t = [c.tFixas, c.tParceladas, c.tAvulsas, c.emprestimos];
+        c.pago = t.reduce((s, x) => s + x.pago, 0);
+        c.pendente = t.reduce((s, x) => s + x.pendente, 0);
+        c.atraso = t.reduce((s, x) => s + x.atraso, 0);
+        c.total = c.pago + c.pendente;
+        return c;
+    }
+
+    const nomeMesCurto = key => {
+        const [ano, mes] = (key || '').split('-');
+        return ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'][mes - 1] + '/' + ano;
     };
 
     function getDataVencimento(dia) {
-        const d = String(dia).padStart(2, '0');
-        return `${anoSelecionado}-${mesSelecionado}-${d}`;
+        return dataNoMes(anoSelecionado, mesSelecionado, dia);
     }
 
     function filtrarPorMes(lista) {
@@ -226,8 +308,11 @@
         return { classe: '', badge: '' };
     }
 
+    // Nunca repete neste aparelho, mesmo criando 48 parcelas de uma vez
+    let _ultimoId = 0;
     function gerarId() {
-        return Date.now() + Math.random();
+        _ultimoId = Math.max(Date.now(), _ultimoId + 1);
+        return _ultimoId + Math.random() * 0.99;
     }
 
     // ==========================================
@@ -632,7 +717,8 @@
                     { id: 'despesaFixaDescricao', label: 'Descrição', type: 'text', placeholder: 'Ex: Aluguel' },
                     { id: 'despesaFixaValor', label: 'Valor', type: 'number', step: '0.01' },
                     { id: 'despesaFixaCategoria', label: 'Categoria', type: 'select', categoriaKey: 'despesaFixa' },
-                    { id: 'despesaFixaDia', label: 'Dia Vencimento', type: 'number', min: 1, max: 31, placeholder: '10' }
+                    { id: 'despesaFixaDia', label: 'Dia Vencimento', type: 'number', min: 1, max: 31, placeholder: '10' },
+                    { id: 'despesaFixaVaria', label: 'O valor muda todo mês (água, energia)', type: 'checkbox', toggleFn: 'void' }
                 ]
             },
             despesaVariavel: {
@@ -681,7 +767,7 @@
         let html = '<div class="form-row">';
         config.campos.forEach(campo => {
             if (campo.type === 'checkbox') {
-                const toggleAttr = campo.toggleFn ? `${campo.toggleFn}('${campo.id}')` : 'toggleParcelasField()';
+                const toggleAttr = campo.toggleFn === 'void' ? '' : campo.toggleFn ? `${campo.toggleFn}('${campo.id}')` : 'toggleParcelasField()';
                 html += `<div class="form-group form-group-checkbox">
                     <label class="checkbox-label">
                         <input type="checkbox" id="${campo.id}" onchange="${toggleAttr}">
@@ -997,13 +1083,13 @@
         
         // Preencher data atual
         const dataInput = document.getElementById(tipo + 'Data');
-        if (dataInput) dataInput.value = new Date().toISOString().split('T')[0];
+        if (dataInput) dataInput.value = hojeISO();
     }
 
     function esconderForm(tipo) {
         const container = document.getElementById('form' + tipo.charAt(0).toUpperCase() + tipo.slice(1));
         container.classList.remove('active');
-        container.querySelectorAll('input').forEach(i => i.value = '');
+        container.querySelectorAll('input').forEach(i => { i.value = ''; i.checked = false; });
         container.querySelectorAll('select').forEach(s => s.value = '');
         
         // Limpar valores personalizados de parcelas
@@ -1361,12 +1447,14 @@
             valor: valor,
             categoria: cat,
             diaVencimento: dia,
+            valorVaria: !!document.getElementById('despesaFixaVaria')?.checked,
             ativa: true,
-            criadaEm: new Date().toISOString()
+            mesInicio: [getMesAnoKey(), mesDe(hojeISO())].sort()[0],
+            criadaEm: hojeISO()
         });
-        
-        salvarDados();
+
         gerarInstanciasDespesasFixas();
+        salvarDados();
         esconderForm('despesaFixa');
         renderizar();
     }
@@ -1386,15 +1474,18 @@
 
         // Gerar instâncias NOVAS para o mês atual
         financeiro.despesasFixas.filter(df => df.ativa).forEach(modelo => {
-            // Verificar se já existe qualquer instância para este modelo neste mês
-            // (inclui atrasadas para evitar duplicação quando despesa foi adiada do mês anterior)
-            const jaExiste = financeiro.despesasFixasMes[key].some(d => String(d.modeloId) === String(modelo.id));
-            if (!jaExiste) {
+            if (key < inicioDaFixa(modelo)) return; // não cobra meses anteriores ao cadastro
+            // A conta deste mês foi adiada: já está em outro mês
+            if (Object.values(financeiro.despesasFixasMes).some(l => l.some(d => String(d.modeloId) === String(modelo.id) && d.mesOrigem === key))) return;
+            const existente = financeiro.despesasFixasMes[key].find(d => String(d.modeloId) === String(modelo.id) && !d.atrasada && !d.mesOrigem);
+            if (existente && existente.estimado && !existente.pago) existente.valor = modelo.valor;
+            if (!existente) {
                 financeiro.despesasFixasMes[key].push({
                     id: gerarId(),
                     modeloId: modelo.id,
                     descricao: modelo.descricao,
                     valor: modelo.valor,
+                    estimado: !!modelo.valorVaria, // valor real ainda não informado
                     categoria: modelo.categoria,
                     data: getDataVencimento(modelo.diaVencimento),
                     pago: false,
@@ -1453,26 +1544,15 @@
 
                 if (!financeiro.despesasFixasMes[keyProx]) financeiro.despesasFixasMes[keyProx] = [];
 
-                const jaExiste = financeiro.despesasFixasMes[keyProx].some(
-                    d => String(d.modeloId) === String(desp.modeloId) && !d.atrasada
-                );
-
-                if (jaExiste) {
-                    mostrarStatus(`"${desp.descricao}" removida de ${mesOrigem} — já existe em ${keyProx}.`, 'success');
-                } else {
-                    const modelo = financeiro.despesasFixas.find(df => String(df.id) === String(desp.modeloId));
-                    const diaVenc = modelo ? (modelo.diaVencimento || modelo.dia || 1) : 1;
-                    financeiro.despesasFixasMes[keyProx].push({
-                        ...desp,
-                        id: gerarId(),
-                        data: `${keyProx}-${String(diaVenc).padStart(2,'0')}`,
-                        dia: diaVenc,
-                        pago: false,
-                        atrasada: false,
-                        mesOrigem: mesOrigem,
-                    });
-                    mostrarStatus(`"${desp.descricao}" adiada para ${nomeMes}/${proxMes.getFullYear()}.`, 'success');
-                }
+                // Vai como uma conta separada: a do próprio mês seguinte continua existindo
+                const modelo = financeiro.despesasFixas.find(df => String(df.id) === String(desp.modeloId));
+                financeiro.despesasFixasMes[keyProx].push({
+                    ...desp,
+                    id: gerarId(),
+                    data: dataNoMes(proxMes.getFullYear(), proxMes.getMonth() + 1, modelo?.diaVencimento),
+                    mesOrigem: desp.mesOrigem || mesOrigem
+                });
+                mostrarStatus(`"${desp.descricao}" adiada para ${nomeMes}/${proxMes.getFullYear()}.`, 'success');
                 salvarDados();
                 renderizar();
             },
@@ -1480,15 +1560,6 @@
         );
     }
 
-    function getDespesasFixasMes() {
-        const key = getMesAnoKey();
-        if (key < '2026-01') return [];
-        const despesas = financeiro.despesasFixasMes[key] || [];
-        return despesas.filter(d => {
-            const modelo = financeiro.despesasFixas.find(df => String(df.id) === String(d.modeloId));
-            return modelo && modelo.ativa !== false;
-        });
-    }
     // Função para editar valor de uma instância de despesa fixa (ex: adicionar juros)
     function editarValorInstancia(id, tipo) {
         const key = getMesAnoKey();
@@ -1540,6 +1611,15 @@
         abrirModal('modalEditar');
     }
 
+    // Grava o valor real da conta; se ela varia, ele vira a estimativa dos próximos meses
+    function informarValorFixa(item, valor) {
+        item.valor = valor;
+        item.valorAlterado = true;
+        item.estimado = false;
+        const modelo = financeiro.despesasFixas.find(df => String(df.id) === String(item.modeloId));
+        if (modelo && modelo.valorVaria && valor > 0) modelo.valor = valor;
+    }
+
     function salvarValorInstancia(id) {
         const novoValor = parseFloat(document.getElementById('novoValorInstancia').value);
         const motivo = document.getElementById('motivoAlteracao').value;
@@ -1553,9 +1633,8 @@
         for (const k of Object.keys(financeiro.despesasFixasMes)) {
             const item = financeiro.despesasFixasMes[k]?.find(d => String(d.id) === String(id));
             if (item) {
-                item.valor = novoValor;
                 item.motivoAlteracao = motivo;
-                item.valorAlterado = true;
+                informarValorFixa(item, novoValor);
                 break;
             }
         }
@@ -1572,6 +1651,7 @@
                 const modelo = financeiro.despesasFixas.find(df => String(df.id) === String(item.modeloId));
                 if (modelo) {
                     item.valor = modelo.valor;
+                    item.estimado = !!modelo.valorVaria;
                     item.motivoAlteracao = null;
                     item.valorAlterado = false;
                 }
@@ -1632,9 +1712,10 @@
     }
 
     function togglePagoFixa(id) {
-        const key = getMesAnoKey();
-        const item = financeiro.despesasFixasMes[key]?.find(d => String(d.id) === String(id));
-        if (!item) return;
+        // A conta pode ser de um mês anterior (em atraso)
+        const key = Object.keys(financeiro.despesasFixasMes).find(k => financeiro.despesasFixasMes[k].some(d => String(d.id) === String(id)));
+        if (!key) return;
+        const item = financeiro.despesasFixasMes[key].find(d => String(d.id) === String(id));
 
         if (!item.pago) {
             // Abrir modal para registrar pagamento com comprovante
@@ -1642,12 +1723,16 @@
             const body = document.getElementById('modalEditarBody');
             body.innerHTML = `
                 <div class="info-box">
-                    <strong>${item.descricao}</strong> - ${formatarMoeda(item.valor)}
+                    <strong>${item.descricao}</strong>${item.estimado ? ' — o valor abaixo é estimado: digite o que veio na conta' : ''}
                 </div>
                 <div class="form-row">
                     <div class="form-group">
+                        <label>Valor da conta</label>
+                        <input type="number" id="pagamentoValor" step="0.01" min="0.01" value="${(item.valor || 0).toFixed(2)}">
+                    </div>
+                    <div class="form-group">
                         <label>Data do Pagamento</label>
-                        <input type="date" id="pagamentoData" value="${new Date().toISOString().split('T')[0]}">
+                        <input type="date" id="pagamentoData" value="${hojeISO()}">
                     </div>
                     <div class="form-group">
                         <label>Comprovante (opcional)</label>
@@ -1666,6 +1751,10 @@
             item.pago = false;
             item.dataPagamento = null;
             item.comprovante = null;
+            // Cópias criadas por versão antiga não podem marcar a conta como paga de novo
+            Object.keys(financeiro.despesasFixasMes).forEach(k => {
+                financeiro.despesasFixasMes[k] = financeiro.despesasFixasMes[k].filter(d => !(d.atrasada && String(d.idOriginal) === String(item.id)));
+            });
             salvarDados();
             renderizar();
         }
@@ -1674,13 +1763,18 @@
     async function confirmarPagamentoDespesa() {
         const data = document.getElementById('pagamentoData').value;
         const fileInput = document.getElementById('pagamentoComprovante');
+        if (!data) { mostrarStatus('Informe a data do pagamento', 'error'); return; }
 
         if (itemEditando.tipo === 'despesaFixa') {
             const item = financeiro.despesasFixasMes[itemEditando.key]?.find(d => String(d.id) === String(itemEditando.id));
             if (item) {
+                const valorPago = parseFloat(document.getElementById('pagamentoValor').value);
+                if (!(valorPago > 0)) { mostrarStatus('Informe o valor da conta', 'error'); return; }
+                if (valorPago !== item.valor || item.estimado) informarValorFixa(item, valorPago);
+
                 // Criar comprovante com metadados completos
                 const comprovante = await criarComprovante(
-                    fileInput, 
+                    fileInput,
                     'despesa_fixa', 
                     item.valor, 
                     item.descricao
@@ -1770,7 +1864,7 @@
             </div>
             <div class="edit-aviso">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:13px;height:13px;flex-shrink:0"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-                Altera o <strong>valor padrão</strong> — afeta os próximos meses. Para mudar só o valor deste mês use o ícone verde na linha da despesa.
+                <span>Altera o <strong>valor padrão</strong>, usado nos próximos meses. Para mudar só este mês, use o botão <strong>$</strong> na linha da despesa.</span>
             </div>
             <div class="form-row">
                 <div class="form-group">
@@ -1794,6 +1888,7 @@
                     <input type="number" id="editDia" min="1" max="31" value="${modelo.diaVencimento}" placeholder="Ex: 10">
                 </div>
             </div>
+            <label class="check-linha"><input type="checkbox" id="editVaria" ${modelo.valorVaria ? 'checked' : ''}> O valor muda todo mês (água, energia)</label>
             <div class="form-buttons">
                 <button class="btn-cancelar" onclick="fecharModal('modalEditar')">Cancelar</button>
                 <button class="btn-salvar" onclick="salvarEdicaoModelo()">
@@ -1823,17 +1918,22 @@
         modelo.categoria    = novaCategoria;
         if (!isNaN(novoDia) && novoDia >= 1 && novoDia <= 31) modelo.diaVencimento = novoDia;
 
+        modelo.valorVaria = document.getElementById('editVaria').checked;
+
         // ── Atualizar também a instância já gerada no mês atual ──
         const keyAtual = getMesAnoKey();
         const instancias = financeiro.despesasFixasMes[keyAtual] || [];
         instancias.forEach(inst => {
-            if (String(inst.modeloId) === String(modelo.id) && !inst.pago) {
+            if (String(inst.modeloId) === String(modelo.id) && !inst.pago && !inst.atrasada && !inst.mesOrigem) {
                 inst.descricao = modelo.descricao;
                 inst.categoria = modelo.categoria;
-                if (!isNaN(novoValor) && novoValor > 0) inst.valor = novoValor;
+                if (novoValor > 0 && novoValor !== inst.valor) {
+                    inst.valor = novoValor;
+                    inst.valorAlterado = false;
+                }
+                inst.estimado = modelo.valorVaria && !inst.valorAlterado;
                 if (!isNaN(novoDia)   && novoDia >= 1)  {
-                    inst.dia  = novoDia;
-                    inst.data = `${keyAtual}-${String(novoDia).padStart(2,'0')}`;
+                    inst.data = getDataVencimento(novoDia);
                 }
             }
         });
@@ -1902,7 +2002,7 @@
                     novoAno++;
                 }
                 
-                const dataParcela = `${novoAno}-${String(novaMes).padStart(2, '0')}-${String(dia).padStart(2, '0')}`;
+                const dataParcela = dataNoMes(novoAno, novaMes, dia);
                 
                 financeiro.despesasVariaveis.push({
                     id: gerarId(),
@@ -2185,7 +2285,7 @@
                 <div class="form-row">
                     <div class="form-group">
                         <label>Data do Pagamento</label>
-                        <input type="date" id="pagamentoData" value="${new Date().toISOString().split('T')[0]}">
+                        <input type="date" id="pagamentoData" value="${hojeISO()}">
                     </div>
                     <div class="form-group">
                         <label>Comprovante (opcional)</label>
@@ -2242,8 +2342,7 @@
             
             parcelasPendentes.forEach((p, idx) => {
                 const diaOriginal = parseInt(p.data.split('-')[2]) || 15;
-                const novaData = new Date(hoje.getFullYear(), hoje.getMonth() + idx, diaOriginal);
-                p.data = novaData.toISOString().split('T')[0];
+                p.data = dataNoMes(hoje.getFullYear(), hoje.getMonth() + 1 + idx, diaOriginal);
                 p.pausado = false;
             });
             
@@ -2317,23 +2416,17 @@
 
         confirmar(
             `Quitar "${nome}"? ${parcelasDoGrupo.length} parcelas pendentes. Total: ${formatarMoeda(totalRestante)}. Todas serão marcadas como pagas.`,
-            () => { _doQuitarParcelas(parcelasDoGrupo); },
+            () => { _doQuitarParcelas(parcelasDoGrupo, nome, totalRestante); },
             'Quitar Dívida', 'Quitar', '#4bc978'
         ); return;
 
         // (bloco movido para _doQuitarParcelas)
     }
 
-    function _doQuitarParcelas(parcelasDoGrupo) {
-        const hoje = new Date();
-        const hojeStr = hoje.toISOString().split('T')[0];
-        const mesHoje = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}`;
-        const diaHoje = String(hoje.getDate()).padStart(2, '0');
-
+    function _doQuitarParcelas(parcelasDoGrupo, nome, totalRestante) {
         parcelasDoGrupo.forEach(p => {
-            p.data = `${mesHoje}-${diaHoje}`;
             p.pago = true;
-            p.dataPagamento = hojeStr;
+            p.dataPagamento = hojeISO();
         });
 
         salvarDados();
@@ -2693,7 +2786,7 @@
                     }
                 }
                 
-                const dataParcela = `${ano}-${String(mes).padStart(2, '0')}-${String(dia).padStart(2, '0')}`;
+                const dataParcela = dataNoMes(ano, mes, dia);
                 
                 financeiro.despesasVariaveis.push({
                     id: gerarId(),
@@ -2790,7 +2883,7 @@
                 <div class="form-row">
                     <div class="form-group">
                         <label>Data do Pagamento</label>
-                        <input type="date" id="pagamentoData" value="${new Date().toISOString().split('T')[0]}">
+                        <input type="date" id="pagamentoData" value="${hojeISO()}">
                     </div>
                     <div class="form-group">
                         <label>Comprovante (opcional)</label>
@@ -2950,11 +3043,11 @@
             `Cancelar ${formatarMoeda(valor)} de juros acumulados do "${emp.descricao}"? Isso zerará os juros pendentes sem registrar pagamento.`,
             () => {
                 emp.jurosAcumulados = 0;
-                if (!emp.historicoPagamentos) emp.historicoPagamentos = [];
+                emp.historicoPagamentos = (emp.historicoPagamentos || []).filter(h => h.tipo !== 'juros_gerado');
                 emp.historicoPagamentos.push({
                     tipo: 'cancelamento',
                     valor: valor,
-                    data: new Date().toISOString().split('T')[0],
+                    data: hojeISO(),
                     saldoJurosApos: 0
                 });
                 salvarDados();
@@ -2975,6 +3068,7 @@
         const valor = h.valor;
         const desc = tipo === 'juros_gerado' ? `juros gerados de ${formatarMoeda(valor)}`
                    : tipo === 'juros'        ? `pagamento de juros de ${formatarMoeda(valor)}`
+                   : tipo === 'cancelamento' ? `cancelamento de juros de ${formatarMoeda(valor)}`
                    : tipo === 'parcela'      ? `parcela ${h.numeroParcela || ''} de ${formatarMoeda(valor)}`
                    : `amortização de ${formatarMoeda(valor)}`;
 
@@ -2985,11 +3079,18 @@
                     emp.jurosAcumulados = Math.max(0, (emp.jurosAcumulados || 0) - valor);
                 } else if (tipo === 'juros') {
                     emp.jurosAcumulados = (emp.jurosAcumulados || 0) + valor;
+                    emp.totalJurosPagos = Math.max(0, (emp.totalJurosPagos || 0) - valor);
+                } else if (tipo === 'cancelamento') {
+                    emp.jurosAcumulados = (emp.jurosAcumulados || 0) + valor;
                 } else if (tipo === 'amortizacao' || tipo === 'parcela') {
                     emp.principal = (emp.principal || 0) + valor;
                     emp.totalAmortizado = Math.max(0, (emp.totalAmortizado || 0) - valor);
                     if (tipo === 'parcela' && h.numeroParcela) {
                         emp.parcelasPagas = Math.max(0, (emp.parcelasPagas || 0) - 1);
+                        if (emp.proximaParcelaData) {
+                            const [a, m, d] = emp.proximaParcelaData.split('-').map(Number);
+                            emp.proximaParcelaData = dataNoMes(a, m - 1, emp.diaVencimento || d);
+                        }
                     }
                 }
                 emp.historicoPagamentos.splice(idx, 1);
@@ -3020,7 +3121,7 @@
         emp.historicoPagamentos.push({
             tipo: 'juros_gerado',
             valor: valorJuros,
-            data: new Date().toISOString().split('T')[0],
+            data: hojeISO(),
             pago: false,
             saldoJurosApos: emp.jurosAcumulados
         });
@@ -3051,7 +3152,7 @@
                 </div>
                 <div class="form-group">
                     <label>Data</label>
-                    <input type="date" id="pagarJurosData" value="${new Date().toISOString().split('T')[0]}">
+                    <input type="date" id="pagarJurosData" value="${hojeISO()}">
                 </div>
             </div>
             <div class="form-row">
@@ -3143,6 +3244,14 @@
 
         if (ultimoTocado && comprovante) ultimoTocado.comprovante = comprovante;
 
+        // Nada mais a pagar: arquiva, como já acontece ao amortizar
+        if ((emp.principal || 0) <= 0 && emp.jurosAcumulados <= 0.005) {
+            emp.jurosAcumulados = 0;
+            emp.arquivado = true;
+            emp.arquivadoEm = new Date().toISOString();
+            financeiro.arquivados.emprestimos.push(emp);
+        }
+
         salvarDados();
         fecharModal('modalPagarJuros');
         renderizar();
@@ -3170,7 +3279,7 @@
                 </div>
                 <div class="form-group">
                     <label>Data</label>
-                    <input type="date" id="amortizarData" value="${new Date().toISOString().split('T')[0]}">
+                    <input type="date" id="amortizarData" value="${hojeISO()}">
                 </div>
             </div>
             <div class="form-row">
@@ -3272,7 +3381,7 @@
                 </div>
                 <div class="form-group">
                     <label>Data do Pagamento</label>
-                    <input type="date" id="amortizarData" value="${emp.proximaParcelaData || new Date().toISOString().split('T')[0]}">
+                    <input type="date" id="amortizarData" value="${emp.proximaParcelaData || hojeISO()}">
                 </div>
             </div>
             <div class="form-row">
@@ -3452,7 +3561,8 @@
         // 1) Ler todos os valores do formulário primeiro (sem mutar `emp` ainda)
         const novaDescricao = document.getElementById('editEmpDescricao').value.trim();
         const novoPrincipal = parseFloat(document.getElementById('editEmpPrincipal').value) || emp.principal;
-        const novaTaxa = parseFloat(document.getElementById('editEmpJuros').value) || emp.taxaJuros;
+        const taxaLida = parseFloat(document.getElementById('editEmpJuros').value);
+        const novaTaxa = taxaLida >= 0 ? taxaLida : emp.taxaJuros;
         const novaCategoria = document.getElementById('editEmpCategoria').value;
 
         const parcelado = document.getElementById('editEmpParcelado')?.checked || false;
@@ -4083,15 +4193,6 @@
             return;
         }
 
-        // ── Atualizar saldo líquido no header ──
-        const _recTotal = getReceitasMes().filter(r => r.recebido).reduce((s, r) => s + (r.valor||0), 0);
-        const _despTotal = [
-            ...getDespesasFixasMes(),
-            ...filtrarPorMes(financeiro.despesasVariaveis||[]),
-            ...filtrarPorMes(financeiro.despesasAvulsas||[])
-        ].reduce((s, d) => s + (d.valor||0), 0);
-// header atualizado mais abaixo com previsaoFechamento
-
         // Restaurar exibição normal (caso venha do modo arquivados)
         const empTableWrapperNormal = document.querySelector('#sectionEmprestimos .table-container');
         const empArqContainerNormal = document.getElementById('emprestimosArquivadosContainer');
@@ -4102,36 +4203,17 @@
         gerarInstanciasReceitas();
 
         const receitasMes = getReceitasMes();
-        const receitasFixasMesArr = getReceitasFixasMes();
         const receitasVariaveisMesArr = getReceitasVariaveisMes();
-        const fixasMes = getDespesasFixasMes();
-
-        // Despesas FIXAS não pagas de meses anteriores
-        const keyAtualFixed = getMesAnoKey();
-        const fixasAtrasadasAnteriores = Object.keys(financeiro.despesasFixasMes || {})
-            .filter(k => k < keyAtualFixed)
-            .flatMap(k => (financeiro.despesasFixasMes[k] || []).filter(d => !d.pago && !d.atrasada));
-        const variaveisMes = filtrarPorMes(financeiro.despesasVariaveis);
-        const avulsasMes = filtrarPorMes(financeiro.despesasAvulsas);
-        const emprestimosAtivos = financeiro.emprestimos.filter(e => !e.arquivado);
-
-        // Cálculos do mês (excluindo parcelas pausadas)
-        const variaveisAtivas = variaveisMes.filter(d => d.pausado !== true);
-
-        // Despesas variáveis + avulsas em atraso (meses anteriores, não pagas, não pausadas)
-        // Aparecem na tabela mas NÃO entram nos cálculos do mês atual
         const keyAtual = getMesAnoKey();
-        const todasVariaveisAtraso = [
-            ...(financeiro.despesasVariaveis || []),
-            ...(financeiro.despesasAvulsas   || [])
-        ].filter(d => {
-            if (!d.data || d.pago || d.pausado) return false;
-            const mesDespesa = d.data.substring(0, 7);
-            return mesDespesa < keyAtual;
-        });
-        // Separar: parceladas em atraso (accordion) e simples em atraso (linha simples)
-        const parcelasEmAtraso        = todasVariaveisAtraso.filter(d => d.grupoParcelaId);
-        const variaveisNaoPagasAtraso = todasVariaveisAtraso.filter(d => !d.grupoParcelaId);
+        const contas = contasDoMes(keyAtual);
+        const contasEmp = contas.emprestimos;
+
+        // Listas da tela
+        const variaveisMes = contas.parceladas.filter(x => x.sit !== 'atraso').map(x => x.d);
+        const parcelasEmAtraso = contas.parceladas.filter(x => x.sit === 'atraso').map(x => x.d).filter(d => d.grupoParcelaId);
+        const avulsasMes = contas.avulsas.filter(x => x.mes === keyAtual).map(x => x.d);
+        const avulsasOutrosMeses = contas.avulsas.filter(x => x.mes !== keyAtual).map(x => x.d);
+        const emprestimosAtivos = financeiro.emprestimos.filter(e => !e.arquivado);
 
         // === CÁLCULOS PARA OS KPIs ===
         
@@ -4142,69 +4224,17 @@
         const receitaRecebida = receitasMes.filter(r => r.recebido).reduce((s, r) => s + r.valor, 0) + receitasVariaveisMesArr.filter(r => r.recebido).reduce((s, r) => s + r.valor, 0);
         const receitaPendente = receitaTotalMes - receitaRecebida;
         
-        // KPI 2: Despesas Totais (fixas + parceladas + avulsas + empréstimos pagos no mês)
-        const totalFixasMes = fixasMes.reduce((s, d) => s + d.valor, 0);
-        const totalParceladasMes = variaveisAtivas.reduce((s, d) => s + d.valor, 0);
-        // Atrasadas não pagas de meses anteriores entram no total
-        const totalAtrasadasAtraso = variaveisNaoPagasAtraso.reduce((s, d) => s + (d.valor || 0), 0);
-        // Atrasadas pagas neste mês via botão PAGAR também entram no total
-        const _atrasadasPagasEsteMes = (financeiro.despesasAvulsas || [])
-            .filter(d => d.pago && d.pagamentoAtrasadaMes === keyAtual
-                      && d.data && d.data.substring(0,7) < keyAtual)
-            .reduce((s, d) => s + d.valor, 0);
-        const totalAvulsasMes = avulsasMes.reduce((s, d) => s + d.valor, 0) + totalAtrasadasAtraso + _atrasadasPagasEsteMes;
-        
-        // Empréstimos: somar juros pagos + amortizações feitas no mês atual
-        const mesAnoAtual = getMesAnoKey();
-        let empJurosPagosMes = 0;
-        let empAmortizadoMes = 0;
-        (financeiro.emprestimos || []).forEach(e => {
-            (e.historicoPagamentos || []).forEach(p => {
-                if (p.data && p.data.substring(0, 7) === mesAnoAtual) {
-                    if (p.tipo === 'juros') {
-                        empJurosPagosMes += (p.valor || 0);
-                    } else if (p.tipo === 'amortizacao') {
-                        empAmortizadoMes += (p.valor || 0);
-                    } else {
-                        empAmortizadoMes += (p.valor || 0);
-                    }
-                }
-            });
-        });
-        const totalEmpPagoMes = empJurosPagosMes + empAmortizadoMes;
+        // KPI 2: Despesas do mês (regra em contasDoMes)
+        const despesasTotaisMes = contas.total;
 
-        // Juros acumulados (gerados mas não pagos) — conta como despesa pendente
-        const jurosAcumuladosTotal = emprestimosAtivos.reduce((s, e) => s + (e.jurosAcumulados || 0), 0);
-
-        // Parcelas de financiamentos com vencimento neste mês, ainda não pagas
-        const parcelasPendentesInfo = getParcelasPendentesMes();
-        const totalParcelasPendentesMes = parcelasPendentesInfo.total;
-        const temParcelaAtrasada = parcelasPendentesInfo.detalhes.some(d => d.atrasada);
-
-        // Despesas Totais = fixas + parceladas + avulsas + empréstimos (pagos + juros pendentes + parcelas a vencer)
-        const totalEmprestimosMes = totalEmpPagoMes + jurosAcumuladosTotal + totalParcelasPendentesMes;
-        const despesasTotaisMes = totalFixasMes + totalParceladasMes + totalAvulsasMes + totalEmprestimosMes;
-        
-        // Para detalhamento: pagas vs pendentes
-        const fixasPagas = fixasMes.filter(d => d.pago).reduce((s, d) => s + d.valor, 0);
-        const fixasPendentes = totalFixasMes - fixasPagas;
-        const parceladasPagas = variaveisAtivas.filter(d => d.pago).reduce((s, d) => s + d.valor, 0);
-        const parceladasPendentes = totalParceladasMes - parceladasPagas;
-        // Avulsas pagas — apenas do mês atual (atrasadas não inflam totalPago)
-        const avulsasPagas = avulsasMes.filter(d => d.pago).reduce((s, d) => s + d.valor, 0);
-        const avulsasPendentes = totalAvulsasMes - avulsasPagas;
-        const totalPago = fixasPagas + parceladasPagas + avulsasPagas + totalEmpPagoMes;
-        
-        // KPI 3: Saldo Disponível (receita recebida - tudo que foi pago incluindo empréstimos)
+        // KPI 3: Saldo Disponível (o que entrou − o que saiu)
+        const totalPago = contas.pago;
         const saldoDisponivel = receitaRecebida - totalPago;
-        
-        // KPI 4: % Comprometido — só mês atual (sem atrasadas de meses anteriores)
-        const despesasMesAtual = totalFixasMes + totalParceladasMes +
-            avulsasMes.reduce((s, d) => s + d.valor, 0) + totalEmprestimosMes;
-        const percentComprometido = receitaTotalMes > 0
-            ? Math.round((despesasMesAtual / receitaTotalMes) * 100)
-            : 0;
-        
+
+        // KPI 4: % Comprometido
+        const pct = v => receitaTotalMes > 0 ? Math.round(v / receitaTotalMes * 100) : 0;
+        const percentComprometido = pct(despesasTotaisMes);
+
         // KPI 5: Economizado (total em reservas)
         const totalEconomizado = (financeiro.economias || []).reduce((s, e) => s + (e.saldo !== undefined ? e.saldo : (e.valor || 0)), 0);
         
@@ -4238,49 +4268,21 @@
 
         // KPI 2: Despesas Totais — breakdown por tipo com pago/pendente
         document.getElementById('kpiDespesas').textContent = formatarMoeda(despesasTotaisMes);
-        const pctFixas     = receitaTotalMes > 0 ? Math.round(totalFixasMes/receitaTotalMes*100) : 0;
-        const pctParc      = receitaTotalMes > 0 ? Math.round(totalParceladasMes/receitaTotalMes*100) : 0;
-        const pctAvulsas   = receitaTotalMes > 0 ? Math.round(totalAvulsasMes/receitaTotalMes*100) : 0;
-        const pctEmp       = receitaTotalMes > 0 ? Math.round((totalEmpPagoMes+totalParcelasPendentesMes)/receitaTotalMes*100) : 0;
-        document.getElementById('kpiDespesasDetalhe').innerHTML = `
-            <span style="display:flex;justify-content:space-between;gap:8px;">
-                <span>Fixas ${pctFixas>0?`<small>(${pctFixas}% renda)</small>`:''}</span>
-                <span style="font-weight:600;">${formatarMoeda(totalFixasMes)}</span>
-            </span>
-            ${totalParceladasMes > 0 ? `<span style="display:flex;justify-content:space-between;gap:8px;">
-                <span>Parceladas ${pctParc>0?`<small>(${pctParc}%)</small>`:''}</span>
-                <span style="font-weight:600;">${formatarMoeda(totalParceladasMes)}</span>
-            </span>` : ''}
-            ${totalAvulsasMes > 0 ? `<span style="display:flex;justify-content:space-between;gap:8px;">
-                <span>Variáveis ${pctAvulsas>0?`<small>(${pctAvulsas}%)</small>`:''}</span>
-                <span style="font-weight:600;">${formatarMoeda(totalAvulsasMes)}</span>
-            </span>` : ''}
-            ${totalParcelasPendentesMes > 0 ? `<span style="display:flex;justify-content:space-between;gap:8px;">
-                <span>Empréstimos ${pctEmp>0?`<small>(${pctEmp}%)</small>`:''}</span>
-                <span style="font-weight:600;">${formatarMoeda(totalParcelasPendentesMes)}</span>
-            </span>` : ''}
-            ${empAmortizadoMes > 0 ? `<span style="display:flex;justify-content:space-between;gap:8px;color:#5fe08a;">
-                <span>Amortização</span>
-                <span style="font-weight:600;">${formatarMoeda(empAmortizadoMes)}</span>
-            </span>` : ''}
-            ${empJurosPagosMes > 0 ? `<span style="display:flex;justify-content:space-between;gap:8px;">
-                <span>Juros pagos</span>
-                <span style="font-weight:600;">${formatarMoeda(empJurosPagosMes)}</span>
-            </span>` : ''}
-            ${jurosAcumuladosTotal > 0 ? `<span style="display:flex;justify-content:space-between;gap:8px;color:#ff6b5b;">
-                <span>Juros pendentes</span>
-                <span style="font-weight:600;">${formatarMoeda(jurosAcumuladosTotal)}</span>
-            </span>` : ''}
-            <span style="display:flex;justify-content:space-between;gap:8px;margin-top:4px;padding-top:4px;border-top:1px solid rgba(0,0,0,.08);">
-                <span style="color:#5fe08a;">Pago</span>
-                <span style="color:#5fe08a;font-weight:600;">${formatarMoeda(fixasPagas+parceladasPagas+avulsasPagas+totalEmpPagoMes)}</span>
-            </span>
-            ${(fixasPendentes+parceladasPendentes+avulsasPendentes+totalParcelasPendentesMes) > 0 ? `<span style="display:flex;justify-content:space-between;gap:8px;">
-                <span style="color:var(--ambar);">Pendente</span>
-                <span style="color:var(--ambar);font-weight:600;">${formatarMoeda(fixasPendentes+parceladasPendentes+avulsasPendentes+totalParcelasPendentesMes)}</span>
-            </span>` : ''}
-        `;
-        
+        const linhaKpi = (nome, valor, cor, divisor) =>
+            `<span class="${divisor ? 'kpi-divisor' : ''}"${cor ? ` style="color:var(--${cor})"` : ''}><span>${nome}</span><span style="font-weight:600;">${formatarMoeda(valor)}</span></span>`;
+        const seTem = (nome, valor, cor, divisor) => valor > 0.005 ? linhaKpi(nome, valor, cor, divisor) : '';
+        const linhaAtraso = seTem('Em atraso (fora do total)', contas.atraso, 'red', true);
+        document.getElementById('kpiDespesasDetalhe').innerHTML =
+            seTem('Fixas', contas.tFixas.total) +
+            seTem('Parceladas', contas.tParceladas.total) +
+            seTem('Variáveis', contas.tAvulsas.total) +
+            seTem('Parcelas de empréstimo', contasEmp.pagoParcelas + contasEmp.parcelasPendentes) +
+            seTem('Amortização', contasEmp.pagoAmortizacao) +
+            seTem('Juros', contasEmp.pagoJuros + contasEmp.jurosDoMes) +
+            linhaKpi('Pago', contas.pago, 'green', true) +
+            linhaKpi('Pendente', contas.pendente, 'ambar') +
+            linhaAtraso;
+
         // KPI 3: Saldo Disponível
         const saldoCard = document.getElementById('kpiSaldoCard');
         document.getElementById('kpiSaldo').textContent = formatarMoeda(saldoDisponivel);
@@ -4337,18 +4339,11 @@
         if (comprDetEl) {
             comprDetEl.innerHTML = `
                 <span id="kpiBadgeComprometido" class="${badgeComprometido.className}">${badgeComprometido.textContent}</span>
-                ${totalFixasMes > 0 ? `<span style="display:flex;justify-content:space-between;gap:8px;margin-top:6px;">
-                    <span>Fixas</span><span>${pctFixas}%</span>
-                </span>` : ''}
-                ${totalParceladasMes > 0 ? `<span style="display:flex;justify-content:space-between;gap:8px;">
-                    <span>Parceladas</span><span>${pctParc}%</span>
-                </span>` : ''}
-                ${(totalEmpPagoMes+totalParcelasPendentesMes) > 0 ? `<span style="display:flex;justify-content:space-between;gap:8px;">
-                    <span>Empréstimos</span><span>${pctEmp}%</span>
-                </span>` : ''}
+                ${[['Fixas', contas.tFixas.total], ['Parceladas', contas.tParceladas.total], ['Variáveis', contas.tAvulsas.total], ['Empréstimos', contasEmp.total]]
+                    .filter(([, v]) => v > 0).map(([n, v]) => `<span><span>${n}</span><span>${pct(v)}%</span></span>`).join('')}
             `;
         }
-        
+
         // KPI 5: Economizado — cada reserva por nome e valor
         document.getElementById('kpiEconomia').textContent = formatarMoeda(totalEconomizado);
         const reservasList = (financeiro.economias || []).map(e =>
@@ -4365,56 +4360,14 @@
         document.getElementById('kpiPrevisao').textContent = formatarMoeda(previsaoFechamento);
         const previsaoDetalhe = document.getElementById('kpiPrevisaoDetalhe');
         previsaoCard.classList.remove('negativo');
-        const despesasPendentes = fixasPendentes + parceladasPendentes + avulsasPendentes + jurosAcumuladosTotal + totalParcelasPendentesMes;
-        if (previsaoFechamento >= 0) {
-            if (despesasPendentes > 0) {
-                previsaoDetalhe.innerHTML = `
-                    ${fixasPendentes > 0 ? `<span style="display:flex;justify-content:space-between;gap:8px;">
-                        <span style="color:var(--ambar);">Fixas pendentes</span>
-                        <span style="font-weight:600;">${formatarMoeda(fixasPendentes)}</span>
-                    </span>` : ''}
-                    ${parceladasPendentes > 0 ? `<span style="display:flex;justify-content:space-between;gap:8px;">
-                        <span style="color:var(--ambar);">Parceladas pendentes</span>
-                        <span style="font-weight:600;">${formatarMoeda(parceladasPendentes)}</span>
-                    </span>` : ''}
-                    ${totalParcelasPendentesMes > 0 ? `<span style="display:flex;justify-content:space-between;gap:8px;">
-                        <span style="color:${temParcelaAtrasada?'#ff6b5b':'var(--ambar)'};">Parcelas empréstimo${temParcelaAtrasada?' (atrasadas)':''}</span>
-                        <span style="font-weight:600;">${formatarMoeda(totalParcelasPendentesMes)}</span>
-                    </span>` : ''}
-                    ${avulsasPendentes > 0 ? `<span style="display:flex;justify-content:space-between;gap:8px;">
-                        <span style="color:var(--ambar);">Variáveis pendentes</span>
-                        <span style="font-weight:600;">${formatarMoeda(avulsasPendentes)}</span>
-                    </span>` : ''}
-                    ${jurosAcumuladosTotal > 0 ? `<span style="display:flex;justify-content:space-between;gap:8px;">
-                        <span style="color:#ff6b5b;">Juros pendentes</span>
-                        <span style="font-weight:600;">${formatarMoeda(jurosAcumuladosTotal)}</span>
-                    </span>` : ''}
-                    <span style="display:flex;justify-content:space-between;gap:8px;margin-top:4px;padding-top:4px;border-top:1px solid rgba(0,0,0,.08);font-weight:600;">
-                        <span>Total pendente</span>
-                        <span style="color:var(--ambar);">${formatarMoeda(despesasPendentes)}</span>
-                    </span>
-                `;
-            } else {
-                previsaoDetalhe.innerHTML = `<span class="kpi-badge positivo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:12px;height:12px;vertical-align:-1px;margin-right:2px"><polyline points="20 6 9 17 4 12"/></svg> Mês fechado</span>`;
-            }
-        } else {
-            previsaoCard.classList.add('negativo');
-            previsaoDetalhe.innerHTML = `
-                <span class="kpi-badge negativo">Déficit previsto</span>
-                <span style="display:flex;justify-content:space-between;gap:8px;margin-top:6px;">
-                    <span>Receita total</span>
-                    <span style="font-weight:600;">${formatarMoeda(receitaTotalMes)}</span>
-                </span>
-                <span style="display:flex;justify-content:space-between;gap:8px;">
-                    <span>Despesas totais</span>
-                    <span style="font-weight:600;color:#ff6b5b;">${formatarMoeda(despesasTotaisMes)}</span>
-                </span>
-                <span style="display:flex;justify-content:space-between;gap:8px;">
-                    <span>Déficit</span>
-                    <span style="font-weight:600;color:#ff6b5b;">${formatarMoeda(previsaoFechamento)}</span>
-                </span>
-            `;
-        }
+        previsaoCard.classList.toggle('negativo', previsaoFechamento < 0);
+        previsaoDetalhe.innerHTML =
+            (previsaoFechamento < 0 ? '<span class="kpi-badge negativo">Déficit previsto</span>'
+                : contas.pendente > 0.005 || receitaPendente > 0.005 ? '' : '<span class="kpi-badge positivo">Mês fechado</span>') +
+            linhaKpi('Saldo disponível', saldoDisponivel) +
+            seTem('A receber', receitaPendente, 'green') +
+            seTem('Falta pagar', contas.pendente, 'ambar') +
+            linhaAtraso;
 
         // Subtotais — formato: Pago | Total | Pendente
         const recFixasRecebidas = receitasMes.filter(r => r.recebido).reduce((s, r) => s + r.valor, 0);
@@ -4434,23 +4387,18 @@
             `<span class="sub-total">Total: ${formatarMoeda(totalRecVariaveis)}</span>`+
             (recVarPendentes > 0 ? `<span class="sub-sep">·</span><span class="sub-pendente">Pendente: ${formatarMoeda(recVarPendentes)}</span>` : '');
 
-        document.getElementById('subtotalFixas').innerHTML =
-            `<span class="sub-pago">Pago: ${formatarMoeda(fixasPagas)}</span>`+
-            `<span class="sub-sep">·</span>`+
-            `<span class="sub-total">Total: ${formatarMoeda(totalFixasMes)}</span>`+
-            (fixasPendentes > 0 ? `<span class="sub-sep">·</span><span class="sub-pendente">Pendente: ${formatarMoeda(fixasPendentes)}</span>` : '');
-
-        document.getElementById('subtotalVariaveis').innerHTML =
-            `<span class="sub-pago">Pago: ${formatarMoeda(parceladasPagas)}</span>`+
-            `<span class="sub-sep">·</span>`+
-            `<span class="sub-total">Total: ${formatarMoeda(totalParceladasMes)}</span>`+
-            (parceladasPendentes > 0 ? `<span class="sub-sep">·</span><span class="sub-pendente">Pendente: ${formatarMoeda(parceladasPendentes)}</span>` : '');
-
-        document.getElementById('subtotalAvulsas').innerHTML =
-            `<span class="sub-pago">Pago: ${formatarMoeda(avulsasPagas)}</span>`+
-            `<span class="sub-sep">·</span>`+
-            `<span class="sub-total">Total: ${formatarMoeda(totalAvulsasMes)}</span>`+
-            (avulsasPendentes > 0 ? `<span class="sub-sep">·</span><span class="sub-pendente">Pendente: ${formatarMoeda(avulsasPendentes)}</span>` : '');
+        const subtotal = (id, t) => {
+            document.getElementById(id).innerHTML = [
+                `<span class="sub-pago">Pago: ${formatarMoeda(t.pago)}</span>`,
+                `<span class="sub-total">Total: ${formatarMoeda(t.total)}</span>`,
+                t.pendente > 0.005 ? `<span class="sub-pendente">Pendente: ${formatarMoeda(t.pendente)}</span>` : '',
+                t.atraso > 0.005 ? `<span class="sub-atraso">Em atraso: ${formatarMoeda(t.atraso)}</span>` : ''
+            ].filter(Boolean).join('<span class="sub-sep">·</span>');
+        };
+        subtotal('subtotalFixas', contas.tFixas);
+        subtotal('subtotalVariaveis', contas.tParceladas);
+        subtotal('subtotalAvulsas', contas.tAvulsas);
+        subtotal('subtotalEmprestimos', contasEmp);
 
         document.getElementById('subtotalEconomias').innerHTML =
             `<span class="sub-total">Total: ${formatarMoeda(totalEconomizado)}</span>`;
@@ -4503,14 +4451,15 @@
 
         // === TABELA DESPESAS FIXAS ===
         const fixasTable = document.getElementById('despesasFixasTable');
-        document.getElementById('emptyDespesasFixas').style.display = fixasMes.length ? 'none' : 'block';
+        document.getElementById('emptyDespesasFixas').style.display = contas.fixas.length ? 'none' : 'block';
 
         // ── Agrupar por modeloId ──
         const despesasAgrupadas = {};
-        fixasMes.forEach(d => {
-            if (!despesasAgrupadas[d.modeloId]) despesasAgrupadas[d.modeloId] = { atual: null, atrasadas: [] };
-            if (d.atrasada) despesasAgrupadas[d.modeloId].atrasadas.push(d);
-            else despesasAgrupadas[d.modeloId].atual = d;
+        contas.fixas.forEach(({ d, sit, mes }) => {
+            const chave = d.modeloId + (d.mesOrigem ? '-' + d.mesOrigem : ''); // adiada fica separada da conta do mês
+            if (!despesasAgrupadas[chave]) despesasAgrupadas[chave] = { atual: null, atrasadas: [] };
+            if (mes === keyAtual) despesasAgrupadas[chave].atual = { ...d, sit };
+            else despesasAgrupadas[chave].atrasadas.push({ ...d, sit, mes });
         });
 
         // ── Montar lista com info de status ──
@@ -4523,7 +4472,7 @@
             const todasPagas = (!atual || atual.pago) && atrasadas.every(a => a.pago);
             const totalPendente = (atual && !atual.pago ? atual.valor : 0) + atrasadas.filter(a => !a.pago).reduce((s,a)=>s+a.valor,0);
             const statusAtual = atual ? getStatusVencimento(atual.data, atual.pago) : { classe: '' };
-            const vencido = atrasadas.length > 0 || statusAtual.classe === 'vencido';
+            const vencido = atrasadas.some(a => !a.pago) || statusAtual.classe === 'vencido';
             return { modeloId, atual, atrasadas, ref, todasPagas, totalPendente, vencido };
         }).filter(Boolean);
 
@@ -4533,9 +4482,7 @@
             const ordemB = b.vencido && !b.todasPagas ? 0 : !b.todasPagas ? 1 : 2;
             if (ordemA !== ordemB) return ordemA - ordemB;
             // dentro do mesmo grupo, ordenar por data de vencimento
-            const dataA = a.ref.dia ? parseInt(a.ref.dia) : 99;
-            const dataB = b.ref.dia ? parseInt(b.ref.dia) : 99;
-            return dataA - dataB;
+            return (a.ref.data || '').localeCompare(b.ref.data || '');
         });
 
         // ── Barra de progresso do mês ──
@@ -4576,11 +4523,15 @@
 
             catGrupos[cat].forEach(({ modeloId, atual, atrasadas, ref, todasPagas, totalPendente, vencido }) => {
                 const detailId = 'detail-fixa-' + modeloId;
-                const dataFmt = formatarData(ref.dia ? (getMesAnoKey() + '-' + String(ref.dia).padStart(2,'0')) : ref.data);
-                const valor   = todasPagas ? (ref.valor || 0) : totalPendente;
-                const extraBadge = atrasadas.length > 0
-                    ? `<span class="desp-atraso-badge">${atrasadas.length} em atraso</span>`
-                    : '';
+                const dataFmt = formatarData(ref.data);
+                const emAtraso = atrasadas.filter(a => !a.pago).length;
+                const valor   = todasPagas ? [atual, ...atrasadas].reduce((s, x) => s + (x?.valor || 0), 0) : totalPendente;
+                const extraBadge =
+                    (emAtraso ? `<span class="desp-atraso-badge">${emAtraso} em atraso</span>` : '') +
+                    (atual?.estimado && !atual.pago ? '<span class="badge parcela">Valor estimado</span>' : '') +
+                    (ref.mesOrigem ? `<span class="badge parcela">adiada de ${nomeMesCurto(ref.mesOrigem)}</span>` : '') +
+                    (!atual && todasPagas ? `<span class="badge parcela">de ${nomeMesCurto(ref.mes)}</span>` : '') +
+                    (atual?.sit === 'pago-fora' ? `<span class="badge parcela">paga em ${nomeMesCurto(mesDe(atual.dataPagamento))}</span>` : '');
 
                 const acoes = `
                     ${atual ? `<button class="acc-delete-btn" onclick="editarValorInstancia(${atual.id},'fixa')" title="Editar valor deste mês" style="color:rgba(95,224,138,0.6);">
@@ -4597,11 +4548,11 @@
                 const detailBody = `<div class="parcelas-detail-box">
                     <div class="parcelas-grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));">
                         ${atrasadas.map(d => {
-                            const mesOrig = d.data ? d.data.substring(0,7) : d.mesOriginal || keyAtual;
+                            const mesOrig = d.mes;
                             return `<div class="parcela-item${d.pago?' pago':' vencida'}">
                                 <div class="parcela-check${d.pago?' checked':''}" onclick="togglePagoFixa(${d.id})" style="cursor:pointer;"></div>
                                 <div class="parcela-info-box" onclick="togglePagoFixa(${d.id})" style="cursor:pointer;flex:1;">
-                                    <div class="parcela-nome" style="color:var(--red)">Em atraso</div>
+                                    <div class="parcela-nome"${d.pago ? '' : ' style="color:var(--red)"'}>${d.pago ? 'Paga neste mês' : 'Em atraso'}</div>
                                     <div class="parcela-data-txt">${formatarData(d.data)}</div>
                                 </div>
                                 <div style="display:flex;align-items:center;gap:6px;">
@@ -4618,7 +4569,7 @@
                             <div class="parcela-item${atual.pago?' pago':''}" onclick="togglePagoFixa(${atual.id})">
                                 <div class="parcela-check${atual.pago?' checked':''}"></div>
                                 <div class="parcela-info-box">
-                                    <div class="parcela-nome">Mês atual</div>
+                                    <div class="parcela-nome">Conta deste mês</div>
                                     <div class="parcela-data-txt">${formatarData(atual.data)}</div>
                                 </div>
                                 <div class="parcela-valor-txt">${formatarMoeda(atual.valor)}</div>
@@ -4641,42 +4592,17 @@
         htmlMobileFixas += '</div>';
         fixasTable.innerHTML = htmlFixas;
 
-        // Adicionar fixas atrasadas de meses anteriores no mobile
-        let htmlFixasAtraso = '';
-        fixasAtrasadasAnteriores.forEach(d => {
-            const modelo = financeiro.despesasFixas.find(df => String(df.id) === String(d.modeloId));
-            if (!modelo || modelo.ativa === false) return;
-            const icon = getCategIcon(d.categoria || 'Outros');
-            const mesRef = d.data ? d.data.substring(0,7) : '?';
-            const [ano,mes] = mesRef.split('-');
-            const nomesMes = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
-            const mesNome = nomesMes[parseInt(mes)-1] || mes;
-            htmlFixasAtraso += `<div class="desp-card desp-card-vencida" style="border-left:3px solid var(--red)">
-                <div class="desp-card-top">
-                    <div class="desp-card-icon">${icon}</div>
-                    <div class="desp-card-info">
-                        <div class="desp-card-nome">${d.descricao} <span class="desp-atraso-badge">${mesNome}/${ano}</span></div>
-                        <div class="desp-card-meta">${d.categoria||'Outros'} · Vencida em ${formatarData(d.data)}</div>
-                    </div>
-                    <div class="desp-card-right">
-                        <div class="desp-card-valor" style="color:var(--red);">${formatarMoeda(d.valor)}</div>
-                        <span class="desp-badge pendente">Atrasada</span>
-                    </div>
-                </div>
-            </div>`;
-        });
-
         // Injetar cards mobile
         const mobileWrap = document.getElementById('despesasFixasMobile');
-        if (mobileWrap) mobileWrap.innerHTML = htmlFixasAtraso + htmlMobileFixas;
+        if (mobileWrap) mobileWrap.innerHTML = htmlMobileFixas;
 
         // === TABELA DESPESAS VARIÁVEIS ===
         const variaveisTable = document.getElementById('despesasVariaveisTable');
-        const temConteudoVariaveis = variaveisMes.length > 0 || parcelasEmAtraso.some(d => d.grupoParcelaId) || variaveisNaoPagasAtraso.length > 0;
+        const temConteudoVariaveis = contas.parceladas.length > 0;
         document.getElementById('emptyDespesasVariaveis').style.display = temConteudoVariaveis ? 'none' : 'block';
 
         // Separar despesas parceladas de não parceladas
-        const naoParceladas = variaveisMes.filter(d => !d.parcelado);
+        const naoParceladas = contas.parceladas.map(x => x.d).filter(d => !(d.parcelado && d.grupoParcelaId));
         const parceladas = variaveisMes.filter(d => d.parcelado && d.grupoParcelaId);
 
         // Agrupar parceladas por grupoParcelaId
@@ -4706,7 +4632,7 @@
                     <td></td>
                     <td class="acc-descricao">${d.descricao}</td>
                     <td class="acc-condicao acc-mobile-meta">${formatarData(d.data)}</td>
-                    <td class="acc-mobile-meta">—</td>
+                    <td class="acc-mobile-meta">${botaoStatus(`togglePagoVariavel(${d.id})`, d.pago, status.classe === 'vencido', 'Pago', 'Pagar')}</td>
                     <td class="${valorClass} acc-mobile-valor" style="text-align:right;">${formatarMoeda(d.valor)}</td>
                     <td>
                         <button class="acc-delete-btn" onclick="deletarDespesaVariavel(${d.id})" title="Excluir">
@@ -4786,7 +4712,7 @@
                                             ${botaoStatus(`togglePagoVariavel(${p.id})`, isPago, isVencida, 'Pago', 'Pagar')}
                                             <div class="parcela-info-box" style="flex:1;">
                                                 <div class="parcela-nome">Parcela ${p.parcelaAtual}/${p.totalParcelas}</div>
-                                                <div class="parcela-data-txt">${p.data ? p.data.split('-').reverse().join('/') : '—'}</div>
+                                                <div class="parcela-data-txt">${formatarData(p.data)}</div>
                                                 ${p.notaParcela ? `<div class="parcela-nota-txt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:11px;height:11px;vertical-align:-1px;margin-right:3px"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg> ${p.notaParcela}</div>` : ''}
                                             </div>
                                             <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
@@ -4834,6 +4760,7 @@
                         </div>
                     </div>
                     <div class="desp-card-acoes">
+                        <span style="margin-right:auto">${botaoStatus(`togglePagoVariavel(${d.id})`, d.pago, vencido, 'Pago', 'Pagar')}</span>
                         <button class="acc-delete-btn" onclick="deletarDespesaVariavel(${d.id})" title="Excluir">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:15px;height:15px;"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
                         </button>
@@ -4899,18 +4826,11 @@
 
         // === TABELA DESPESAS AVULSAS ===
         const avulsasTable = document.getElementById('despesasAvulsasTable');
-        const temAvulsasVisiveis2 = avulsasMes.length > 0 || variaveisNaoPagasAtraso.length > 0;
+        const temAvulsasVisiveis2 = contas.avulsas.length > 0;
         document.getElementById('emptyDespesasAvulsas').style.display = temAvulsasVisiveis2 ? 'none' : 'block';
 
-        // Linhas das ATRASADAS de meses anteriores
-        // Incluir também atrasadas PAGAS no mês atual (para mostrar botão PAGO)
-        const atrasadasPagasNoMes = (financeiro.despesasAvulsas || []).filter(d =>
-            d.pago && d.data && d.data.substring(0,7) < keyAtual &&
-            d.dataPagamento && d.dataPagamento.substring(0,7) === keyAtual
-        );
-        const todasAtrasadasVisiveis = [...variaveisNaoPagasAtraso, ...atrasadasPagasNoMes];
-
-        const htmlAtrasadasRows = todasAtrasadasVisiveis.map(d => {
+        // Contas de outros meses: em atraso, ou pagas neste mês
+        const htmlAtrasadasRows = avulsasOutrosMeses.map(d => {
             const [ano, mes] = d.data.substring(0,7).split('-');
             const nomesMes = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
             const mesNome = nomesMes[parseInt(mes)-1] || mes;
@@ -4937,12 +4857,13 @@
             const hoje = new Date(); hoje.setHours(0,0,0,0);
             const dv = d.data ? new Date(d.data + 'T00:00:00') : null;
             const vencida = dv && dv < hoje && !d.pago;
+            const pagaFora = d.pago && d.dataPagamento && mesDe(d.dataPagamento) !== keyAtual;
             return `
                 <tr class="rec-row${vencida ? ' linha-vencida' : ''}">
                     <td>
                         ${botaoStatus(`togglePagoAvulsa(${d.id})`, d.pago, vencida, 'Pago', 'Pagar')}
                     </td>
-                    <td class="acc-descricao">${d.descricao}${vencida ? '<span class="desp-atraso-badge">Vencida</span>' : ''}</td>
+                    <td class="acc-descricao">${d.descricao}${vencida ? '<span class="desp-atraso-badge">Vencida</span>' : ''}${pagaFora ? ` <span class="badge parcela">paga em ${nomeMesCurto(mesDe(d.dataPagamento))}</span>` : ''}</td>
                     <td class="rec-cat-td">${d.categoria}</td>
                     <td class="rec-data">${formatarData(d.data)}</td>
                     <td class="rec-valor ${d.pago ? 'valor-positivo' : vencida ? 'valor-negativo' : ''}">${formatarMoeda(d.valor)}</td>
@@ -5068,7 +4989,7 @@
 
         // ── 2. ORDENAÇÃO POR PRIORIDADE ──
         // 1º) parcela atrasada, 2º) juros acumulados, 3º) maior taxa, 4º) maior saldo
-        const hoje = new Date().toISOString().split('T')[0];
+        const hoje = hojeISO();
         const mesHoje = hoje.substring(0, 7);
         const ordenados = [...emprestimosAtivos].sort((a, b) => {
             const aAtrasada = a.proximaParcelaData && a.proximaParcelaData.substring(0,7) < mesHoje ? 1 : 0;
@@ -5541,7 +5462,7 @@
             new Set([...Object.keys(a || {}), ...Object.keys(b || {})]).forEach(k => {
                 const m = new Map();
                 ((a || {})[k] || []).concat((b || {})[k] || []).forEach(x => {
-                    const chave = x.modeloId && !x.atrasada ? 'm' + x.modeloId : 'i' + x.id;
+                    const chave = x.modeloId && !x.atrasada ? 'm' + x.modeloId + (x.mesOrigem || '') : 'i' + x.id;
                     const atual = m.get(chave);
                     if (atual && (atual.pago || atual.recebido) && !(x.pago || x.recebido)) return;
                     m.set(chave, x);
@@ -5987,6 +5908,18 @@
             }
         });
 
+        // Uma versão antiga criava cópias das contas atrasadas e, às vezes, marcava só a cópia como paga
+        Object.keys(financeiro.despesasFixasMes || {}).sort().reverse().forEach(key => financeiro.despesasFixasMes[key].forEach(c => {
+            if (!c.atrasada || !c.pago || !c.idOriginal) return;
+            const original = (financeiro.despesasFixasMes[c.mesOriginal] || []).find(o => String(o.id) === String(c.idOriginal));
+            if (original && !original.pago) {
+                original.pago = true;
+                original.dataPagamento = c.dataPagamento || null;
+                original.comprovante = original.comprovante || c.comprovante || null;
+                modificado = true;
+            }
+        }));
+
         // 3. Para cada mês de 2026+, limpar instâncias atrasadas inválidas
         Object.keys(financeiro.despesasFixasMes || {}).forEach(key => {
             if (key >= '2026-01') {
@@ -6040,7 +5973,7 @@
                 if (d.adiada) return true;
 
                 if (!d.atrasada) {
-                    const chave = `normal_${d.modeloId}`;
+                    const chave = `normal_${d.modeloId}_${d.mesOrigem || ''}`;
                     if (vistos.has(chave)) return false;
                     vistos.add(chave);
                 }
@@ -6116,15 +6049,19 @@
 
         const mesAno   = getMesAnoKey();           // 'YYYY-MM'
         const [ano, mes] = mesAno.split('-').map(Number);
-        const hoje     = new Date().toISOString().split('T')[0];
+        const hoje     = hojeISO();
 
         // ── Coletar todos os eventos do mês ──
         // Receitas (fixas + variáveis)
-        const receitas = getReceitasMes();          // [{data, valor, recebido}]
+        const receitas = [...getReceitasMes(), ...getReceitasVariaveisMes()];
+        const contas = contasDoMes(mesAno);
         const despesas = [
-            ...getDespesasFixasMes(),               // [{data/dia, valor, pago}]
-            ...filtrarPorMes(financeiro.despesasVariaveis || []),
-            ...filtrarPorMes(financeiro.despesasAvulsas || []),
+            ...[...contas.fixas, ...contas.parceladas, ...contas.avulsas]
+                .filter(x => x.sit === 'pago' || x.sit === 'pendente')
+                .map(x => ({ data: x.sit === 'pago' ? (x.d.dataPagamento || x.d.data) : x.d.data, valor: x.d.valor, pago: x.d.pago })),
+            ...contas.emprestimos.pagamentos.map(p => ({ ...p, pago: true })),
+            ...contas.emprestimos.parcelas,
+            ...contas.emprestimos.jurosPendentes
         ];
 
         // Mapear por dia: dia -> {receitaValor, despesaValor, temReceita, temDespesa, temVencido}
@@ -6132,9 +6069,9 @@
         const pad  = n => String(n).padStart(2, '0');
 
         const getIso = d => {
-            if (d.data) return d.data.substring(0, 10);
-            if (d.dia)  return `${mesAno}-${pad(d.dia)}`;
-            return null;
+            if (!d.data) return null;
+            const [a, m, dd] = d.data.substring(0, 10).split('-');
+            return dataNoMes(a, m, dd);
         };
 
         receitas.forEach(r => {
@@ -6255,7 +6192,7 @@ function marcarPagoAvulsa(id) {
     } else {
         // Marcar como pago
         d.pago = true;
-        d.dataPagamento = new Date().toISOString().split('T')[0];
+        d.dataPagamento = hojeISO();
         salvarDados();
         renderizar();
         mostrarStatus('Despesa marcada como paga!', 'success');

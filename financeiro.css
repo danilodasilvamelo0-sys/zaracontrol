@@ -5642,3 +5642,12 @@ button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible
 .emp-hist-valor { font-size: 14px; font-weight: 600; white-space: nowrap; }
 /* sempre visível: no celular não existe passar o mouse */
 .emp-hist-del { opacity: 0.7; } .emp-hist-del:hover { opacity: 1; }
+
+.kpi-detalhe > .kpi-divisor { margin-top: 4px; padding-top: 10px; border-top: 1px solid var(--linha); }
+.subtotal .sub-atraso { color: var(--red); font-weight: 500; }
+.check-linha, .form-group .checkbox-label { display: flex; align-items: center; gap: 10px; min-height: 42px; margin: 0 0 8px; font-size: 14px; color: var(--text-sub); cursor: pointer; }
+.form-group-checkbox { justify-content: flex-end; }
+.check-linha input[type="checkbox"], .form-group .checkbox-label input[type="checkbox"] { flex: 0 0 18px; width: 18px; height: 18px; min-height: 0; padding: 0; margin: 0; accent-color: var(--gold); appearance: auto; }
+.desp-prog-row .desp-prog-header { display: flex; justify-content: space-between; gap: 12px; }
+/* Janela aberta no celular: o menu de baixo não cobre os botões */
+body:has(.modal.active) .mobile-nav { display: none; }
