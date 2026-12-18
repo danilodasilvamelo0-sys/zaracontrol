@@ -1,79 +1,4 @@
-/* ======
-
-        // Cards mobile para avulsas
-        const mobileAvulsas = document.getElementById('despesasAvulsasMobile');
-        if (mobileAvulsas) {
-            let htmlMobAvulsas = '<div class="desp-cards-wrap">';
-
-            // ── Avulsas atrasadas de meses anteriores ──
-            variaveisNaoPagasAtraso.forEach(d => {
-                const icon = getCategIcon(d.categoria || 'Outros');
-                const [ano, mes] = d.data.substring(0,7).split('-');
-                const nomesMes = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
-                const mesNome = nomesMes[parseInt(mes)-1] || mes;
-                htmlMobAvulsas += `<div class="desp-card desp-card-vencida" style="border-left:3px solid var(--red)">
-                    <div class="desp-card-top">
-                        <div class="desp-card-icon">${icon}</div>
-                        <div class="desp-card-info">
-                            <div class="desp-card-nome">${d.descricao} <span class="desp-atraso-badge">${mesNome}/${ano}</span></div>
-                            <div class="desp-card-meta">${d.categoria||'Outros'} · ${formatarData(d.data)}</div>
-                        </div>
-                        <div class="desp-card-right">
-                            <div class="desp-card-valor" style="color:var(--red);">${formatarMoeda(d.valor)}</div>
-                            <span class="desp-badge pendente">Atrasada</span>
-                        </div>
-                    </div>
-                    <div class="desp-card-acoes">
-                        <button onclick="marcarPagoAvulsa(${d.id})"
-                            style="background:rgba(95,224,138,0.15);border:1px solid rgba(95,224,138,0.5);
-                                   border-radius:8px;color:#5fe08a;font-size:0.72em;font-weight:800;
-                                   padding:5px 14px;cursor:pointer;font-family:inherit;">
-                            PAGAR
-                        </button>
-                        <button class="acc-delete-btn" onclick="deletarDespesaAvulsa(${d.id})" title="Excluir">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:15px;height:15px;"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-                        </button>
-                    </div>
-                </div>`;
-            });
-
-            avulsasMes.forEach(d => {
-                const hj = new Date(); hj.setHours(0,0,0,0);
-                const dv = d.data ? new Date(d.data+'T00:00:00') : null;
-                const vencido = dv && dv < hj && !d.pago;
-                const badge = getStatusBadge(d.pago, vencido);
-                const cor = d.pago ? 'var(--green)' : vencido ? 'var(--red)' : 'var(--text-sub)';
-                const bordaL = vencido ? '3px solid var(--red)' : d.pago ? '3px solid var(--green)' : '3px solid transparent';
-                const icon = getCategIcon(d.categoria || 'Outros');
-                htmlMobAvulsas += `<div class="desp-card${vencido?' desp-card-vencida':''}${d.pago?' desp-card-paga':''}" style="border-left:${bordaL}">
-                    <div class="desp-card-top">
-                        <div class="desp-card-icon">${icon}</div>
-                        <div class="desp-card-info">
-                            <div class="desp-card-nome">${d.descricao}</div>
-                            <div class="desp-card-meta">${d.categoria||'Outros'} · ${formatarData(d.data)}</div>
-                        </div>
-                        <div class="desp-card-right">
-                            <div class="desp-card-valor" style="color:${cor};">${formatarMoeda(d.valor)}</div>
-                            ${badge}
-                        </div>
-                    </div>
-                    <div class="desp-card-acoes">
-                        <button onclick="marcarPagoAvulsa(${d.id})"
-                            style="background:rgba(95,224,138,0.15);border:1px solid rgba(95,224,138,0.5);
-                                   border-radius:8px;color:#5fe08a;font-size:0.72em;font-weight:800;
-                                   padding:5px 14px;cursor:pointer;font-family:inherit;">
-                            PAGAR
-                        </button>
-                        <button class="acc-delete-btn" onclick="deletarDespesaAvulsa(${d.id})" title="Excluir">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:15px;height:15px;"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-                        </button>
-                    </div>
-                </div>`;
-            });
-            htmlMobAvulsas += '</div>';
-            mobileAvulsas.innerHTML = htmlMobAvulsas;
-        }
-====================================================
+/* ==========================================================
    FINANCEIRO.JS
    Logica extraida de financeiro.html (separacao de
    responsabilidades: HTML / CSS / JS)
@@ -534,10 +459,10 @@
             icon.style.borderColor = 'rgba(90,169,240,0.25)';
             icon.style.color = '#5aa9f0';
             icon.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:28px;height:28px;"><polyline points="9 18 15 12 9 6"/><polyline points="15 18 21 12 15 6"/></svg>';
-        } else if (okColor === '#e67e22') {
+        } else if (okColor === 'var(--ambar)') {
             icon.style.background = 'rgba(230,126,34,0.12)';
             icon.style.borderColor = 'rgba(230,126,34,0.25)';
-            icon.style.color = '#e67e22';
+            icon.style.color = 'var(--ambar)';
             icon.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:28px;height:28px;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>';
         } else if (okColor === '#4bc978' || okColor === '#5fe08a') {
             icon.style.background = 'rgba(95,224,138,0.12)';
@@ -1222,25 +1147,16 @@
         return filtrarPorMes(financeiro.receitasAvulsas);
     }
 
-    function toggleRecebido(id, btn) {
+    function toggleRecebido(id) {
         id = Number(id);
-        // Feedback instantâneo
-        if (btn) {
-            const vaiReceber = btn.textContent.trim() === 'RECEBER';
-            btn.textContent = vaiReceber ? 'RECEBIDO' : 'RECEBER';
-            btn.style.background = vaiReceber ? '#5fe08a' : 'transparent';
-            btn.style.color = vaiReceber ? '#0a0a0a' : '#5fe08a';
-            btn.style.transform = 'scale(0.95)';
-            setTimeout(() => { btn.style.transform = ''; }, 150);
-        }
         let item = financeiro.receitas.find(r => Number(r.id) === id);
-        if (item) { item.recebido = !item.recebido; salvarDados(); setTimeout(() => renderizar(), 300); return; }
+        if (item) { item.recebido = !item.recebido; salvarDados(); renderizar(); return; }
         for (const key of Object.keys(financeiro.receitasMes || {})) {
             item = (financeiro.receitasMes[key] || []).find(r => Number(r.id) === id);
-            if (item) { item.recebido = !item.recebido; salvarDados(); setTimeout(() => renderizar(), 300); return; }
+            if (item) { item.recebido = !item.recebido; salvarDados(); renderizar(); return; }
         }
         item = financeiro.receitasAvulsas.find(r => Number(r.id) === id);
-        if (item) { item.recebido = !item.recebido; salvarDados(); setTimeout(() => renderizar(), 300); }
+        if (item) { item.recebido = !item.recebido; salvarDados(); renderizar(); }
     }
 
     function deletarReceita(id) {
@@ -1320,7 +1236,7 @@
             });
             salvarDados(); renderizar();
             mostrarStatus('Receita recorrente encerrada', 'success');
-        }, 'Encerrar Receita', 'Encerrar', '#e67e22');
+        }, 'Encerrar Receita', 'Encerrar', 'var(--ambar)');
     }
 
     function arquivarReceita(id) {
@@ -1937,7 +1853,7 @@
                 salvarDados(); renderizar();
                 mostrarStatus('Despesa encerrada', 'success');
             }
-        }, 'Encerrar Despesa', 'Encerrar', '#e67e22');
+        }, 'Encerrar Despesa', 'Encerrar', 'var(--ambar)');
     }
 
     // ==========================================
@@ -2254,20 +2170,10 @@
         mostrarStatus('Compra parcelada atualizada', 'success');
     }
 
-    function togglePagoVariavel(id, btn) {
+    function togglePagoVariavel(id) {
         id = isNaN(id) ? id : Number(id);
         const item = financeiro.despesasVariaveis.find(d => String(d.id) === String(id));
         if (!item) return;
-        // Feedback instantâneo
-        if (btn) {
-            const viraPago = !item.pago;
-            btn.textContent = viraPago ? 'PAGO' : 'PAGAR';
-            btn.style.background = viraPago ? '#5fe08a' : 'transparent';
-            btn.style.color = viraPago ? '#0a0a0a' : '#5fe08a';
-            btn.style.borderColor = '#5fe08a';
-            btn.style.transform = 'scale(0.95)';
-            setTimeout(() => { btn.style.transform = ''; }, 150);
-        }
 
         if (!item.pago) {
             itemEditando = { tipo: 'despesaVariavel', id: id };
@@ -2870,18 +2776,9 @@
         renderizar();
     }
 
-    function togglePagoAvulsa(id, btn) {
+    function togglePagoAvulsa(id) {
         const item = financeiro.despesasAvulsas.find(d => String(d.id) === String(id));
         if (!item) return;
-        // Feedback instantâneo no botão
-        if (btn) {
-            const viraPago = !item.pago;
-            btn.textContent = viraPago ? 'PAGO' : 'PAGAR';
-            btn.style.background = viraPago ? '#5fe08a' : 'transparent';
-            btn.style.color = viraPago ? '#0a0a0a' : '#5fe08a';
-            btn.style.transform = 'scale(0.95)';
-            setTimeout(() => { btn.style.transform = ''; }, 150);
-        }
 
         if (!item.pago) {
             itemEditando = { tipo: 'despesaAvulsa', id: id };
@@ -3064,7 +2961,7 @@
                 renderizar();
                 mostrarStatus(`Juros de ${formatarMoeda(valor)} cancelados.`, 'success');
             },
-            'Cancelar Juros', 'Cancelar Juros', '#e67e22'
+            'Cancelar Juros', 'Cancelar Juros', 'var(--ambar)'
         );
     }
 
@@ -4029,6 +3926,11 @@
         </button>`;
     }
 
+    // Botão de situação (pagar/pago, receber/recebido) usado em todas as listas
+    function botaoStatus(acao, feito, atrasado, txtFeito, txtFazer) {
+        return `<button type="button" class="btn-status${feito ? ' feito' : atrasado ? ' atrasado' : ''}" onclick="event.stopPropagation();${acao}" title="${feito ? 'Desmarcar' : 'Marcar como ' + txtFeito.toLowerCase()}">${feito ? txtFeito : txtFazer}</button>`;
+    }
+
     function buildDespCard(opts) {
         // Gera tanto a linha de tabela (desktop) quanto o card (mobile)
         // opts: { id, descricao, categoria, data, pago, vencido, valor, extra, acoes, detailId, detailBody, onclick, progresso }
@@ -4086,7 +3988,7 @@
                     </div>
                 </div>
                 ${opts.detailBody ? `<div class="desp-card-detail" id="mob-${opts.detailId}" style="display:none;">${opts.detailBody}</div>` : ''}
-                <div class="desp-card-acoes" onclick="event.stopPropagation()">${opts.acoes||''}</div>
+                <div class="desp-card-acoes" onclick="event.stopPropagation()">${opts.detailBody ? `<button type="button" class="card-abrir" onclick="${opts.onclick||''}">Pagar ou ver detalhes</button>` : ''}${opts.acoes||''}</div>
             </div>`;
 
         return { tr, card };
@@ -4309,19 +4211,6 @@
         // KPI 6: Previsão Fechamento (receita total - despesas totais)
         const previsaoFechamento = receitaTotalMes - despesasTotaisMes;
 
-        // Header: Previsão de Fechamento = receita total − despesas totais
-        const _elSaldoFinal = document.getElementById('headerSaldoLiquido');
-        const _elSubFinal   = document.getElementById('headerSaldoSub');
-        if (_elSaldoFinal) {
-            _elSaldoFinal.textContent = formatarMoeda(Math.abs(previsaoFechamento));
-            _elSaldoFinal.className   = 'header-saldo-valor ' + (previsaoFechamento >= 0 ? 'positivo' : 'negativo');
-        }
-        if (_elSubFinal) {
-            _elSubFinal.textContent = previsaoFechamento >= 0
-                ? `+ ${formatarMoeda(receitaTotalMes)} rec. − ${formatarMoeda(despesasTotaisMes)} desp. · Saldo atual: +${formatarMoeda(saldoDisponivel)}`
-                : `${formatarMoeda(receitaTotalMes)} rec. − ${formatarMoeda(despesasTotaisMes)} desp. · Saldo atual: ${saldoDisponivel >= 0 ? '+' : ''}${formatarMoeda(saldoDisponivel)}`;
-        }
-        
         // === ATUALIZAR DASHBOARD KPIs ===
         
         // KPI 1: Receita Total — detalhes por fonte
@@ -4344,7 +4233,7 @@
                 ? (recFixasList + recVarList)
                 : '<span>Sem receitas no mês</span>') +
             (receitaPendente > 0
-                ? `<span style="color:#e67e22;margin-top:4px;display:block;">A receber: ${formatarMoeda(receitaPendente)}</span>`
+                ? `<span style="color:var(--ambar);margin-top:4px;display:block;">A receber: ${formatarMoeda(receitaPendente)}</span>`
                 : `<span style="color:#5fe08a;margin-top:4px;display:block;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:12px;height:12px;vertical-align:-1px;margin-right:3px"><polyline points="20 6 9 17 4 12"/></svg> Tudo recebido</span>`);
 
         // KPI 2: Despesas Totais — breakdown por tipo com pago/pendente
@@ -4387,8 +4276,8 @@
                 <span style="color:#5fe08a;font-weight:600;">${formatarMoeda(fixasPagas+parceladasPagas+avulsasPagas+totalEmpPagoMes)}</span>
             </span>
             ${(fixasPendentes+parceladasPendentes+avulsasPendentes+totalParcelasPendentesMes) > 0 ? `<span style="display:flex;justify-content:space-between;gap:8px;">
-                <span style="color:#e67e22;">Pendente</span>
-                <span style="color:#e67e22;font-weight:600;">${formatarMoeda(fixasPendentes+parceladasPendentes+avulsasPendentes+totalParcelasPendentesMes)}</span>
+                <span style="color:var(--ambar);">Pendente</span>
+                <span style="color:var(--ambar);font-weight:600;">${formatarMoeda(fixasPendentes+parceladasPendentes+avulsasPendentes+totalParcelasPendentesMes)}</span>
             </span>` : ''}
         `;
         
@@ -4408,8 +4297,8 @@
                     <span style="font-weight:600;color:#ff6b5b;">-${formatarMoeda(totalPago)}</span>
                 </span>
                 ${receitaPendente > 0 ? `<span style="display:flex;justify-content:space-between;gap:8px;margin-top:4px;padding-top:4px;border-top:1px solid rgba(0,0,0,.08);">
-                    <span style="color:#e67e22;">A receber</span>
-                    <span style="color:#e67e22;font-weight:600;">+${formatarMoeda(receitaPendente)}</span>
+                    <span style="color:var(--ambar);">A receber</span>
+                    <span style="color:var(--ambar);font-weight:600;">+${formatarMoeda(receitaPendente)}</span>
                 </span>` : ''}
             `;
         } else {
@@ -4449,13 +4338,13 @@
             comprDetEl.innerHTML = `
                 <span id="kpiBadgeComprometido" class="${badgeComprometido.className}">${badgeComprometido.textContent}</span>
                 ${totalFixasMes > 0 ? `<span style="display:flex;justify-content:space-between;gap:8px;margin-top:6px;">
-                    <span>Fixas</span><span>${pctFixas}% renda</span>
+                    <span>Fixas</span><span>${pctFixas}%</span>
                 </span>` : ''}
                 ${totalParceladasMes > 0 ? `<span style="display:flex;justify-content:space-between;gap:8px;">
-                    <span>Parceladas</span><span>${pctParc}% renda</span>
+                    <span>Parceladas</span><span>${pctParc}%</span>
                 </span>` : ''}
                 ${(totalEmpPagoMes+totalParcelasPendentesMes) > 0 ? `<span style="display:flex;justify-content:space-between;gap:8px;">
-                    <span>Empréstimos</span><span>${pctEmp}% renda</span>
+                    <span>Empréstimos</span><span>${pctEmp}%</span>
                 </span>` : ''}
             `;
         }
@@ -4481,19 +4370,19 @@
             if (despesasPendentes > 0) {
                 previsaoDetalhe.innerHTML = `
                     ${fixasPendentes > 0 ? `<span style="display:flex;justify-content:space-between;gap:8px;">
-                        <span style="color:#e67e22;">Fixas pendentes</span>
+                        <span style="color:var(--ambar);">Fixas pendentes</span>
                         <span style="font-weight:600;">${formatarMoeda(fixasPendentes)}</span>
                     </span>` : ''}
                     ${parceladasPendentes > 0 ? `<span style="display:flex;justify-content:space-between;gap:8px;">
-                        <span style="color:#e67e22;">Parceladas pendentes</span>
+                        <span style="color:var(--ambar);">Parceladas pendentes</span>
                         <span style="font-weight:600;">${formatarMoeda(parceladasPendentes)}</span>
                     </span>` : ''}
                     ${totalParcelasPendentesMes > 0 ? `<span style="display:flex;justify-content:space-between;gap:8px;">
-                        <span style="color:${temParcelaAtrasada?'#ff6b5b':'#e67e22'};">Parcelas empréstimo${temParcelaAtrasada?' (atrasadas)':''}</span>
+                        <span style="color:${temParcelaAtrasada?'#ff6b5b':'var(--ambar)'};">Parcelas empréstimo${temParcelaAtrasada?' (atrasadas)':''}</span>
                         <span style="font-weight:600;">${formatarMoeda(totalParcelasPendentesMes)}</span>
                     </span>` : ''}
                     ${avulsasPendentes > 0 ? `<span style="display:flex;justify-content:space-between;gap:8px;">
-                        <span style="color:#e67e22;">Variáveis pendentes</span>
+                        <span style="color:var(--ambar);">Variáveis pendentes</span>
                         <span style="font-weight:600;">${formatarMoeda(avulsasPendentes)}</span>
                     </span>` : ''}
                     ${jurosAcumuladosTotal > 0 ? `<span style="display:flex;justify-content:space-between;gap:8px;">
@@ -4502,7 +4391,7 @@
                     </span>` : ''}
                     <span style="display:flex;justify-content:space-between;gap:8px;margin-top:4px;padding-top:4px;border-top:1px solid rgba(0,0,0,.08);font-weight:600;">
                         <span>Total pendente</span>
-                        <span style="color:#e67e22;">${formatarMoeda(despesasPendentes)}</span>
+                        <span style="color:var(--ambar);">${formatarMoeda(despesasPendentes)}</span>
                     </span>
                 `;
             } else {
@@ -4570,27 +4459,14 @@
         const recFixasTable = document.getElementById('receitasFixasTable');
         document.getElementById('emptyReceitasFixas').style.display = receitasMes.length ? 'none' : 'block';
         recFixasTable.innerHTML = receitasMes.map(r => {
-            const recBadge = r.recebido
-                ? `<span class="rec-badge rec-badge-ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width:10px;height:10px;vertical-align:-1px;margin-right:2px"><polyline points="20 6 9 17 4 12"/></svg>Recebido</span>`
-                : `<span class="rec-badge rec-badge-pend">Pendente</span>`;
             return `<tr class="rec-row${r.recebido?' rec-row-ok':''}">
                 <td class="rec-check-td">
-                    <button onclick="toggleRecebido(${r.id}, this)" title="${r.recebido ? 'Desmarcar' : 'Marcar recebido'}"
-                        style="background:${r.recebido ? '#5fe08a' : 'transparent'};
-                               border:1.5px solid #5fe08a;border-radius:6px;
-                               padding:3px 8px;cursor:pointer;
-                               color:${r.recebido ? '#0a0a0a' : '#5fe08a'};
-                               font-size:0.62em;font-weight:800;
-                               font-family:inherit;letter-spacing:0.5px;
-                               white-space:nowrap;transition:all 0.15s ease;">
-                        ${r.recebido ? 'RECEBIDO' : 'RECEBER'}
-                    </button>
+                    ${botaoStatus(`toggleRecebido(${r.id})`, r.recebido, false, 'Recebido', 'Receber')}
                 </td>
                 <td class="rec-nome">${r.descricao}</td>
-                <td class="rec-cat-td"><span class="rec-cat">${r.categoria}</span></td>
+                <td class="rec-cat-td">${r.categoria}</td>
                 <td class="rec-data acc-mobile-meta">${formatarData(r.data)}</td>
                 <td class="rec-valor ${r.recebido?'valor-positivo':'valor-pendente'}">${formatarMoeda(r.valor)}</td>
-                <td class="rec-badge-td" onclick="event.stopPropagation()">${recBadge}</td>
                 <td class="rec-acoes" onclick="event.stopPropagation()">
                     <button class="acc-delete-btn" onclick="editarReceita(${r.id})" title="Editar" style="color:rgba(70,240,210,0.7);">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:14px;height:14px;"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
@@ -4606,27 +4482,14 @@
         const recVarTable = document.getElementById('receitasVariaveisTable');
         document.getElementById('emptyReceitasVariaveis').style.display = receitasVariaveisMesArr.length ? 'none' : 'block';
         recVarTable.innerHTML = receitasVariaveisMesArr.map(r => {
-            const recBadge = r.recebido
-                ? `<span class="rec-badge rec-badge-ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width:10px;height:10px;vertical-align:-1px;margin-right:2px"><polyline points="20 6 9 17 4 12"/></svg>Recebido</span>`
-                : `<span class="rec-badge rec-badge-pend">Pendente</span>`;
             return `<tr class="rec-row${r.recebido?' rec-row-ok':''}">
                 <td class="rec-check-td">
-                    <button onclick="toggleRecebido(${r.id}, this)" title="${r.recebido ? 'Desmarcar' : 'Marcar recebido'}"
-                        style="background:${r.recebido ? '#5fe08a' : 'transparent'};
-                               border:1.5px solid #5fe08a;border-radius:6px;
-                               padding:3px 8px;cursor:pointer;
-                               color:${r.recebido ? '#0a0a0a' : '#5fe08a'};
-                               font-size:0.62em;font-weight:800;
-                               font-family:inherit;letter-spacing:0.5px;
-                               white-space:nowrap;transition:all 0.15s ease;">
-                        ${r.recebido ? 'RECEBIDO' : 'RECEBER'}
-                    </button>
+                    ${botaoStatus(`toggleRecebido(${r.id})`, r.recebido, false, 'Recebido', 'Receber')}
                 </td>
                 <td class="rec-nome">${r.descricao}</td>
-                <td class="rec-cat-td"><span class="rec-cat">${r.categoria}</span></td>
+                <td class="rec-cat-td">${r.categoria}</td>
                 <td class="rec-data acc-mobile-meta">${formatarData(r.data)}</td>
                 <td class="rec-valor ${r.recebido?'valor-positivo':'valor-pendente'}">${formatarMoeda(r.valor)}</td>
-                <td class="rec-badge-td" onclick="event.stopPropagation()">${recBadge}</td>
                 <td class="rec-acoes" onclick="event.stopPropagation()">
                     <button class="acc-delete-btn" onclick="editarReceita(${r.id})" title="Editar" style="color:rgba(70,240,210,0.7);">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:14px;height:14px;"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
@@ -4692,7 +4555,7 @@
         let htmlMobileFixas = '<div class="desp-cards-wrap">';
 
         // Barra de progresso global
-        const barraHtml = `<tr class="desp-prog-row"><td colspan="6">
+        const barraHtml = totalFixas === 0 ? '' : `<tr class="desp-prog-row"><td colspan="6">
             <div class="desp-prog-header">
                 <span>${pagasFixas} de ${totalFixas} pagas</span>
                 <span>${pctMes}%</span>
@@ -4887,7 +4750,7 @@
                     <td class="acc-descricao" style="cursor:pointer;" onclick="toggleAccordion('${detailId}')">
                         ${primeiraParcela.descricao}
                         ${estaPausado ? '<span class="badge pausado" style="margin-left:6px;">⏸</span>' : ''}
-                        ${atrasadasDoGrupo.length > 0 ? `<span style="margin-left:6px;background:rgba(255,107,91,0.15);color:#ff6b5b;padding:2px 7px;border-radius:8px;font-size:0.72em;font-weight:600;">${atrasadasDoGrupo.length} em atraso</span>` : ''}
+                        ${atrasadasDoGrupo.length > 0 ? `<span class="desp-atraso-badge">${atrasadasDoGrupo.length} em atraso</span>` : ''}
                     </td>
                     <td class="acc-condicao acc-mobile-meta">${condicao}</td>
                     <td class="acc-mobile-meta">
@@ -4920,16 +4783,7 @@
                                     const isVencida = dataP && dataP < hoje2 && !isPago;
                                     return `
                                         <div class="parcela-item${isPago ? ' pago' : ''}${isVencida ? ' vencida' : ''}">
-                                            <button onclick="event.stopPropagation();togglePagoVariavel(${p.id}, this)"
-                                                style="background:${isPago ? '#5fe08a' : 'transparent'};
-                                                       border:1.5px solid ${isVencida && !isPago ? '#ff6b5b' : '#5fe08a'};
-                                                       border-radius:6px;padding:3px 8px;cursor:pointer;
-                                                       color:${isPago ? '#0a0a0a' : isVencida ? '#ff6b5b' : '#5fe08a'};
-                                                       font-size:0.60em;font-weight:800;font-family:inherit;
-                                                       letter-spacing:0.5px;white-space:nowrap;flex-shrink:0;
-                                                       transition:all 0.15s ease;">
-                                                ${isPago ? 'PAGO' : 'PAGAR'}
-                                            </button>
+                                            ${botaoStatus(`togglePagoVariavel(${p.id})`, isPago, isVencida, 'Pago', 'Pagar')}
                                             <div class="parcela-info-box" style="flex:1;">
                                                 <div class="parcela-nome">Parcela ${p.parcelaAtual}/${p.totalParcelas}</div>
                                                 <div class="parcela-data-txt">${p.data ? p.data.split('-').reverse().join('/') : '—'}</div>
@@ -5022,21 +4876,14 @@
                             const hj=new Date();hj.setHours(0,0,0,0);
                             const isV=dP&&dP<hj&&!isPago;
                             return `<div class="parcela-item${isPago?' pago':''}${isV?' vencida':''}" style="display:flex;align-items:center;gap:10px;">
-                                <button onclick="event.stopPropagation();togglePagoVariavel(${p.id}, this)"
-                                    style="background:${isPago ? '#5fe08a' : 'transparent'};
-                                           border:1.5px solid ${isV && !isPago ? '#ff6b5b' : '#5fe08a'};
-                                           border-radius:6px;padding:3px 8px;cursor:pointer;
-                                           color:${isPago ? '#0a0a0a' : isV ? '#ff6b5b' : '#5fe08a'};
-                                           font-size:0.60em;font-weight:800;font-family:inherit;
-                                           letter-spacing:0.5px;white-space:nowrap;flex-shrink:0;">
-                                    ${isPago ? 'PAGO' : 'PAGAR'}
-                                </button>
+                                ${botaoStatus(`togglePagoVariavel(${p.id})`, isPago, isV, 'Pago', 'Pagar')}
                                 <div class="parcela-info-box" style="flex:1;"><div class="parcela-nome">Parcela ${p.parcelaAtual}/${p.totalParcelas}</div><div class="parcela-data-txt">${p.data?p.data.split('-').reverse().join('/'):'—'}</div></div>
                                 <div class="parcela-valor-txt">${formatarMoeda(p.valor)}</div>
                             </div>`;
                         }).join('')}
                     </div>
                     <div class="desp-card-acoes">
+                        <button type="button" class="card-abrir" onclick="var el=document.getElementById('${detailId}');el.style.display=el.style.display==='none'?'block':'none'">Ver parcelas</button>
                         <button class="acc-delete-btn" onclick="editarDespesaParcelada(${prim.grupoParcelaId||prim.id})" style="color:rgba(70,240,210,0.8);" title="Editar">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:15px;height:15px;"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
                         </button>
@@ -5067,26 +4914,17 @@
             const [ano, mes] = d.data.substring(0,7).split('-');
             const nomesMes = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
             const mesNome = nomesMes[parseInt(mes)-1] || mes;
-            return `<tr style="background:rgba(255,107,91,0.06);border-left:3px solid #ff6b5b;">
+            return `<tr class="rec-row${d.pago ? '' : ' linha-vencida'}">
                 <td>
-                    <button onclick="marcarPagoAvulsa(${d.id}, this)" title="${d.pago ? 'Desmarcar pagamento' : 'Marcar como pago'}"
-                        style="background:${d.pago ? '#5fe08a' : 'transparent'};
-                               border:1.5px solid #5fe08a;
-                               border-radius:6px;padding:4px 10px;cursor:pointer;
-                               color:${d.pago ? '#0a0a0a' : '#5fe08a'};
-                               font-size:0.65em;font-weight:800;
-                               font-family:inherit;letter-spacing:0.5px;">
-                        ${d.pago ? 'PAGO' : 'PAGAR'}
-                    </button>
+                    ${botaoStatus(`marcarPagoAvulsa(${d.id})`, d.pago, true, 'Pago', 'Pagar')}
                 </td>
                 <td class="acc-descricao">
                     ${d.descricao}
-                    <span style="margin-left:6px;font-size:0.62em;font-weight:700;color:#ff6b5b;background:rgba(255,107,91,0.12);padding:1px 6px;border-radius:4px;">${mesNome}/${ano}</span>
+                    ${d.pago ? `<span class="badge parcela">de ${mesNome}/${ano}</span>` : `<span class="desp-atraso-badge">Atrasada · ${mesNome}/${ano}</span>`}
                 </td>
-                <td>${d.categoria||'—'}</td>
-                <td>${formatarData(d.data)}</td>
-                <td><span style="color:#ff6b5b;font-size:0.78em;font-weight:600;">⚠ Atrasada</span></td>
-                <td style="text-align:right;color:#ff6b5b;">${formatarMoeda(d.valor)}</td>
+                <td class="rec-cat-td">${d.categoria||'—'}</td>
+                <td class="rec-data">${formatarData(d.data)}</td>
+                <td class="rec-valor ${d.pago ? 'valor-positivo' : 'valor-negativo'}">${formatarMoeda(d.valor)}</td>
                 <td>
                     <button class="acc-delete-btn" onclick="deletarDespesaAvulsa(${d.id})" title="Excluir">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:15px;height:15px;"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
@@ -5099,30 +4937,15 @@
             const hoje = new Date(); hoje.setHours(0,0,0,0);
             const dv = d.data ? new Date(d.data + 'T00:00:00') : null;
             const vencida = dv && dv < hoje && !d.pago;
-            const badgeSt = d.pago
-                ? '<span style="color:#5fe08a;font-size:0.78em;font-weight:500;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:11px;height:11px;vertical-align:-1px;margin-right:2px"><polyline points="20 6 9 12 4 12"/><polyline points="20 6 9 20 4 12"/></svg> Pago</span>'
-                : vencida
-                    ? '<span style="color:#ff6b5b;font-size:0.78em;font-weight:600;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:11px;height:11px;vertical-align:-1px;margin-right:2px"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> Vencido</span>'
-                    : '<span style="background:rgba(26,26,26,0.07);color:#888;font-size:0.75em;padding:2px 8px;border-radius:8px;font-weight:500;">Pendente</span>';
             return `
-                <tr>
+                <tr class="rec-row${vencida ? ' linha-vencida' : ''}">
                     <td>
-                        <button onclick="togglePagoAvulsa(${d.id}, this)" title="${d.pago ? 'Desmarcar' : 'Marcar como pago'}"
-                            style="background:${d.pago ? '#5fe08a' : 'transparent'};
-                                   border:1.5px solid #5fe08a;border-radius:6px;
-                                   padding:3px 8px;cursor:pointer;
-                                   color:${d.pago ? '#0a0a0a' : '#5fe08a'};
-                                   font-size:0.62em;font-weight:800;
-                                   font-family:inherit;letter-spacing:0.5px;
-                                   white-space:nowrap;">
-                            ${d.pago ? 'PAGO' : 'PAGAR'}
-                        </button>
+                        ${botaoStatus(`togglePagoAvulsa(${d.id})`, d.pago, vencida, 'Pago', 'Pagar')}
                     </td>
-                    <td class="acc-descricao">${d.descricao}</td>
-                    <td class="acc-mobile-meta" style="text-align:center;"><span class="rec-cat">${d.categoria}</span></td>
-                    <td class="acc-condicao acc-mobile-meta">${formatarData(d.data)}</td>
-                    <td class="acc-mobile-meta">${badgeSt}</td>
-                    <td style="text-align:right;" class="${d.pago ? 'valor-positivo' : 'valor-negativo'} acc-mobile-valor">${formatarMoeda(d.valor)}</td>
+                    <td class="acc-descricao">${d.descricao}${vencida ? '<span class="desp-atraso-badge">Vencida</span>' : ''}</td>
+                    <td class="rec-cat-td">${d.categoria}</td>
+                    <td class="rec-data">${formatarData(d.data)}</td>
+                    <td class="rec-valor ${d.pago ? 'valor-positivo' : vencida ? 'valor-negativo' : ''}">${formatarMoeda(d.valor)}</td>
                     <td>
                         <div style="display:flex;gap:4px;">
                             ${d.comprovante ? btnComprovante('verComprovanteAvulsa', d.id) : ''}
@@ -5274,7 +5097,7 @@
             const alertas = [];
             if (parcAtrasada) alertas.push(`<span class="emp-alert vencida"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:12px;height:12px;vertical-align:-1px;margin-right:3px"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> Parcela atrasada</span>`);
             if (parcProxima && !parcAtrasada) alertas.push(`<span class="emp-alert proxima"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:11px;height:11px;vertical-align:-1px;margin-right:3px"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg> Vence em breve</span>`);
-            if (temJurosPendentes) alertas.push(`<span class="emp-alert juros">$ Juros pendentes</span>`);
+            if (temJurosPendentes) alertas.push(`<span class="emp-alert juros">Juros pendentes</span>`);
             if ((e.taxaJuros || 0) >= 10) alertas.push(`<span class="emp-alert taxa-alta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:10px;height:10px;vertical-align:-1px"><circle cx="12" cy="12" r="10" fill="rgba(255,107,91,0.8)" stroke="none"/></svg> Taxa alta</span>`);
 
             // ── 4. GRÁFICO SPARKLINE do histórico de saldo ──
@@ -5371,14 +5194,14 @@
                         <span style="display:block;font-weight:600;">${e.descricao}${e.parcelado ? `<span class="badge parcela">${parcelasPagas}/${e.totalParcelas}</span>` : ''}</span>
                         ${alertas.length ? `<span class="emp-alertas-row">${alertas.join('')}</span>` : ''}
                     </td>
-                    <td class="acc-taxa-val acc-mobile-meta">${e.taxaJuros}% a.m.</td>
-                    <td class="acc-original-val acc-mobile-meta">${formatarMoeda(e.principalOriginal)}</td>
-                    <td class="acc-saldo-val acc-mobile-valor">
+                    <td class="acc-taxa-val acc-mobile-meta" data-rotulo="Taxa">${e.taxaJuros}% a.m.</td>
+                    <td class="acc-original-val acc-mobile-meta" data-rotulo="Original">${formatarMoeda(e.principalOriginal)}</td>
+                    <td class="acc-saldo-val acc-mobile-valor" data-rotulo="Saldo devedor">
                         ${formatarMoeda(e.principal)}
                         ${sparklineHtml}
                     </td>
-                    <td class="acc-juros-val acc-mobile-meta">${formatarMoeda(e.jurosAcumulados || 0)}</td>
-                    <td class="acc-mobile-meta">
+                    <td class="acc-juros-val acc-mobile-meta${temJurosPendentes ? '' : ' zero'}" data-rotulo="Juros acumulados">${formatarMoeda(e.jurosAcumulados || 0)}</td>
+                    <td class="acc-mobile-meta acc-quitado" data-rotulo="Quitado">
                         <div class="acc-progress-wrap acc-quitacao-wrap" title="${percentQuitado}% quitado">
                             <div class="acc-bar"><div class="acc-bar-fill emprestimo" style="width:${percentQuitado}%"></div></div>
                             <span style="font-size:0.7em;color:rgba(255,255,255,0.60);margin-top:2px;">${percentQuitado}%</span>
@@ -5399,20 +5222,12 @@
                         <!-- Botões rápidos mobile — sempre visíveis -->
                         <div class="emp-quick-btns">
                             ${(e.taxaJuros || 0) > 0 && e.principal > 0 ? `
-                            <button onclick="event.stopPropagation();gerarJurosMes('${e.id}')"
-                                style="background:rgba(70,240,210,0.12);border:1px solid rgba(70,240,210,0.35);
-                                       border-radius:8px;padding:6px 12px;cursor:pointer;
-                                       color:#46f0d2;font-size:0.68em;font-weight:700;
-                                       font-family:inherit;letter-spacing:0.5px;">
-                                $ Gerar Juros
+                            <button type="button" class="btn-juros" onclick="event.stopPropagation();gerarJurosMes('${e.id}')">
+                                Gerar juros
                             </button>` : ''}
                             ${(e.jurosAcumulados || 0) > 0 ? `
-                            <button onclick="event.stopPropagation();abrirModalPagarJuros('${e.id}')"
-                                style="background:rgba(255,107,91,0.12);border:1px solid rgba(255,107,91,0.35);
-                                       border-radius:8px;padding:6px 12px;cursor:pointer;
-                                       color:#ff6b5b;font-size:0.68em;font-weight:700;
-                                       font-family:inherit;letter-spacing:0.5px;">
-                                Pagar Juros (${formatarMoeda(e.jurosAcumulados)})
+                            <button type="button" class="btn-juros pagar" onclick="event.stopPropagation();abrirModalPagarJuros('${e.id}')">
+                                Pagar juros (${formatarMoeda(e.jurosAcumulados)})
                             </button>` : ''}
                         </div>
                     </td>
@@ -6273,11 +6088,10 @@
         setTimeout(() => { otimizarComprovantesExistentes().catch(e => console.warn(e)); }, 1500);
     }
 
-    // Conectar Plano de Quitação ao renderizar
+    // Conectar o calendário ao renderizar
     const originalRenderizar = renderizar;
     renderizar = function() {
         originalRenderizar();
-        pa_renderizar();
         renderFinCal();
     };
 
@@ -6427,1042 +6241,6 @@
     // Iniciar aplicação
     init();
 
-    // ==========================================
-    // ALERTAS DE VENCIMENTO
-    // ==========================================
-
-    // ==========================================
-    // PLANO DE QUITAÇÃO DE DÍVIDAS
-    // Funções puras de simulação financeira
-    // (métodos "Avalanche" e "Bola de Neve")
-    // ==========================================
-
-    // Lista as dívidas ativas em formato simplificado para os cálculos
-    function pa_listarDividas() {
-        return (financeiro.emprestimos || [])
-            .filter(e => !e.arquivado && (e.principal || 0) > 0)
-            .map(e => ({
-                id: e.id,
-                descricao: e.descricao || 'Dívida',
-                saldo: e.principal || 0,
-                taxaMensal: (e.taxaJuros || 0) / 100
-            }));
-    }
-
-    // Juros gerados em um mês para uma dívida, dado seu saldo atual
-    function pa_jurosMes(divida) {
-        return divida.saldo * divida.taxaMensal;
-    }
-
-    // Resumo geral das dívidas ativas
-    function pa_resumoDividas(dividas) {
-        const totalDevido = dividas.reduce((s, d) => s + d.saldo, 0);
-        const custoJurosMensal = dividas.reduce((s, d) => s + pa_jurosMes(d), 0);
-        const taxaMediaPonderada = totalDevido > 0
-            ? dividas.reduce((s, d) => s + d.saldo * d.taxaMensal, 0) / totalDevido
-            : 0;
-        return { quantidade: dividas.length, totalDevido, custoJurosMensal, taxaMediaPonderada };
-    }
-
-    // Ordenação "Avalanche": maior taxa de juros primeiro (minimiza juros totais pagos)
-    function pa_ordenarAvalanche(dividas) {
-        // Mayor taxa primeiro — minimiza juros totais
-        return [...dividas].sort((a, b) => b.taxaMensal - a.taxaMensal || b.saldo - a.saldo);
-    }
-
-    // Ordenação "Bola de Neve": menor saldo primeiro — motivação psicológica
-    function pa_ordenarBolaDeNeve(dividas) {
-        return [...dividas].sort((a, b) => a.saldo - b.saldo || b.taxaMensal - a.taxaMensal);
-    }
-
-    // Ordenação "Híbrida Inteligente": pontuação composta considerando
-    // taxa, prazo estimado de quitação e custo acumulado
-    function pa_ordenarHibrida(dividas, extraMensal) {
-        const totalMinimos = dividas.reduce((s, d) => s + d.saldo * d.taxaMensal, 0);
-        const pagTotal = totalMinimos + (extraMensal || 0);
-        
-        return [...dividas].sort((a, b) => {
-            // Custo mensal em juros
-            const custoA = a.saldo * a.taxaMensal;
-            const custoB = b.saldo * b.taxaMensal;
-            
-            // Meses estimados para quitar esta dívida isolada com o pagamento total
-            const mesesA = pagTotal > custoA ? Math.log(pagTotal / (pagTotal - custoA)) / Math.log(1 + a.taxaMensal) : 9999;
-            const mesesB = pagTotal > custoB ? Math.log(pagTotal / (pagTotal - custoB)) / Math.log(1 + b.taxaMensal) : 9999;
-            
-            // Juros acumulados estimados
-            const jurosA = custoA * mesesA;
-            const jurosB = custoB * mesesB;
-            
-            // Score: maior custo de juros acumulados = maior prioridade
-            return jurosB - jurosA;
-        });
-    }
-
-    /**
-     * Simula a quitação das dívidas mês a mês.
-     *
-     * O "pagamento mensal total" é fixo = soma dos pagamentos mínimos
-     * (mínimo de cada dívida = juros do saldo daquele mês, o suficiente para
-     * o saldo não crescer) + o valor extra informado pelo usuário.
-     * A cada mês, primeiro os juros incidem sobre os saldos; depois o
-     * pagamento total é distribuído na ORDEM de prioridade: cada dívida
-     * recebe o quanto for preciso para zerar (até o limite do que sobrou),
-     * e o restante "rola" para a próxima da fila. Quando uma dívida é
-     * quitada, o valor que ela consumia passa a engrossar o pagamento das
-     * próximas (efeito bola de neve / avalanche).
-     *
-     * @param {Array}  dividas    [{id, descricao, saldo, taxaMensal}]
-     * @param {Array}  ordemIds   ids das dívidas na ordem de prioridade
-     * @param {number} extraMensal valor extra além dos mínimos (R$)
-     * @param {number} [limiteMeses=600] trava de segurança (50 anos)
-     */
-    function pa_simularQuitacao(dividas, ordemIds, extraMensal, limiteMeses) {
-        limiteMeses = limiteMeses || 600;
-        extraMensal = Math.max(0, extraMensal || 0);
-
-        const ordem = ordemIds
-            .map(id => dividas.find(d => String(d.id) === String(id)))
-            .filter(Boolean)
-            .map(d => ({ id: d.id, descricao: d.descricao, saldo: d.saldo, taxaMensal: d.taxaMensal, quitadaNoMes: null }));
-
-        const minimosIniciais = ordem.reduce((s, d) => s + d.saldo * d.taxaMensal, 0);
-        const pagamentoMensalTotal = minimosIniciais + extraMensal;
-
-        if (extraMensal <= 0) {
-            return {
-                convergiu: false, pagamentoMensalTotal, minimosIniciais, extraMensal,
-                meses: null, totalJuros: null, totalPago: null, cronograma: [],
-                ordemFinal: ordem.map(d => ({ id: d.id, descricao: d.descricao, mesQuitacao: null })),
-                economiaVsMinimo: null
-            };
-        }
-
-        let totalJuros = 0, totalPago = 0, mes = 0;
-        const cronograma = [];
-
-        while (ordem.some(d => d.saldo > 0.005) && mes < limiteMeses) {
-            mes++;
-            ordem.forEach(d => {
-                if (d.saldo > 0.005) {
-                    const juros = d.saldo * d.taxaMensal;
-                    d.saldo += juros;
-                    totalJuros += juros;
-                }
-            });
-
-            let disponivel = pagamentoMensalTotal;
-            const quitadasNoMes = [];
-            for (const d of ordem) {
-                if (disponivel <= 0) break;
-                if (d.saldo <= 0.005) continue;
-                const pagar = Math.min(d.saldo, disponivel);
-                d.saldo -= pagar;
-                disponivel -= pagar;
-                totalPago += pagar;
-                if (d.saldo <= 0.005 && d.quitadaNoMes === null) {
-                    d.quitadaNoMes = mes;
-                    quitadasNoMes.push({ id: d.id, descricao: d.descricao });
-                }
-            }
-            if (quitadasNoMes.length > 0) cronograma.push({ mes, quitadas: quitadasNoMes });
-        }
-
-        return {
-            convergiu: mes < limiteMeses, pagamentoMensalTotal, minimosIniciais, extraMensal,
-            meses: mes, totalJuros, totalPago, cronograma,
-            ordemFinal: ordem.map(d => ({ id: d.id, descricao: d.descricao, mesQuitacao: d.quitadaNoMes })),
-            economiaVsMinimo: minimosIniciais * mes - totalJuros
-        };
-    }
-
-    // Quanto sobra no mês corrente após despesas e após cobrir os juros
-    // mínimos das dívidas atuais — vira a sugestão de "valor extra"
-    function pa_capacidadeExtra() {
-        const receitasFixasMes = getReceitasMes().reduce((s, r) => s + (r.valor || 0), 0);
-        const receitasVarMes = getReceitasVariaveisMes().reduce((s, r) => s + (r.valor || 0), 0);
-        const despesasFixasMes = getDespesasFixasMes().reduce((s, d) => s + (d.valor || 0), 0);
-        const despesasVarMes = filtrarPorMes(financeiro.despesasVariaveis || []).filter(d => !d.pausado).reduce((s, d) => s + (d.valor || 0), 0);
-        const despesasAvulsasMes = filtrarPorMes(financeiro.despesasAvulsas || []).reduce((s, d) => s + (d.valor || 0), 0);
-
-        const dividas = pa_listarDividas();
-        const minimosAtuais = dividas.reduce((s, d) => s + pa_jurosMes(d), 0);
-        const parcelasPendentes = getParcelasPendentesMes().total;
-
-        const receitaTotal = receitasFixasMes + receitasVarMes;
-        const despesaTotal = despesasFixasMes + despesasVarMes + despesasAvulsasMes;
-        const sobra = receitaTotal - despesaTotal - minimosAtuais - parcelasPendentes;
-
-        return { receitaTotal, despesaTotal, minimosAtuais, parcelasPendentes, sobra, sugestaoExtra: Math.max(0, Math.round(sobra * 100) / 100) };
-    }
-
-    // Reserva de emergência: quanto falta para cobrir N meses de despesas fixas
-    function pa_reservaEmergencia(mesesAlvo) {
-        mesesAlvo = mesesAlvo || 6;
-        const despesasFixasMensais = (financeiro.despesasFixas || []).filter(d => d.ativa).reduce((s, d) => s + (d.valor || 0), 0);
-        const totalEconomias = (financeiro.economias || []).reduce((s, e) => s + (e.saldo || 0), 0);
-        const alvo = despesasFixasMensais * mesesAlvo;
-        return {
-            despesasFixasMensais, totalEconomias, alvo,
-            falta: Math.max(0, alvo - totalEconomias),
-            mesesCobertos: despesasFixasMensais > 0 ? totalEconomias / despesasFixasMensais : (totalEconomias > 0 ? Infinity : 0),
-            mesesAlvo
-        };
-    }
-
-    // Monta o plano completo: resumo, comparação Avalanche x Bola de Neve,
-    // ordem recomendada conforme a estratégia escolhida.
-    function pa_gerarPlano(extraManual, estrategia) {
-        const dividas = pa_listarDividas();
-        const resumo = pa_resumoDividas(dividas);
-        const capacidade = pa_capacidadeExtra();
-        const reserva = pa_reservaEmergencia(6);
-
-        const extra = (extraManual !== null && extraManual !== undefined && extraManual !== '')
-            ? Math.max(0, parseFloat(extraManual) || 0)
-            : capacidade.sugestaoExtra;
-
-        const ordemAvalanche    = pa_ordenarAvalanche(dividas);
-        const ordemBolaDeNeve   = pa_ordenarBolaDeNeve(dividas);
-        const ordemHibrida      = pa_ordenarHibrida(dividas, extra);
-
-        const simAvalanche  = pa_simularQuitacao(dividas, ordemAvalanche.map(d => d.id), extra);
-        const simBolaDeNeve = pa_simularQuitacao(dividas, ordemBolaDeNeve.map(d => d.id), extra);
-
-        // Validar estratégia
-        const estrategiasValidas = ['avalanche', 'bolaDeNeve'];
-        if (!estrategiasValidas.includes(estrategia)) estrategia = 'avalanche';
-
-        const mapaEscolha = {
-            avalanche:  { sim: simAvalanche,  ordem: ordemAvalanche  },
-            bolaDeNeve: { sim: simBolaDeNeve, ordem: ordemBolaDeNeve },
-
-        };
-        const escolha = mapaEscolha[estrategia];
-
-        return {
-            dividas, resumo, capacidade, reserva, extra, estrategia,
-            avalanche: simAvalanche, bolaDeNeve: simBolaDeNeve,
-            ordem: escolha.ordem.map(d => ({ id: d.id, descricao: d.descricao, saldo: d.saldo, taxaMensal: d.taxaMensal })),
-            plano: escolha.sim
-        };
-    }
-
-    // "Mês/Ano" a partir do mês selecionado + um deslocamento em meses
-    function pa_nomeMes(offsetMeses) {
-        const nomes = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
-        const d = new Date(parseInt(anoSelecionado), parseInt(mesSelecionado) - 1 + offsetMeses, 1);
-        return `${nomes[d.getMonth()]}/${d.getFullYear()}`;
-    }
-
-    // ==========================================
-    // PLANO DE QUITAÇÃO DE DÍVIDAS — RENDERIZAÇÃO
-    // ==========================================
-
-    // Simula mês a mês e retorna quanto pagar em cada dívida por mês
-    function pa_simularDetalhado(dividas, ordemIds, extraMensal, limiteMeses) {
-        limiteMeses = limiteMeses || 120;
-        extraMensal = Math.max(0, extraMensal || 0);
-        const ordem = ordemIds
-            .map(id => dividas.find(d => String(d.id) === String(id)))
-            .filter(Boolean)
-            .map(d => ({ id: d.id, descricao: d.descricao, saldo: d.saldo, taxaMensal: d.taxaMensal }));
-        const minimosIniciais = ordem.reduce((s, d) => s + d.saldo * d.taxaMensal, 0);
-        const pagTotal = minimosIniciais + extraMensal;
-        const planoMeses = [];
-        let mes = 0;
-        while (ordem.some(d => d.saldo > 0.005) && mes < limiteMeses) {
-            mes++;
-            const pagamentos = [];
-            ordem.forEach(d => { if (d.saldo > 0.005) d.saldo += d.saldo * d.taxaMensal; });
-            let disp = pagTotal;
-            for (const d of ordem) {
-                if (disp <= 0.005) break;
-                if (d.saldo <= 0.005) continue;
-                const pagar = Math.min(d.saldo, disp);
-                d.saldo -= pagar; disp -= pagar;
-                pagamentos.push({ id: d.id, descricao: d.descricao, valor: pagar, saldoRestante: Math.max(0, d.saldo), quitada: d.saldo <= 0.005 });
-            }
-            planoMeses.push({ mes, pagamentos, totalPago: pagTotal - disp });
-        }
-        return planoMeses;
-    }
-
-    function pa_renderizar() {
-        const container = document.getElementById('planoQuitacaoContainer');
-        if (!container) return;
-
-        const dividas = pa_listarDividas();
-        const reserva = pa_reservaEmergencia(6);
-        const estrategiaInput = document.querySelector('input[name="pqEstrategia"]:checked');
-        const estrategia = estrategiaInput ? estrategiaInput.value : 'avalanche';
-        const extraInput  = document.getElementById('pqExtraMensal');
-        const sliderInput = document.getElementById('pqSlider');
-        const capacidade  = pa_capacidadeExtra();
-
-        if (extraInput && extraInput.value === '')
-            extraInput.value = capacidade.sugestaoExtra > 0 ? capacidade.sugestaoExtra.toFixed(2) : '0.00';
-        if (sliderInput && !sliderInput.dataset.init) {
-            sliderInput.max = Math.max(capacidade.sugestaoExtra * 3, 5000).toFixed(0);
-            sliderInput.value = extraInput ? extraInput.value : '0';
-            sliderInput.dataset.init = '1';
-        }
-
-        const extraManual = extraInput ? extraInput.value : null;
-
-        // ── Reserva ──
-        const pctRes = reserva.alvo > 0 ? Math.min(100, (reserva.totalEconomias / reserva.alvo) * 100) : 100;
-        const reservaHtml = `<div class="pq-reserva">
-            <div class="pq-reserva-header">
-                <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="width:12px;height:12px;vertical-align:-1px;margin-right:3px"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> Reserva de Emergência</span>
-                <span>${formatarMoeda(reserva.totalEconomias)} / ${formatarMoeda(reserva.alvo)}</span>
-            </div>
-            <div class="pq-reserva-bar"><div class="pq-reserva-fill" style="width:${pctRes.toFixed(0)}%"></div></div>
-            ${reserva.falta > 0
-                ? `<div class="pq-reserva-nota">Faltam <strong>${formatarMoeda(reserva.falta)}</strong> para ${reserva.mesesAlvo} meses de reserva.</div>`
-                : `<div class="pq-reserva-nota pq-ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:10px;height:10px;vertical-align:-1px;margin-right:3px"><polyline points="20 6 9 17 4 12"/></svg> Reserva completa!</div>`}
-        </div>`;
-
-        if (dividas.length === 0) {
-            container.innerHTML = `<div class="pq-vazio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:12px;height:12px;vertical-align:-1px;margin-right:3px"><polyline points="20 6 9 17 4 12"/></svg> Você não tem dívidas ativas!</div>${reservaHtml}`;
-            return;
-        }
-
-        const plano = pa_gerarPlano(extraManual, estrategia);
-        const r     = plano.resumo;
-        const sim   = plano.plano;
-
-        // ════════════════════════════════════════
-        // 1. PAINEL DE SAÚDE (nota 0-100)
-        // ════════════════════════════════════════
-        const taxaMedia = r.taxaMediaPonderada * 100;
-        const percRenda = r.totalDevido > 0 && capacidade.receitaTotal > 0
-            ? (r.custoJurosMensal / capacidade.receitaTotal) * 100 : 0;
-        const custoDiario = r.custoJurosMensal / 30;
-
-        // Nota: 100 = sem dívidas, 0 = situação crítica
-        let nota = 100;
-        nota -= Math.min(40, taxaMedia * 4);           // até -40 pela taxa de juros
-        nota -= Math.min(30, percRenda * 2);           // até -30 pelo comprometimento da renda
-        nota -= plano.extra <= 0 ? 20 : 0;            // -20 se não tem extra para pagar
-        nota = Math.max(0, Math.min(100, Math.round(nota)));
-
-        const notaCor  = nota >= 70 ? '#5fe08a' : nota >= 40 ? '#fbe2b4' : '#ff6b5b';
-        const notaLabel= nota >= 70 ? 'Controlado' : nota >= 40 ? 'Atenção' : 'Crítico';
-        const notaFrase= nota >= 70
-            ? 'Sua situação está sob controle. Continue pagando em dia e acelerando a quitação.'
-            : nota >= 40
-            ? 'Situação administrável, mas os juros estão pesando. Vale acelerar o pagamento.'
-            : 'Os juros estão consumindo uma parte importante da sua renda. Priorize quitar dívidas.';
-
-        const saudeDash = nota >= 70
-            ? `stroke-dasharray: ${nota} ${100 - nota}; stroke: ${notaCor};`
-            : nota >= 40
-            ? `stroke-dasharray: ${nota} ${100 - nota}; stroke: ${notaCor};`
-            : `stroke-dasharray: ${nota} ${100 - nota}; stroke: ${notaCor};`;
-
-        const saudeHtml = `
-        <div class="pq-saude">
-            <div class="pq-saude-gauge-wrap">
-                <svg viewBox="0 0 36 36" class="pq-saude-svg">
-                    <circle cx="18" cy="18" r="15.9" fill="none" stroke="var(--border-s)" stroke-width="3"/>
-                    <circle cx="18" cy="18" r="15.9" fill="none" stroke-width="3"
-                        stroke-linecap="round"
-                        style="${saudeDash}"
-                        transform="rotate(-90 18 18)"/>
-                    <text x="18" y="20.5" class="pq-saude-num" fill="${notaCor}">${nota}</text>
-                </svg>
-                <div class="pq-saude-label" style="color:${notaCor};">${notaLabel}</div>
-            </div>
-            <div class="pq-saude-info">
-                <div class="pq-saude-frase">${notaFrase}</div>
-                <div class="pq-saude-metricas">
-                    <div class="pq-saude-metrica">
-                        <span class="pq-sm-label">Custo diário dos juros</span>
-                        <span class="pq-sm-val" style="color:var(--red);">${formatarMoeda(custoDiario)}/dia</span>
-                    </div>
-                    <div class="pq-saude-metrica">
-                        <span class="pq-sm-label">Juros por mês</span>
-                        <span class="pq-sm-val" style="color:var(--red);">${formatarMoeda(r.custoJurosMensal)}/mês</span>
-                    </div>
-                    <div class="pq-saude-metrica">
-                        <span class="pq-sm-label">Total em dívidas</span>
-                        <span class="pq-sm-val">${formatarMoeda(r.totalDevido)}</span>
-                    </div>
-                    <div class="pq-saude-metrica">
-                        <span class="pq-sm-label">Taxa média</span>
-                        <span class="pq-sm-val">${taxaMedia.toFixed(1)}% a.m.</span>
-                    </div>
-                </div>
-            </div>
-        </div>`;
-
-        if (plano.extra <= 0) {
-            container.innerHTML = `${saudeHtml}
-            <div class="pq-alerta">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;vertical-align:-2px;margin-right:6px;flex-shrink:0"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-                <div>Pagando só os juros mínimos, suas dívidas custam <strong>${formatarMoeda(r.custoJurosMensal)}/mês para sempre</strong>.
-                Use o campo acima para simular um valor extra mensal e ver o plano de quitação.</div>
-            </div>${reservaHtml}`;
-            return;
-        }
-
-        // ════════════════════════════════════════
-        // 2. PRÓXIMOS 3 MESES — ações concretas
-        // ════════════════════════════════════════
-        const detalhado3 = pa_simularDetalhado(pa_listarDividas(), plano.ordem.map(d => d.id), plano.extra, 3);
-        const meses3Html = detalhado3.map((m, idx) => `
-            <div class="pq-mes-card${idx === 0 ? ' pq-mes-atual' : ''}">
-                <div class="pq-mes-titulo">${idx === 0 ? '▶ ' : ''}${pa_nomeMes(idx)}${idx === 0 ? ' — AGORA' : ''}</div>
-                <div class="pq-mes-total">Total: <strong>${formatarMoeda(sim.pagamentoMensalTotal)}</strong></div>
-                ${m.pagamentos.map((p, i) => `
-                    <div class="pq-mes-item${p.quitada ? ' pq-mes-quita' : ''}">
-                        <span class="pq-mes-num">${i + 1}</span>
-                        <span class="pq-mes-nome">${p.descricao}</span>
-                        <span class="pq-mes-valor">${formatarMoeda(p.valor)}</span>
-                        ${p.quitada ? '<span class="pq-mes-badge">QUITADA!</span>' : ''}
-                    </div>`).join('')}
-            </div>`).join('');
-
-        const proxMesesHtml = `
-        <div class="pq-3meses">
-            <div class="pq-secao-titulo">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="width:13px;height:13px;vertical-align:-1px;margin-right:5px"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-                Próximos 3 meses — o que pagar
-            </div>
-            <div class="pq-3meses-grid">${meses3Html}</div>
-        </div>`;
-
-        // ════════════════════════════════════════
-        // 3. CELEBRAÇÃO DE PROGRESSO
-        // ════════════════════════════════════════
-        const totalOriginal = plano.ordem.reduce((s, d) => s + (d.saldoOriginal || d.saldo), 0);
-        const totalAtual    = r.totalDevido;
-        const jaQuitou      = Math.max(0, totalOriginal - totalAtual);
-        const pctQuitado    = totalOriginal > 0 ? Math.min(100, (jaQuitou / totalOriginal) * 100) : 0;
-        const marcosHtml    = sim.convergiu ? sim.ordemFinal.filter(d => d.mesQuitacao).map(d => {
-            const mesesRestantes = d.mesQuitacao;
-            return `<div class="pq-marco">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="width:14px;height:14px;flex-shrink:0;color:var(--gold)"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                <span><strong>${d.descricao}</strong> — quitada em ${pa_nomeMes(mesesRestantes)} (em ${mesesRestantes} meses)</span>
-            </div>`;
-        }).join('') : '';
-
-        const celebracaoHtml = `
-        <div class="pq-celebracao">
-            <div class="pq-secao-titulo">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="width:13px;height:13px;vertical-align:-1px;margin-right:5px"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
-                Seu progresso e marcos
-            </div>
-            ${jaQuitou > 0 ? `
-            <div class="pq-prog-total">
-                <div class="pq-prog-header">
-                    <span>Já quitou <strong>${formatarMoeda(jaQuitou)}</strong></span>
-                    <span style="color:var(--green);">${pctQuitado.toFixed(0)}%</span>
-                </div>
-                <div class="pq-prog-track">
-                    <div class="pq-prog-fill" style="width:${pctQuitado}%"></div>
-                    <div class="pq-prog-fill-pending" style="width:${100-pctQuitado}%"></div>
-                </div>
-                <div class="pq-prog-legenda">
-                    <span style="color:var(--green);">Quitado</span>
-                    <span style="color:var(--text-dim);">Restante: ${formatarMoeda(totalAtual)}</span>
-                </div>
-            </div>` : `
-            <div class="pq-prog-total">
-                <div class="pq-prog-header">
-                    <span>Progresso do plano</span>
-                    <span style="color:var(--text-dim);">0%</span>
-                </div>
-                <div class="pq-prog-track">
-                    <div class="pq-prog-fill" style="width:0%"></div>
-                    <div class="pq-prog-fill-pending" style="width:100%"></div>
-                </div>
-                <div class="pq-prog-legenda">
-                    <span style="color:var(--text-dim);">Nenhuma dívida quitada ainda — continue!</span>
-                </div>
-            </div>`}
-            ${marcosHtml ? `<div class="pq-marcos">${marcosHtml}</div>` : ''}
-        </div>`;
-
-        // ════════════════════════════════════════
-        // 4. SIMULADOR DE CENÁRIOS
-        // ════════════════════════════════════════
-        const sim200   = pa_simularQuitacao(pa_listarDividas(), plano.ordem.map(d => d.id), plano.extra + 200);
-        const sim500   = pa_simularQuitacao(pa_listarDividas(), plano.ordem.map(d => d.id), plano.extra + 500);
-        const cenarios = [
-            { label: `+R$100/mês`, extra: 100 },
-            { label: `+R$200/mês`, extra: 200 },
-            { label: `+R$500/mês`, extra: 500 },
-        ].map(c => {
-            const simC = pa_simularQuitacao(pa_listarDividas(), plano.ordem.map(d => d.id), plano.extra + c.extra);
-            const econJ = sim.convergiu && simC.convergiu ? sim.totalJuros - simC.totalJuros : 0;
-            const econM = sim.convergiu && simC.convergiu ? sim.meses - simC.meses : 0;
-            return `<div class="pq-cenario">
-                <div class="pq-cenario-label">${c.label}</div>
-                ${simC.convergiu ? `
-                <div class="pq-cenario-dados">
-                    <span class="pq-cenario-val" style="color:var(--green);">-${econM} meses</span>
-                    <span class="pq-cenario-sub">economiza ${formatarMoeda(econJ)} em juros</span>
-                </div>` : '<div class="pq-cenario-dados"><span class="pq-cenario-sub">Sem dados</span></div>'}
-            </div>`;
-        }).join('');
-
-        const simuladorHtml = `
-        <div class="pq-simulador">
-            <div class="pq-secao-titulo">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="width:13px;height:13px;vertical-align:-1px;margin-right:5px"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-                E se eu pagar mais?
-            </div>
-            <div class="pq-cenarios-grid">${cenarios}</div>
-        </div>`;
-
-        // ════════════════════════════════════════
-        // 5. CUSTO DIÁRIO EM DESTAQUE
-        // ════════════════════════════════════════
-        const custoHtml = `
-        <div class="pq-custo-dia">
-            <div class="pq-custo-valor">${formatarMoeda(custoDiario)}</div>
-            <div class="pq-custo-desc">por dia em juros — ou ${formatarMoeda(custoDiario * 7)}/semana</div>
-            ${sim.convergiu ? `<div class="pq-custo-fim">Com seu plano atual, esse custo some em <strong>${pa_nomeMes(sim.meses)}</strong></div>` : ''}
-        </div>`;
-
-        // ── Ordem de prioridade ──
-        const ordemHtml = `
-        <div class="pq-ordem-explicada">
-            <div class="pq-secao-titulo">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="width:13px;height:13px;vertical-align:-1px;margin-right:5px"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
-                Ordem de prioridade
-            </div>
-            <div class="pq-ordem-desc">Toda sobra vai para a dívida nº 1. Quando ela acabar, tudo vai para a nº 2.</div>
-            ${plano.ordem.map((d, i) => {
-                const final = sim.ordemFinal.find(o => String(o.id) === String(d.id));
-                return `<div class="pq-ordem-item">
-                    <div class="pq-ordem-badge">${i === 0 ? 'FOCO' : i + 1}</div>
-                    <div class="pq-ordem-dados">
-                        <div class="pq-ordem-nome">${d.descricao}</div>
-                        <div class="pq-ordem-meta">${formatarMoeda(d.saldo)} · ${(d.taxaMensal*100).toFixed(1)}% a.m.${final?.mesQuitacao ? ` · <span style="color:var(--gold);">Quitada em ${pa_nomeMes(final.mesQuitacao)}</span>` : ''}</div>
-                    </div>
-                </div>`;
-            }).join('')}
-        </div>`;
-
-        // ── Timeline ──
-        const cores = ['#46f0d2','#e8c96a','#a07828','#d4a843','#f0c040','#8b6914'];
-        const totalM = sim.meses || 1;
-        const timelineHtml = sim.convergiu && sim.meses <= 240 ? `
-        <div class="pq-timeline">
-            <div class="pq-secao-titulo">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="width:13px;height:13px;vertical-align:-1px;margin-right:5px"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/></svg>
-                Linha do tempo
-            </div>
-            <div class="pq-timeline-bar">
-                ${plano.ordem.map((d, i) => {
-                    const final = sim.ordemFinal.find(o => String(o.id) === String(d.id));
-                    const mesQ  = final?.mesQuitacao || totalM;
-                    const prev  = i > 0 ? (sim.ordemFinal.find(o => String(o.id) === String(plano.ordem[i-1].id))?.mesQuitacao || 0) : 0;
-                    const larg  = Math.max(2, ((mesQ - prev) / totalM) * 100);
-                    return `<div class="pq-tl-bloco" style="width:${larg}%;background:${cores[i%cores.length]}" title="${d.descricao} — ${pa_nomeMes(mesQ)}">
-                        <span class="pq-tl-label">${d.descricao.split(' ')[0]}</span>
-                    </div>`;
-                }).join('')}
-            </div>
-            <div class="pq-timeline-legenda">
-                ${plano.ordem.map((d, i) => {
-                    const final = sim.ordemFinal.find(o => String(o.id) === String(d.id));
-                    return `<span class="pq-tl-leg-item"><span style="width:8px;height:8px;border-radius:2px;background:${cores[i%cores.length]};display:inline-block;margin-right:4px;flex-shrink:0"></span>${d.descricao}: <strong style="margin-left:3px;">${final?.mesQuitacao ? pa_nomeMes(final.mesQuitacao) : '—'}</strong></span>`;
-                }).join('')}
-            </div>
-        </div>` : '';
-
-        // ── Comparativo das 3 estratégias ──
-        let comparacaoHtml = '';
-        if (dividas.length >= 1) {
-            const av = plano.avalanche, bn = plano.bolaDeNeve;
-
-            const estrategias = [
-                {
-                    id: 'avalanche', nome: 'Avalanche', desc: 'Menor custo em juros', sim: av,
-                    cor: 'var(--gold)',
-                    icone: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="width:11px;height:11px;vertical-align:-1px;margin-right:4px"><path d="M14.5 17.5L3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="M16 16l4 4"/><path d="M19 21l2-2"/></svg>`,
-                    explicacao: 'Ataca a dívida com maior taxa primeiro. Matematicamente ótima para minimizar juros pagos no total.'
-                },
-                {
-                    id: 'bolaDeNeve', nome: 'Bola de Neve', desc: 'Motivação e vitórias rápidas', sim: bn,
-                    cor: '#5aa9f0',
-                    icone: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="width:11px;height:11px;vertical-align:-1px;margin-right:4px"><line x1="12" y1="2" x2="12" y2="22"/><path d="M17 7l-5-5-5 5"/><path d="M7 17l5 5 5-5"/><line x1="2" y1="12" x2="22" y2="12"/></svg>`,
-                    explicacao: 'Ataca a dívida com menor saldo primeiro. Cada dívida quitada libera dinheiro e gera motivação para continuar.'
-                }
-            ];
-
-            const convergiram = estrategias.filter(e => e.sim?.convergiu);
-            const melhorJuros = convergiram.length > 0 ? convergiram.reduce((a,b) => a.sim.totalJuros < b.sim.totalJuros ? a : b) : null;
-            const melhorTempo = convergiram.length > 0 ? convergiram.reduce((a,b) => a.sim.meses < b.sim.meses ? a : b) : null;
-
-            const cards = estrategias.map(e => {
-                const isAtiva = plano.estrategia === e.id;
-                const isMelhorJuros = melhorJuros?.id === e.id;
-                const isMelhorTempo = melhorTempo?.id === e.id;
-                const s = e.sim;
-                return `<div class="pq-comp-card ${isAtiva ? 'pq-ativo' : ''}" style="${isAtiva ? `border-color:${e.cor};` : ''}" onclick="document.querySelector('input[name=pqEstrategia][value=${e.id}]').click()">
-                    <div class="pq-comp-titulo" style="color:${e.cor};">${e.icone}${e.nome}</div>
-                    <div class="pq-comp-subtitulo">${e.desc}</div>
-                    ${s?.convergiu ? `
-                    <div class="pq-comp-linha">Quita em <strong>${s.meses} meses</strong>${isMelhorTempo ? ' <span class="pq-comp-tag verde">mais rápido</span>' : ''}</div>
-                    <div class="pq-comp-linha">Juros totais: <strong style="color:var(--red);">${formatarMoeda(s.totalJuros)}</strong>${isMelhorJuros ? ' <span class="pq-comp-tag">mais barato</span>' : ''}</div>
-                    <div class="pq-comp-prim">1ª quitada: ${s.ordemFinal?.[0]?.descricao || '—'} em ${pa_nomeMes(s.ordemFinal?.[0]?.mesQuitacao || 0)}</div>
-                    ` : '<div class="pq-comp-linha" style="color:var(--text-dim);">Sem dados</div>'}
-                    <div class="pq-comp-explicacao">${e.explicacao}</div>
-                    ${isAtiva ? '<div class="pq-comp-ativa-tag">✓ Ativa</div>' : '<div class="pq-comp-selecionar">Selecionar</div>'}
-                </div>`;
-            }).join('');
-
-            // Recomendação de especialista
-            let recomendacao = '';
-            if (convergiram.length >= 2) {
-                const economiaSobreBn = bn?.convergiu && av?.convergiu ? bn.totalJuros - av.totalJuros : 0;
-                const mesesPrimAv = av?.ordemFinal?.[0]?.mesQuitacao || 999;
-                const mesesPrimBn = bn?.ordemFinal?.[0]?.mesQuitacao || 999;
-                const txMedia = dividas.reduce((s,d)=>s+d.taxaMensal,0)/dividas.length;
-
-                if (txMedia > 0.08) {
-                    recomendacao = `<strong>💡 Recomendação:</strong> Com taxas médias acima de ${(txMedia*100).toFixed(0)}% a.m., cada mês sem pagar é dinheiro perdido. A <strong>Avalanche</strong> é a escolha mais inteligente — economiza ${formatarMoeda(Math.max(0,economiaSobreBn))} em juros vs Bola de Neve.`;
-                } else if (dividas.length >= 4 && mesesPrimBn < mesesPrimAv) {
-                    recomendacao = `<strong>💡 Recomendação:</strong> Com várias dívidas, a <strong>Bola de Neve</strong> quita a primeira ${mesesPrimAv - mesesPrimBn} meses antes. Menos dívidas = menos estresse e mais foco.`;
-                } else {
-                    recomendacao = `<strong>💡 Recomendação:</strong> A diferença entre as estratégias é pequena para seu caso. Escolha pela <strong>motivação</strong>: prefere pagar menos juros (Avalanche) ou eliminar dívidas logo (Bola de Neve)?`;
-                }
-            }
-
-            comparacaoHtml = `
-                <div class="pq-comparacao">
-                    <div class="pq-secao-titulo">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="width:13px;height:13px;vertical-align:-1px;margin-right:5px"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
-                        Compare e escolha sua estratégia
-                    </div>
-                    <div class="pq-comp-3">${cards}</div>
-                    ${recomendacao ? `<div class="pq-comp-dica">${recomendacao}</div>` : ''}
-                </div>`;
-        }
-
-        // ── Cronograma ──
-        let cronogramaHtml = '';
-        if (sim.cronograma?.length > 0) {
-            cronogramaHtml = `<div class="pq-crono">
-                <button class="pq-crono-toggle" onclick="this.classList.toggle('open');this.nextElementSibling.style.display=this.classList.contains('open')?'block':'none'">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="width:12px;height:12px;vertical-align:-1px;margin-right:4px"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/></svg>
-                    Ver cronograma completo
-                    <svg class="pq-crono-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:12px;height:12px;margin-left:auto;transition:transform .25s"><polyline points="6 9 12 15 18 9"/></svg>
-                </button>
-                <div class="pq-crono-body" style="display:none">
-                    ${sim.cronograma.map(e => `<div class="pq-crono-linha">
-                        <span class="pq-crono-mes">${pa_nomeMes(e.mes)}</span>
-                        <span class="pq-crono-ev">${e.quitadas.map(q => `<strong>${q.descricao}</strong> quitada`).join(' · ')}</span>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="#5fe08a" stroke-width="2.5" style="width:11px;height:11px;flex-shrink:0"><polyline points="20 6 9 17 4 12"/></svg>
-                    </div>`).join('')}
-                </div>
-            </div>`;
-        }
-
-        container.innerHTML = `
-            ${saudeHtml}
-            ${custoHtml}
-            ${proxMesesHtml}
-            ${celebracaoHtml}
-            ${simuladorHtml}
-            ${ordemHtml}
-            ${timelineHtml}
-            ${comparacaoHtml}
-            ${cronogramaHtml}
-            ${reservaHtml}
-        `;
-    }
-    // Estimativa grosseira de "anos" quando a simulação não converge dentro do limite de meses
-    function limiteAnos(sim) {
-        return Math.floor((sim.meses || 600) / 12);
-    }
-
-    // ==========================================
-    // RELATÓRIO COMPLETO — funções auxiliares
-    // ==========================================
-
-    // Diagnóstico financeiro do mês (receita, despesas, sobra, % comprometido)
-    function pa_diagnosticoFinanceiro() {
-        const receitasFixasMes = getReceitasMes().reduce((s, r) => s + (r.valor || 0), 0);
-        const receitasVarMes = getReceitasVariaveisMes().reduce((s, r) => s + (r.valor || 0), 0);
-        const despesasEssenciais = getDespesasFixasMes().reduce((s, d) => s + (d.valor || 0), 0);
-        const despesasVarMes = filtrarPorMes(financeiro.despesasVariaveis || []).filter(d => !d.pausado).reduce((s, d) => s + (d.valor || 0), 0);
-        const despesasAvulsasMes = filtrarPorMes(financeiro.despesasAvulsas || []).reduce((s, d) => s + (d.valor || 0), 0);
-        const despesasVariaveis = despesasVarMes + despesasAvulsasMes;
-
-        const dividas = pa_listarDividas();
-        const minimos = dividas.reduce((s, d) => s + pa_jurosMes(d), 0);
-        const parcelasPendentes = getParcelasPendentesMes().total;
-        const totalMinimos = minimos + parcelasPendentes;
-
-        const receitaTotal = receitasFixasMes + receitasVarMes;
-        const sobra = receitaTotal - despesasEssenciais - despesasVariaveis - totalMinimos;
-        const percComprometido = receitaTotal > 0 ? (totalMinimos / receitaTotal) * 100 : 0;
-
-        return { receitaTotal, despesasEssenciais, despesasVariaveis, minimos, parcelasPendentes, totalMinimos, sobra, percComprometido };
-    }
-
-    // Barra de progresso em caracteres (ex.: "████████░░░░░░░░░░░░")
-    function pa_barraAscii(pct, tamanho) {
-        tamanho = tamanho || 20;
-        const p = Math.max(0, Math.min(100, pct || 0));
-        const preenchido = Math.round((p / 100) * tamanho);
-        return '█'.repeat(preenchido) + '░'.repeat(tamanho - preenchido);
-    }
-
-    // Texto de análise crítica do diagnóstico (seção 1)
-    function pa_analiseDiagnostico(diag) {
-        if (diag.percComprometido >= 50) {
-            return `Mais da metade da sua renda líquida está comprometida com o pagamento mínimo das dívidas (${diag.percComprometido.toFixed(1)}%). Esse nível de comprometimento reduz drasticamente sua capacidade de poupar e investir, e qualquer imprevisto tende a gerar novas dívidas. Romper esse ciclo é a prioridade número um antes de qualquer outro objetivo financeiro.`;
-        }
-        if (diag.percComprometido >= 30) {
-            return `Seu comprometimento com dívidas está em um nível de atenção (${diag.percComprometido.toFixed(1)}%). Ainda há espaço no orçamento, mas cada real destinado a juros é um real que deixa de compor seu patrimônio — vale acelerar a quitação.`;
-        }
-        if (diag.percComprometido > 0) {
-            return `Seu comprometimento com dívidas está em um nível administrável (${diag.percComprometido.toFixed(1)}%). Este é um bom momento para acelerar a quitação com aportes extras, aproveitando que o orçamento ainda tem fôlego.`;
-        }
-        if (diag.sobra <= 0) {
-            return 'Você não possui dívidas ativas, mas sua sobra mensal está zerada ou negativa. Antes de novos objetivos, vale revisar as despesas para recompor sua margem.';
-        }
-        return 'Você não possui dívidas ativas — ótimo ponto de partida. A partir daqui, o foco pode ir integralmente para a reserva de emergência e a construção de patrimônio.';
-    }
-
-    // Texto de análise da reserva de emergência (seção 6)
-    function pa_analiseReserva(plano) {
-        const r = plano.reserva;
-        if (r.mesesCobertos >= r.mesesAlvo) {
-            return `Sua reserva de emergência já cobre a meta de ${r.mesesAlvo} meses. A partir daqui, qualquer valor extra após a quitação das dívidas pode ser direcionado para investimentos de médio ou longo prazo.`;
-        }
-        if (r.mesesCobertos < 1) {
-            return 'Sua reserva está praticamente zerada. Mesmo durante a quitação das dívidas, vale destinar uma pequena parte do valor extra (cerca de 10%) para começar a formar essa proteção — sem ela, qualquer imprevisto tende a se transformar em uma nova dívida.';
-        }
-        return `Você já tem o equivalente a ${r.mesesCobertos.toFixed(1)} ${r.mesesCobertos === 1 ? 'mês' : 'meses'} de despesas guardado. A prioridade segue sendo eliminar as dívidas com juros mais altos (acima de ~5% a.m.); à medida que forem quitadas, redirecione parte dos recursos liberados para completar a reserva antes de novos investimentos.`;
-    }
-
-    // Recomendação Avalanche x Bola de Neve (seção 5)
-    function pa_recomendacaoEstrategia(plano) {
-        const av = plano.avalanche, bn = plano.bolaDeNeve;
-        if (!av.convergiu || !bn.convergiu) {
-            return 'Defina, no campo acima, quanto você pode destinar a mais por mês para receber uma recomendação personalizada entre as duas estratégias.';
-        }
-        if (plano.dividas.length <= 1) {
-            return 'Com apenas uma dívida ativa, as duas estratégias produzem o mesmo resultado — o que importa é manter o pagamento definido até a quitação total.';
-        }
-        const diffJuros = bn.totalJuros - av.totalJuros;
-        const diffMesesPrimeira = av.ordemFinal[0].mesQuitacao - bn.ordemFinal[0].mesQuitacao;
-        const diffPercentual = plano.resumo.totalDevido > 0 ? diffJuros / plano.resumo.totalDevido : 0;
-
-        if (diffPercentual < 0.03) {
-            return `A diferença de juros entre as estratégias é pequena (${formatarMoeda(Math.max(0, diffJuros))}). Neste caso, a Bola de Neve tende a ser mais indicada: ela elimina sua primeira dívida ${Math.max(0, diffMesesPrimeira)} ${Math.abs(diffMesesPrimeira) === 1 ? 'mês' : 'meses'} antes, o que ajuda a manter a motivação sem custo relevante.`;
-        }
-        return `A Avalanche economiza ${formatarMoeda(diffJuros)} em juros em relação à Bola de Neve — uma diferença relevante. Recomenda-se priorizar essa estratégia, especialmente se você se sente confiante em manter o plano sem depender de "vitórias rápidas" para se motivar.`;
-    }
-
-    // Plano de ação para os próximos 90 dias (seção 7)
-    function pa_plano90Dias(plano, diag) {
-        const d1 = [], d2 = [], d3 = [];
-        const nomeEstrategia = plano.estrategia === 'bolaDeNeve' ? 'Bola de Neve' : 'Avalanche';
-
-        // Dias 1-30
-        if (plano.dividas.length > 0) {
-            d1.push(`Liste e confirme saldo e taxa de juros de cada dívida ativa — você tem ${plano.resumo.quantidade} cadastrada(s), totalizando ${formatarMoeda(plano.resumo.totalDevido)}.`);
-        }
-        if (diag.percComprometido >= 50) {
-            d1.push(`Seu comprometimento com dívidas está em ${diag.percComprometido.toFixed(0)}% da renda. Revise todas as despesas variáveis dos últimos 30 dias e corte o que não for essencial — o objetivo agora é liberar caixa, não "economizar um pouco".`);
-        } else if (diag.percComprometido > 0) {
-            d1.push('Revise suas despesas variáveis do último mês e identifique pelo menos uma categoria para reduzir — mesmo um corte pequeno acelera o cronograma.');
-        } else {
-            d1.push('Use este período para mapear seus gastos variáveis e identificar oportunidades de redirecionar valor para a reserva de emergência.');
-        }
-        if (plano.dividas.length > 0) {
-            if (plano.extra > 0) {
-                d1.push(`Separe ${formatarMoeda(plano.extra)}/mês — valor sugerido com base na sua sobra atual — exclusivamente para o plano (${nomeEstrategia}), e comece atacando: ${plano.ordem[0] ? plano.ordem[0].descricao : '—'}.`);
-            } else {
-                d1.push(`Sua sobra atual está em ${formatarMoeda(diag.sobra)}. Antes que o cronograma de quitação seja viável, o foco dos próximos 30 dias é trazer esse número para positivo através dos cortes acima.`);
-            }
-        }
-
-        // Dias 31-60
-        const dividaCara = plano.dividas.find(d => d.taxaMensal >= 0.08);
-        if (dividaCara) {
-            d2.push(`A dívida "${dividaCara.descricao}" está a ${(dividaCara.taxaMensal * 100).toFixed(1)}% ao mês — uma taxa muito alta. Pesquise renegociação, portabilidade ou linhas mais baratas (ex.: crédito consignado) para substituí-la.`);
-        } else if (plano.dividas.length > 0) {
-            d2.push('Suas taxas estão em níveis administráveis. Ainda assim, vale contatar os credores e perguntar sobre descontos para pagamento à vista ou antecipado.');
-        }
-        if (diag.sobra <= 0 && diag.totalMinimos > 0) {
-            d2.push('Com a margem ainda apertada, avalie formas de aumentar a renda no curto prazo (venda de itens, freelances, serviços extras) — qualquer valor adicional acelera o plano.');
-        } else if (plano.dividas.length > 0) {
-            d2.push('Direcione qualquer renda extra (13º, bônus, freelances) diretamente para a dívida prioritária — isso pode antecipar a quitação em meses.');
-        }
-        if (plano.dividas.length > 0) {
-            d2.push(`Confirme a estratégia escolhida (${nomeEstrategia}) e configure um lembrete mensal para o pagamento extra — consistência é o que faz o plano funcionar.`);
-        } else {
-            d2.push('Sem dívidas ativas, use este período para definir metas de médio prazo para sua reserva e próximos objetivos financeiros.');
-        }
-
-        // Dias 61-90
-        if (plano.reserva.mesesCobertos < 1) {
-            const sugestao = plano.extra > 0 ? ` (aproximadamente ${formatarMoeda(plano.extra * 0.1)}/mês)` : '';
-            d3.push(`Mesmo durante a quitação, comece a reservar uma pequena parte (10%) do valor extra${sugestao} em uma conta separada: o início da sua reserva de emergência.`);
-        } else if (plano.reserva.falta > 0) {
-            d3.push(`Avalie redirecionar parte do valor extra para a reserva de emergência, atualmente em ${formatarMoeda(plano.reserva.totalEconomias)} de ${formatarMoeda(plano.reserva.alvo)} (faltam ${formatarMoeda(plano.reserva.falta)}).`);
-        } else {
-            d3.push('Sua reserva de emergência está completa. A partir daqui, qualquer novo aporte após a quitação das dívidas pode considerar investimentos de médio/longo prazo.');
-        }
-        d3.push('Reavalie o plano: confira se o saldo das dívidas está caindo conforme o cronograma e recalcule caso sua sobra mensal tenha mudado.');
-        if (plano.dividas.length > 0) {
-            d3.push('Evite contratar novas dívidas ou aumentar limites de cartão durante esse período — o objetivo é reduzir o número de credores, não mantê-lo.');
-        }
-
-        return { d1, d2, d3 };
-    }
-
-    // ==========================================
-    // RELATÓRIO COMPLETO — renderização (8 seções)
-    // ==========================================
-    function pa_renderRelatorio() {
-        const body = document.getElementById('relatorioBody');
-        if (!body) return;
-
-        const dividas = pa_listarDividas();
-        const estrategiaInput = document.querySelector('input[name="pqEstrategia"]:checked');
-        const estrategia = estrategiaInput ? estrategiaInput.value : 'avalanche';
-        const extraInput = document.getElementById('pqExtraMensal');
-        const extraManual = extraInput ? extraInput.value : null;
-
-        const plano = pa_gerarPlano(extraManual, estrategia);
-        const diag = pa_diagnosticoFinanceiro();
-
-        // ---- helper local: renderiza as seções 3/4 (Avalanche / Bola de Neve) ----
-        function renderEstrategia(numero, nome, icone, sim, ordem, comentario) {
-            if (dividas.length === 0) {
-                return `<div class="relatorio-secao"><h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;vertical-align:-1px;margin-right:3px"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg> ${numero}. Estratégia ${nome}</h2><p class="relatorio-vazio">✅ Nenhuma dívida ativa — seção não aplicável.</p></div>`;
-            }
-            if (!sim.convergiu) {
-                return `<div class="relatorio-secao"><h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;vertical-align:-1px;margin-right:3px"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg> ${numero}. Estratégia ${nome}</h2><p class="relatorio-vazio">Defina, no campo acima, um valor extra mensal maior que zero para gerar o cronograma desta estratégia. Atualmente, pagando apenas os juros mínimos (${formatarMoeda(plano.resumo.custoJurosMensal)}/mês), o saldo das dívidas permanece constante indefinidamente.</p></div>`;
-            }
-            const cronograma = sim.ordemFinal.map(o => `<li>Mês ${o.mesQuitacao} (${pa_nomeMes(o.mesQuitacao)}): <strong>${o.descricao}</strong> quitada ✅</li>`).join('');
-            return `
-            <div class="relatorio-secao">
-                <h2>${icone} ${numero}. Estratégia ${nome}</h2>
-                <p class="relatorio-intro">${comentario(sim, ordem)}</p>
-                <h4>Ordem de Quitação</h4>
-                <ol class="relatorio-ordem">
-                    ${ordem.map(d => `<li>${d.descricao} — ${formatarMoeda(d.saldo)} a ${(d.taxaMensal * 100).toFixed(1)}% a.m.</li>`).join('')}
-                </ol>
-                <h4>Cronograma de Quitação</h4>
-                <ul class="relatorio-cronograma">
-                    ${cronograma}
-                    <li class="relatorio-final"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;vertical-align:-1px;margin-right:3px"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-1a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v1a2 2 0 0 1-2 2h-2"/><rect x="6" y="18" width="12" height="4"/></svg> Mês ${sim.meses} (${pa_nomeMes(sim.meses)}): todas as dívidas quitadas</li>
-                </ul>
-                <table class="relatorio-tabela relatorio-tabela-totais">
-                    <tr><td>Pagamento mensal do plano</td><td>${formatarMoeda(sim.pagamentoMensalTotal)}</td></tr>
-                    <tr><td>Tempo total até quitar tudo</td><td>${sim.meses} ${sim.meses === 1 ? 'mês' : 'meses'}</td></tr>
-                    <tr><td>Total de juros pagos</td><td>${formatarMoeda(sim.totalJuros)}</td></tr>
-                    <tr><td>Economia vs. pagar só o mínimo no período</td><td>${formatarMoeda(sim.economiaVsMinimo)}</td></tr>
-                </table>
-            </div>`;
-        }
-
-        const comentarioAvalanche = (sim, ordem) => {
-            const p = ordem[0];
-            return `A Avalanche ataca primeiro a dívida com a maior taxa de juros — "${p.descricao}", a ${(p.taxaMensal * 100).toFixed(1)}% a.m. Matematicamente, este é o caminho mais curto: cada real extra direcionado a ela deixa de gerar ${(p.taxaMensal * 100).toFixed(1)}% de juros por mês, taxa que dificilmente qualquer investimento conservador supera. À medida que cada dívida é eliminada, o valor que ela consumia passa a reforçar o ataque à próxima — o "efeito avalanche".`;
-        };
-        const comentarioBolaDeNeve = (sim, ordem) => {
-            const p = ordem[0];
-            return `A Bola de Neve ataca primeiro a menor dívida — "${p.descricao}", de ${formatarMoeda(p.saldo)}. A lógica aqui é comportamental, não apenas matemática: eliminar uma dívida por completo gera uma sensação concreta de progresso, o que aumenta a chance de manter a disciplina nos meses seguintes. Vitórias rápidas e visíveis tendem a sustentar mudanças de hábito melhor do que apenas a lógica do menor custo.`;
-        };
-
-        let html = '';
-
-        // ===== 1. Diagnóstico Financeiro Atual =====
-        html += `
-        <div class="relatorio-secao">
-            <h2>1. Diagnóstico Financeiro Atual</h2>
-            <table class="relatorio-tabela relatorio-tabela-totais">
-                <tr><td>Receita líquida mensal</td><td>${formatarMoeda(diag.receitaTotal)}</td></tr>
-                <tr><td>Despesas essenciais</td><td>${formatarMoeda(diag.despesasEssenciais)}</td></tr>
-                <tr><td>Despesas variáveis</td><td>${formatarMoeda(diag.despesasVariaveis)}</td></tr>
-                <tr><td>Pagamentos mínimos das dívidas${diag.parcelasPendentes > 0 ? ' (inclui parcelas de financiamento)' : ''}</td><td>${formatarMoeda(diag.totalMinimos)}</td></tr>
-                <tr><td>Sobra mensal disponível</td><td class="${diag.sobra >= 0 ? 'relatorio-positivo' : 'relatorio-negativo'}">${formatarMoeda(diag.sobra)}</td></tr>
-                <tr><td>% da renda comprometida com dívidas</td><td>${diag.percComprometido.toFixed(1)}%</td></tr>
-            </table>
-            <p class="relatorio-analise">${pa_analiseDiagnostico(diag)}</p>
-        </div>`;
-
-        // ===== 2. Resumo das Dívidas =====
-        if (dividas.length > 0) {
-            html += `
-            <div class="relatorio-secao">
-                <h2>2. Resumo das Dívidas</h2>
-                <table class="relatorio-tabela relatorio-tabela-dividas">
-                    <thead><tr><th>Dívida</th><th>Saldo Atual</th><th>Taxa de Juros</th><th>Custo Mensal de Juros*</th></tr></thead>
-                    <tbody>
-                        ${dividas.map(d => `<tr><td>${d.descricao}</td><td>${formatarMoeda(d.saldo)}</td><td>${(d.taxaMensal * 100).toFixed(1)}% a.m.</td><td>${formatarMoeda(pa_jurosMes(d))}</td></tr>`).join('')}
-                    </tbody>
-                </table>
-                <p class="relatorio-nota">* Pagamento mínimo considerado: o suficiente para os juros do mês, sem o qual o saldo cresceria.</p>
-                <table class="relatorio-tabela relatorio-tabela-totais">
-                    <tr><td>Valor total devido</td><td>${formatarMoeda(plano.resumo.totalDevido)}</td></tr>
-                    <tr><td>Taxa média ponderada</td><td>${(plano.resumo.taxaMediaPonderada * 100).toFixed(1)}% a.m.</td></tr>
-                    <tr><td>Custo mensal só de juros (sem pagamento extra)</td><td>${formatarMoeda(plano.resumo.custoJurosMensal)}</td></tr>
-                </table>
-            </div>`;
-        } else {
-            html += `<div class="relatorio-secao"><h2>2. Resumo das Dívidas</h2><p class="relatorio-vazio">✅ Nenhuma dívida ativa registrada.</p></div>`;
-        }
-
-        // ===== 3. Avalanche / 4. Bola de Neve =====
-        html += renderEstrategia(3, 'Avalanche (Menor Custo Financeiro)', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;vertical-align:-2px;margin-right:3px"><path d="M14.5 17.5L3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="M16 16l4 4"/><path d="M19 21l2-2"/></svg>', plano.avalanche, pa_ordenarAvalanche(dividas), comentarioAvalanche);
-        html += renderEstrategia(4, 'Bola de Neve (Maior Reforço Comportamental)', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;vertical-align:-2px;margin-right:3px"><line x1="12" y1="2" x2="12" y2="22"/><path d="M17 7l-5-5-5 5"/><path d="M7 17l5 5 5-5"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M7 7l-5 5 5 5"/><path d="M17 7l5 5-5 5"/></svg>', plano.bolaDeNeve, pa_ordenarBolaDeNeve(dividas), comentarioBolaDeNeve);
-
-        // ===== 5. Comparativo =====
-        if (dividas.length > 1 && plano.avalanche.convergiu && plano.bolaDeNeve.convergiu) {
-            const av = plano.avalanche, bn = plano.bolaDeNeve;
-            html += `
-            <div class="relatorio-secao">
-                <h2>5. Comparativo das Estratégias</h2>
-                <table class="relatorio-tabela">
-                    <thead><tr><th>Indicador</th><th>Avalanche</th><th>Bola de Neve</th></tr></thead>
-                    <tbody>
-                        <tr><td>Tempo total para quitar</td><td>${av.meses} meses</td><td>${bn.meses} meses</td></tr>
-                        <tr><td>Data final estimada</td><td>${pa_nomeMes(av.meses)}</td><td>${pa_nomeMes(bn.meses)}</td></tr>
-                        <tr><td>Total de juros pagos</td><td>${formatarMoeda(av.totalJuros)}</td><td>${formatarMoeda(bn.totalJuros)}</td></tr>
-                        <tr><td>Economia gerada (vs. só mínimo)</td><td>${formatarMoeda(av.economiaVsMinimo)}</td><td>${formatarMoeda(bn.economiaVsMinimo)}</td></tr>
-                        <tr><td>Primeira dívida eliminada</td><td>mês ${av.ordemFinal[0].mesQuitacao} (${av.ordemFinal[0].descricao})</td><td>mês ${bn.ordemFinal[0].mesQuitacao} (${bn.ordemFinal[0].descricao})</td></tr>
-                    </tbody>
-                </table>
-                <p class="relatorio-recomendacao"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;vertical-align:-1px;margin-right:3px"><line x1="9" y1="18" x2="15" y2="18"/><line x1="10" y1="22" x2="14" y2="22"/><path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"/></svg> ${pa_recomendacaoEstrategia(plano)}</p>
-            </div>`;
-        } else if (dividas.length > 0) {
-            html += `<div class="relatorio-secao"><h2>5. Comparativo das Estratégias</h2><p class="relatorio-vazio">${pa_recomendacaoEstrategia(plano)}</p></div>`;
-        }
-
-        // ===== 6. Reserva de Emergência =====
-        const pctReserva = plano.reserva.alvo > 0 ? Math.min(100, (plano.reserva.totalEconomias / plano.reserva.alvo) * 100) : 100;
-        html += `
-        <div class="relatorio-secao">
-            <h2>6. Reserva de Emergência</h2>
-            <table class="relatorio-tabela relatorio-tabela-totais">
-                <tr><td>Meta (${plano.reserva.mesesAlvo} meses de despesas essenciais)</td><td>${formatarMoeda(plano.reserva.alvo)}</td></tr>
-                <tr><td>Valor atual</td><td>${formatarMoeda(plano.reserva.totalEconomias)}</td></tr>
-                <tr><td>Falta para a meta</td><td>${formatarMoeda(plano.reserva.falta)}</td></tr>
-            </table>
-            <pre class="relatorio-ascii-bar">Reserva de Emergência:
-[${pa_barraAscii(pctReserva)}] ${pctReserva.toFixed(0)}%</pre>
-            <p class="relatorio-analise">${pa_analiseReserva(plano)}</p>
-        </div>`;
-
-        // ===== 7. Plano de Ação (90 dias) =====
-        const p90 = pa_plano90Dias(plano, diag);
-        html += `
-        <div class="relatorio-secao">
-            <h2>7. Plano de Ação (Próximos 90 Dias)</h2>
-            <h4>Dias 1–30 · Organização e Ajustes Imediatos</h4>
-            <ul>${p90.d1.map(t => `<li>${t}</li>`).join('')}</ul>
-            <h4>Dias 31–60 · Renegociação e Aumento de Receita</h4>
-            <ul>${p90.d2.map(t => `<li>${t}</li>`).join('')}</ul>
-            <h4>Dias 61–90 · Consolidação e Reserva</h4>
-            <ul>${p90.d3.map(t => `<li>${t}</li>`).join('')}</ul>
-        </div>`;
-
-        // ===== 8. Sugestões de Sabedoria Financeira =====
-        const sabedoria = CITACOES.filter(c => c.livro === 'organizacao').map(c => c.texto);
-        html += `
-        <div class="relatorio-secao">
-            <h2>8. Sugestões de Sabedoria Financeira</h2>
-            <ul class="relatorio-sabedoria">${sabedoria.map(t => `<li>${t}</li>`).join('')}</ul>
-        </div>`;
-
-        body.innerHTML = html;
-        if (typeof abrirModal === 'function') abrirModal('modalRelatorio');
-    }
-
-    function imprimirRelatorio() {
-        const corpo = document.getElementById('relatorioBody');
-        if (!corpo || !corpo.innerHTML.trim()) {
-            mostrarStatus('Gere o relatório primeiro.', 'warning');
-            return;
-        }
-        const titulo = 'Relatório Financeiro ZARA — ' + new Date().toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
-        const conteudo = `<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-<meta charset="UTF-8">
-<title>${titulo}</title>
-<style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: 'Arial', sans-serif; font-size: 12px; color: #1a1a1a; background: #fff; padding: 32px; }
-  h1 { font-size: 18px; font-weight: 700; color: #7a5c10; margin-bottom: 4px; }
-  .sub { font-size: 11px; color: #888; margin-bottom: 28px; }
-  .relatorio-secao { margin-bottom: 24px; padding-bottom: 18px; border-bottom: 1px solid #e5e5e5; }
-  .relatorio-secao:last-child { border-bottom: none; }
-  .relatorio-secao h2 { font-size: 13px; font-weight: 700; color: #7a5c10; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.5px; }
-  .relatorio-secao h4 { font-size: 11px; font-weight: 600; color: var(--text, #fff); margin: 12px 0 6px; }
-  .relatorio-secao p, .relatorio-secao li { font-size: 11px; line-height: 1.6; color: #444; margin-bottom: 4px; }
-  .relatorio-tabela { width: 100%; border-collapse: collapse; font-size: 11px; margin-bottom: 10px; }
-  .relatorio-tabela th { background: #f5f0e8; color: #7a5c10; font-weight: 700; padding: 6px 8px; text-align: left; border-bottom: 2px solid #d4a84340; }
-  .relatorio-tabela td { padding: 5px 8px; border-bottom: 1px solid #f0f0f0; }
-  .relatorio-tabela td:last-child, .relatorio-tabela th:last-child { text-align: right; }
-  .relatorio-intro, .relatorio-analise, .relatorio-recomendacao { background: #fdf8ef; border-left: 3px solid #2fc7ad; padding: 8px 10px; font-size: 11px; color: #555; margin: 6px 0; }
-  .relatorio-ascii-bar { font-family: monospace; font-size: 12px; background: #fdf8ef; padding: 8px 10px; color: #2fc7ad; white-space: pre; }
-  .relatorio-positivo { color: #4bc978 !important; }
-  .relatorio-negativo { color: #ff6b5b !important; }
-  .relatorio-vazio { color: #999; font-style: italic; font-size: 11px; }
-  .relatorio-sabedoria li { margin-bottom: 6px; color: #444; font-size: 11px; }
-  .relatorio-cronograma li { margin-bottom: 3px; }
-  .relatorio-final { color: #4bc978; font-weight: 700; }
-  ul, ol { padding-left: 18px; }
-  @media print {
-    body { padding: 20px; }
-    @page { margin: 15mm; }
-  }
-</style>
-</head>
-<body>
-<h1><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;vertical-align:-1px;margin-right:4px"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg> ${titulo}</h1>
-<p class="sub">Gerado em ${new Date().toLocaleString('pt-BR')} · ZARA — Sistema Operacional Pessoal</p>
-${corpo.innerHTML}
-</body>
-</html>`;
-
-        const win = window.open('', '_blank');
-        win.document.write(conteudo);
-        win.document.close();
-        win.onload = () => { win.focus(); win.print(); };
-    }
-
-    // ==========================================
-    // SUGESTÕES DE SABEDORIA FINANCEIRA
-    // ==========================================
-
-    // Citações dos Livros
-    const CITACOES = [
-        // Princípios de Organização Financeira (Como Organizar Sua Vida Financeira - Gustavo Cerbasi)
-        { texto: "Anote tudo o que entra e tudo o que sai: o controle financeiro começa no papel, não na memória.", fonte: "Como Organizar Sua Vida Financeira", livro: "organizacao" },
-        { texto: "Toda dívida com juros altos é prioridade: quitar uma dívida de 10% ao mês equivale a um investimento de 10% ao mês garantido.", fonte: "Como Organizar Sua Vida Financeira", livro: "organizacao" },
-        { texto: "Antes de pensar em investir, elimine as dívidas que cobram mais juros do que qualquer investimento poderia te pagar.", fonte: "Como Organizar Sua Vida Financeira", livro: "organizacao" },
-        { texto: "Construa uma reserva de emergência de alguns meses de despesas fixas antes de assumir novos compromissos.", fonte: "Como Organizar Sua Vida Financeira", livro: "organizacao" },
-        { texto: "Separe seu orçamento em partes: o necessário para viver, o necessário para quitar dívidas e o necessário para guardar.", fonte: "Como Organizar Sua Vida Financeira", livro: "organizacao" },
-        { texto: "Pequenos gastos recorrentes, somados ao longo do mês, costumam pesar mais do que parecem.", fonte: "Como Organizar Sua Vida Financeira", livro: "organizacao" },
-        { texto: "Renegociar uma dívida cara por outra mais barata é um dos jeitos mais rápidos de aliviar o orçamento.", fonte: "Como Organizar Sua Vida Financeira", livro: "organizacao" },
-        { texto: "Organizar a vida financeira não é sobre ganhar mais, é sobre saber para onde o dinheiro está indo.", fonte: "Como Organizar Sua Vida Financeira", livro: "organizacao" },
-        // Provérbios de Salomão
-        { texto: "Os planos bem elaborados levam à fartura; já o apressado sempre acaba na miséria.", fonte: "Provérbios 21:5", livro: "salomao" },
-        { texto: "Quem ama o prazer acabará na pobreza; quem ama o vinho e o luxo jamais será rico.", fonte: "Provérbios 21:17", livro: "salomao" },
-        { texto: "Na casa do sábio há provisões e azeite; mas o tolo devora tudo que possui.", fonte: "Provérbios 21:20", livro: "salomao" },
-        { texto: "O rico domina sobre os pobres; quem toma emprestado é servo de quem empresta.", fonte: "Provérbios 22:7", livro: "salomao" },
-        { texto: "Quem observa o vento não plantará, e quem olha para as nuvens não colherá.", fonte: "Eclesiastes 11:4", livro: "salomao" },
-        { texto: "Ensina a criança no caminho em que deve andar, e ainda quando for velho não se desviará dele.", fonte: "Provérbios 22:6", livro: "salomao" },
-        { texto: "O preguiçoso deseja e nada consegue, mas os desejos do diligente são plenamente satisfeitos.", fonte: "Provérbios 13:4", livro: "salomao" },
-        { texto: "Riquezas obtidas com língua mentirosa são vapor fugaz, armadilha mortal.", fonte: "Provérbios 21:6", livro: "salomao" }
-    ];
-
 // Marcar/desmarcar avulsa atrasada como paga (toggle)
 function marcarPagoAvulsa(id) {
     const d = (financeiro.despesasAvulsas || []).find(x => x.id == id);
@@ -7472,14 +6250,14 @@ function marcarPagoAvulsa(id) {
         d.pago = false;
         d.dataPagamento = null;
         salvarDados();
-        renderFinanceiro();
+        renderizar();
         mostrarStatus('Pagamento desmarcado.', 'info');
     } else {
         // Marcar como pago
         d.pago = true;
         d.dataPagamento = new Date().toISOString().split('T')[0];
         salvarDados();
-        renderFinanceiro();
+        renderizar();
         mostrarStatus('Despesa marcada como paga!', 'success');
     }
 }
