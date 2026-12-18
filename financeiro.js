@@ -5776,17 +5776,79 @@
         renderizar();
     }
 
+    // ── Backup em arquivo: não depende da nuvem ──
+    function mostrarEstadoNuvem(texto) {
+        const el = document.getElementById('backupEstado');
+        if (!el) return;
+        const n = contarRegistros(financeiro);
+        el.textContent = `Neste aparelho: ${n} registro${n === 1 ? '' : 's'} · ${texto}`;
+        el.classList.toggle('pendente', _syncFalhou || _syncMeta.alterado);
+    }
+
+    async function baixarBackup() {
+        const n = contarRegistros(financeiro);
+        if (n === 0) { mostrarStatus('Este aparelho não tem dados para salvar', 'error'); return; }
+        const texto = JSON.stringify({
+            app: 'zara-financeiro', versao: 1, criadoEm: new Date().toISOString(), dados: financeiro,
+            categorias: JSON.parse(localStorage.getItem('categorias_custom') || '{}')
+        });
+        const d = new Date(), p = x => String(x).padStart(2, '0');
+        // .txt porque é o formato aceito por WhatsApp e pelo compartilhar do Android
+        const nome = `zara-financeiro-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.txt`;
+        const arquivo = new File([texto], nome, { type: 'text/plain' });
+        if (matchMedia('(pointer: coarse)').matches && navigator.canShare && navigator.canShare({ files: [arquivo] })) {
+            try { await navigator.share({ files: [arquivo] }); return; }
+            catch (e) { if (e.name === 'AbortError') return; }
+        }
+        const url = URL.createObjectURL(arquivo);
+        const a = document.createElement('a');
+        a.href = url; a.download = nome;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+        mostrarStatus(`Backup com ${n} registros salvo em Downloads`, 'success');
+    }
+
+    async function restaurarBackup(input) {
+        const arq = input.files[0];
+        input.value = '';
+        if (!arq) return;
+        let b;
+        try { b = JSON.parse(await arq.text()); } catch (_) {}
+        const n = b && b.app === 'zara-financeiro' ? contarRegistros(b.dados) : 0;
+        if (!n) { mostrarStatus('Este arquivo não é um backup do Financeiro', 'error'); return; }
+        const atuais = contarRegistros(financeiro);
+        confirmar(
+            `O backup tem ${n} registros. ` + (atuais ? `Eles serão juntados aos ${atuais} deste aparelho; no mesmo registro vale o do backup.` : 'Este aparelho está vazio e vai receber todos.'),
+            async () => {
+                await guardarCopia(financeiro, 'antes de restaurar backup');
+                aplicarDados(atuais ? juntarDados(financeiro, b.dados) : b.dados);
+                if (b.categorias && Object.keys(b.categorias).length) {
+                    const minhas = JSON.parse(localStorage.getItem('categorias_custom') || '{}');
+                    localStorage.setItem('categorias_custom', JSON.stringify({ ...minhas, ...b.categorias }));
+                }
+                salvarDados();
+                mostrarStatus(`Backup restaurado: ${contarRegistros(financeiro)} registros neste aparelho`, 'success');
+            },
+            'Restaurar backup', 'Restaurar', '#4bc978'
+        );
+    }
+
+    let _syncEspera = 30000;
+
     async function sincronizar() {
         if (!useSupabase) return;
         if (_syncEmAndamento) { _syncPendente = true; return; }
         _syncEmAndamento = true;
         clearTimeout(_syncRetryTimer);
+        mostrarEstadoNuvem(_syncMeta.alterado ? 'enviando para a nuvem…' : 'verificando a nuvem…');
         try {
             do {
                 _syncPendente = false;
                 await sincronizarUmaVez();
             } while (_syncPendente);
             _syncFalhou = false;
+            _syncEspera = 30000;
+            mostrarEstadoNuvem(_syncMeta.alterado ? 'envio pendente' : 'nuvem em dia');
         } catch (e) {
             console.error('Falha ao sincronizar:', e);
             const avisar = !_syncFalhou || _syncMeta.alterado;
@@ -5796,7 +5858,10 @@
                     ? 'Nuvem sem resposta: alteração salva só neste aparelho, vou tentar de novo'
                     : 'Nuvem sem resposta: mostrando os dados deste aparelho', 'info');
             }
-            _syncRetryTimer = setTimeout(sincronizar, 30000);
+            mostrarEstadoNuvem(_syncMeta.alterado ? 'ainda não enviado para a nuvem' : 'nuvem sem resposta');
+            // Espera cada vez mais (até 5 min) para não sobrecarregar o banco
+            _syncRetryTimer = setTimeout(sincronizar, _syncEspera);
+            _syncEspera = Math.min(_syncEspera * 2, 300000);
         } finally {
             _syncEmAndamento = false;
         }
