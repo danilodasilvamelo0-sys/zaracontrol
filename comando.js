@@ -104,7 +104,7 @@ function checkReset(){
   }
 }
 function archiveDay(k){
-  S.toji.history[k]={checks:{...S.toji.checks},score:tojiScore(),ts:Date.now()};
+  S.toji.history[k]={...S.toji.history[k],checks:{...S.toji.checks},score:tojiScore(),ts:Date.now()};
   S.thomas.history[k]={checks:{...S.thomas.checks},score:thomasScore(),ts:Date.now()};
   updateStreaks(k);
 }
