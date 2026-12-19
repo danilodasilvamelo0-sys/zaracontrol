@@ -34,84 +34,21 @@ function estruturaVazia() {
         estrelas:[]
     };
 }
-// ── SYNC SUPABASE ──────────────────────────
-const SUPABASE_URL = 'https://ltwamldgdwqzyssoukzl.supabase.co';
-const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imx0d2FtbGRnZHdxenlzc291a3psIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjY4NzEzMDUsImV4cCI6MjA4MjQ0NzMwNX0.UVyo0c0BHslB7mCU74Qx8rdo42HA0WPAyDQ6J-FIakE';
-const USER_ID = 'default_user';
-let _sb = null, _useSync = false;
-try {
-    _sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-    _useSync = true;
-} catch(e) { console.warn('Supabase offline:', e); }
-
-async function syncSave() {
-    if (!_useSync || !db) return;
-    try {
-        await _sb.from('operacoes').upsert({
-            id: USER_ID, user_id: USER_ID,
-            dados: db, updated_at: new Date().toISOString()
-        });
-    } catch(e) { console.error('syncSave:', e); }
-}
-
-async function syncLoad() {
-    if (!_useSync) return false;
-    try {
-        const { data, error } = await _sb.from('operacoes')
-            .select('dados').eq('user_id', USER_ID).maybeSingle();
-        if (error || !data?.dados) return false;
-        db = Object.assign(estruturaVazia(), data.dados);
-        localStorage.setItem('zara_op_v2', JSON.stringify(db));
-        return true;
-    } catch(e) { console.error('syncLoad:', e); return false; }
-}
-// ───────────────────────────────────────────
-
-
-
-// ══════════════════════════════════════════════
-//  SYNC SUPABASE
-// ══════════════════════════════════════════════
-
-try {
-    _sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-    _useSync = true;
-} catch(e) { console.warn('Supabase offline:', e); }
-
-async function syncSave() {
-    if (!_useSync) return;
-    try {
-        const { error } = await _sb.from('operacoes').upsert({
-            id: USER_ID, user_id: USER_ID,
-            dados: db,
-            updated_at: new Date().toISOString()
-        });
-        if (error) console.error('syncSave:', error);
-    } catch(e) { console.error('syncSave:', e); }
-}
-
-async function syncLoad() {
-    if (!_useSync) return;
-    try {
-        const { data, error } = await _sb.from('operacoes')
-            .select('*').eq('user_id', USER_ID).maybeSingle();
-        if (error || !data?.dados) return;
-        db = Object.assign(estruturaVazia(), data.dados);
-        localStorage.setItem('zara_op_v2', JSON.stringify(db));
-        syncSave();
-        toast('Dados carregados', 'success');
-        renderStatus(); renderOps(); renderRede(); renderFavores(); renderCalendario();
-    } catch(e) { console.error('syncLoad:', e); }
-}
-
-
 // ── SAVE — único ponto de escrita ──
 let db = carregarDados();
 
+const nuvem = criarSync('operacoes', () => db, dados => {
+    db = Object.assign(estruturaVazia(), dados);
+    localStorage.setItem(CHAVE, JSON.stringify(db));
+    renderTudo();
+    toast('Dados carregados', 'success');
+}, msg => toast(msg, 'error'));
+
 function salvar() {
     try {
+        nuvem.marcar(db);
         localStorage.setItem(CHAVE, JSON.stringify(db));
-        syncSave();
+        nuvem.salvar();
     } catch(e) {
         console.error('ZARA save error:', e);
         toast('Erro ao salvar. Verifique o armazenamento.', 'error');
@@ -120,8 +57,8 @@ function salvar() {
 
 // ── UTILS ──
 function uid()       { return Date.now().toString(36) + Math.random().toString(36).slice(2,5); }
-function dataHoje()  { return new Date().toISOString().slice(0,10); }
-function diasDesde(d){ return d ? Math.floor((new Date()-new Date(d))/86400000) : 0; }
+function dataHoje()  { return dataLocal(); }
+function diasDesde(d){ return d ? Math.max(0, Math.round((new Date(dataHoje())-new Date(d))/86400000)) : 0; }
 function fmtData(d)  {
     if (!d) return '';
     const [y,m,dia] = d.split('-');
@@ -274,7 +211,7 @@ function abrirModalOp(id) {
 function renderEtapasModal() {
     document.getElementById('etapasInputList').innerHTML = _etapas.map((e,i)=>`
         <div class="etapa-input-row">
-            <input type="text" class="campo" value="${e.texto||''}" oninput="_etapas[${i}].texto=this.value" placeholder="Etapa ${i+1}...">
+            <input type="text" class="campo" value="${esc(e.texto)}" oninput="_etapas[${i}].texto=this.value" placeholder="Etapa ${i+1}...">
             <button class="btn-icone del" title="Remover etapa" onclick="_etapas.splice(${i},1);renderEtapasModal()">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
             </button>
@@ -363,7 +300,7 @@ function renderOps() {
         return `<div class="op-card" data-status="${op.status}">
             
                     <div class="op-card-top">
-                        <div class="op-card-nome">${op.nome}</div>
+                        <div class="op-card-nome">${esc(op.nome)}</div>
                         <div class="op-card-badges">
                             <span class="etiqueta ${{ativa:'verde',suspensa:'ambar',executada:'verde'}[op.status]||''}">${{ativa:'Ativa',suspensa:'Suspensa',executada:'Executada',descartada:'Descartada'}[op.status]}</span>
                             <span class="etiqueta">${op.tipo==='missao'?'Missão':'Jogada'}</span>
@@ -371,16 +308,16 @@ function renderOps() {
                         </div>
                     </div>
                     <div class="op-card-meta">
-                        ${op.alvo?`<span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:11px;height:11px;vertical-align:-1px;margin-right:3px"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>${op.alvo}</span>`:''}
+                        ${op.alvo?`<span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:11px;height:11px;vertical-align:-1px;margin-right:3px"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>${esc(op.alvo)}</span>`:''}
                         ${pct!==null?`<span>${feat}/${et.length} etapas (${pct}%)</span>`:''}
                         ${op.criadaEm?`<span>${fmtData(op.criadaEm)}</span>`:''}
                     </div>
                     ${et.length?`<div class="op-etapas">${et.map(e=>`
                         <div class="op-etapa${e.feita?' feita':''}" onclick="toggleEtapa('${op.id}','${e.id}')">
                             <div class="op-etapa-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></div>
-                            <span class="op-etapa-txt">${e.texto}</span>
+                            <span class="op-etapa-txt">${esc(e.texto)}</span>
                         </div>`).join('')}</div>`:''}
-                    ${op.notas?`<div class="op-card-notas">${op.notas}</div>`:''}
+                    ${op.notas?`<div class="op-card-notas">${esc(op.notas)}</div>`:''}
                     <div class="op-card-acoes">
                         ${(BTNS[op.status]||BTNS.ativa)(op.id)}
                         <button class="op-btn" onclick="abrirModalOp('${op.id}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>Editar</button>
@@ -440,11 +377,6 @@ function excluirAliado(id) {
     salvar(); renderRede(); toast('Removido da rede.','info');
 }
 
-const VIA_SVG = {
-    oral:      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="width:18px;height:18px;"><rect x="7" y="2" width="10" height="18" rx="5"/></svg>',
-    injetavel: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="width:18px;height:18px;"><path d="m18 2 4 4-14 14H4v-4L18 2zM10.5 6.5l7 7"/></svg>',
-};
-
 function renderRede() {
     const el  = document.getElementById('redeList');
     const sub = document.getElementById('redeSubtitle');
@@ -458,11 +390,11 @@ function renderRede() {
         const ini = a.nome.split(' ').slice(0,2).map(p=>p[0]).join('').toUpperCase();
         const estrelas = [1,2,3,4,5].map(i=>`<span${i<=(a.confianca||0)?' class="cheia"':''}>★</span>`).join('');
         return `<div class="aliado-card">
-            <div class="aliado-avatar">${ini}</div>
+            <div class="aliado-avatar">${esc(ini)}</div>
             <div class="aliado-info">
-                <div class="aliado-nome">${a.nome}</div>
-                ${a.cargo?`<div class="aliado-cargo">${a.cargo}</div>`:''}
-                ${a.utilidade?`<div class="aliado-notas">${a.utilidade}</div>`:''}
+                <div class="aliado-nome">${esc(a.nome)}</div>
+                ${a.cargo?`<div class="aliado-cargo">${esc(a.cargo)}</div>`:''}
+                ${a.utilidade?`<div class="aliado-notas">${esc(a.utilidade)}</div>`:''}
             </div>
             <div class="aliado-confianca">${estrelas}</div>
             <div class="aliado-acoes">
@@ -512,14 +444,13 @@ function salvarFavor() {
         tipo:      document.getElementById('favTipo').value,
         descricao: document.getElementById('favDesc').value.trim(),
         peso:      document.getElementById('favPeso').value,
-        resolvido: false,
     };
     if (_favEdit) {
         const idx = db.favores.findIndex(x=>x.id===_favEdit);
         if (idx>=0) db.favores[idx] = { ...db.favores[idx], ...obj };
         toast('Favor atualizado.','success');
     } else {
-        db.favores.push({ id:uid(), ...obj, data:dataHoje() });
+        db.favores.push({ id:uid(), ...obj, resolvido:false, data:dataHoje() });
         toast('Favor registrado!','success');
     }
     salvar(); fecharModal('modalFavor'); renderFavores();
@@ -550,8 +481,8 @@ function renderFavores() {
     el.innerHTML = sorted.map(f=>`
         <div class="favor-item${f.resolvido?' resolvido':''}">
             <div class="favor-info">
-                <div class="favor-pessoa">${f.pessoa}</div>
-                ${f.descricao?`<div class="favor-desc">${f.descricao}</div>`:''}
+                <div class="favor-pessoa">${esc(f.pessoa)}</div>
+                ${f.descricao?`<div class="favor-desc">${esc(f.descricao)}</div>`:''}
                 <div class="favor-meta">
                     <span class="etiqueta ${f.peso==='pesado'?'ambar':''}">${{leve:'Leve',medio:'Médio',pesado:'Pesado'}[f.peso]}</span>
                     ${f.data?`<span>${fmtData(f.data)}</span>`:''}
@@ -663,8 +594,8 @@ function renderCalendario() {
     elList.innerHTML = lista.map(e=>`
         <div class="data-item${e.data<hoje?' passado':''}">
             <div class="data-info">
-                <div class="data-nome">${e.nome}</div>
-                <div class="data-quando">${fmtData(e.data)}${e.notas?` · ${e.notas}`:''}</div>
+                <div class="data-nome">${esc(e.nome)}</div>
+                <div class="data-quando">${fmtData(e.data)}${e.notas?` · ${esc(e.notas)}`:''}</div>
             </div>
             <button class="btn-icone" title="Editar" onclick="abrirModalEstrela('${e.id}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
             <button class="btn-icone del" title="Excluir" onclick="excluirEstrela('${e.id}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg></button>
@@ -675,9 +606,8 @@ function renderCalendario() {
 //  BOOT
 // ══════════════════════════════════════════════
 
-(async () => {
-    const ok = await syncLoad();
-    renderStatus(); renderOps(); renderRede(); renderFavores(); atualizarContadores();
-    
-    if (ok) toast('Dados carregados', 'success');
-})();
+function renderTudo() {
+    renderStatus(); renderOps(); renderRede(); renderFavores(); renderCalendario();
+}
+renderTudo();
+nuvem.iniciar();

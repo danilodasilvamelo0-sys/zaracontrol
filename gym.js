@@ -18,62 +18,17 @@ function dadosVazios() {
         metas: { kcal: 2000, prot: 150, carb: 250, gord: 70 }
     };
 }
-// ── SYNC SUPABASE ──────────────────────────
-const SUPABASE_URL = 'https://ltwamldgdwqzyssoukzl.supabase.co';
-const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imx0d2FtbGRnZHdxenlzc291a3psIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjY4NzEzMDUsImV4cCI6MjA4MjQ0NzMwNX0.UVyo0c0BHslB7mCU74Qx8rdo42HA0WPAyDQ6J-FIakE';
-const USER_ID = 'default_user';
-let _sb = null, _useSync = false;
-try {
-    _sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-    _useSync = true;
-} catch(e) { console.warn('Supabase offline:', e); }
-
-async function syncSave() {
-    if (!_useSync) return;
-    try {
-        await _sb.from('gym').upsert({
-            id: USER_ID, user_id: USER_ID,
-            dados: gym, updated_at: new Date().toISOString()
-        });
-    } catch(e) { console.error('syncSave:', e); }
-}
-
-async function syncLoad() {
-    if (!_useSync) return false;
-    try {
-        const { data, error } = await _sb.from('gym')
-            .select('dados').eq('user_id', USER_ID).maybeSingle();
-        if (error || !data?.dados) return false;
-        // Mesclar dados preservando estrutura do gym
-        const carregado = data.dados;
-        if (carregado.treinos)      gym.treinos      = carregado.treinos;
-        if (carregado.refeicoes)    gym.refeicoes    = carregado.refeicoes;
-        if (carregado.meds)         gym.meds         = carregado.meds;
-        if (carregado.metas)        gym.metas        = carregado.metas;
-        if (carregado.observacoes)  gym.observacoes  = carregado.observacoes;
-        localStorage.setItem(GYM_KEY, JSON.stringify(gym));
-        return true;
-    } catch(e) { console.error('syncLoad:', e); return false; }
-}
-// ───────────────────────────────────────────
-
-
-// ══════════════════════════════════════════════
-//  SYNC SUPABASE
-// ══════════════════════════════════════════════
-
-try {
-    _sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-    _useSync = true;
-} catch(e) { console.warn('Supabase offline:', e); }
-
-
-
-
+const nuvem = criarSync('gym', () => gym, dados => {
+    gym = { ...gym, ...dados };
+    localStorage.setItem(GYM_KEY, JSON.stringify(gym));
+    renderTreinos(); renderDieta(); renderMeds();
+    toast('Dados carregados','success');
+}, msg => toast(msg,'error'));
 
 function salvarDados() {
+    nuvem.marcar(gym);
     localStorage.setItem(GYM_KEY, JSON.stringify(gym));
-    syncSave();
+    nuvem.salvar();
 }
 function gerarId() { return Date.now() + Math.random().toString(36).slice(2,7); }
 
@@ -173,9 +128,11 @@ function abrirModalTreino(treinoId) {
         document.getElementById('treinoObs').value   = t.obs||'';
     } else {
         document.getElementById('treinoNome').value  = '';
+        document.getElementById('treinoGrupo').value = 'costas';
         document.getElementById('treinoDia').value   = '';
         document.getElementById('treinoObs').value   = '';
     }
+    onGrupoChange(document.getElementById('treinoGrupo').value);
     abrirModal('modalTreino');
     setTimeout(()=>document.getElementById('treinoNome').focus(),100);
 }
@@ -316,24 +273,24 @@ function renderTreinos() {
                         onchange="toggleExercicio('${t.id}','${ex.id}')">
                 </div>
                 <div class="ex-card-info">
-                    <div class="ex-nome-txt${ex.feito?' ex-nome-feito':''}">${ex.nome}</div>
-                    ${ex.obs ? `<div class="ex-obs">${ex.obs}</div>` : ''}
+                    <div class="ex-nome-txt${ex.feito?' ex-nome-feito':''}">${esc(ex.nome)}</div>
+                    ${ex.obs ? `<div class="ex-obs">${esc(ex.obs)}</div>` : ''}
                     <div class="ex-stats">
                         <span class="ex-stat">
                             <span class="ex-stat-label">Séries</span>
-                            <span class="ex-stat-val">${ex.series}</span>
+                            <span class="ex-stat-val">${esc(ex.series)}</span>
                         </span>
                         <span class="ex-stat">
                             <span class="ex-stat-label">Reps</span>
-                            <span class="ex-stat-val">${ex.reps}</span>
+                            <span class="ex-stat-val">${esc(ex.reps)}</span>
                         </span>
                         ${ex.metodo && ex.metodo !== '-' ? `<span class="ex-stat">
                             <span class="ex-stat-label">Método</span>
-                            <span class="ex-stat-val">${ex.metodo}</span>
+                            <span class="ex-stat-val">${esc(ex.metodo)}</span>
                         </span>` : ''}
                         <span class="ex-stat">
                             <span class="ex-stat-label">Desc</span>
-                            <span class="ex-stat-val">${ex.descanso}min</span>
+                            <span class="ex-stat-val">${esc(ex.descanso)}min</span>
                         </span>
                     </div>
                 </div>
@@ -351,9 +308,9 @@ function renderTreinos() {
         <div class="treino-card" data-id="${t.id}">
             <div class="treino-card-header ${t.grupo ? t.grupo.toLowerCase().replace(/[^a-z]/g,'') : ''}" onclick="toggleTreino('${t.id}')">
                 <div class="treino-card-info">
-                    <div class="treino-card-nome">${t.nome}</div>
+                    <div class="treino-card-nome">${esc(t.nome)}</div>
                     <div class="treino-card-meta">
-                        <span class="tc-grupo-badge">${t.grupo}</span>
+                        <span class="tc-grupo-badge">${esc(t.grupo)}</span>
                         <span>${total} exercício${total!==1?'s':''}</span>
                         <span>· ${feitos}/${total} feitos</span>
                     </div>
@@ -522,7 +479,7 @@ function renderDieta() {
         const alRows = r.alimentos.map(a => `
             <div class="alimento-item">
                 <div>
-                    <div class="alimento-nome">${a.nome} <span>${a.qtd}g</span></div>
+                    <div class="alimento-nome">${esc(a.nome)} <span>${a.qtd}g</span></div>
                     <div class="alimento-macros">
                         <span>${Math.round(a.kcal)} kcal</span>
                         <span>P:<span>${a.prot.toFixed(0)}g</span></span>
@@ -540,7 +497,7 @@ function renderDieta() {
                 <div class="refeicao-header-left">
                     <div class="refeicao-icon">${getRefIcon(r.icone||'jantar')}</div>
                     <div>
-                        <div class="refeicao-nome">${r.nome}</div>
+                        <div class="refeicao-nome">${esc(r.nome)}</div>
                         <div class="refeicao-hora">${r.hora||'--:--'} · ${r.alimentos.length} alimento${r.alimentos.length!==1?'s':''}</div>
                     </div>
                 </div>
@@ -570,7 +527,7 @@ function renderDieta() {
 // ══════════════════════════════════════════
 let _medEditandoId = null;
 let _appMedId = null;
-const hojeKey = () => new Date().toISOString().slice(0,10);
+const hojeKey = () => dataLocal();
 
 
 function abrirModalMed(medId) {
@@ -677,7 +634,7 @@ function renderMeds() {
     const hoje = hojeKey();
     const appsHoje = [];
     gym.meds.forEach(m => {
-        (m.apps||[]).filter(a=>a.data===hoje).forEach(a => appsHoje.push({...a, medNome:m.nome}));
+        (m.apps||[]).filter(a=>a.data===hoje).forEach(a => appsHoje.push({...a, medId:m.id, medNome:m.nome}));
     });
     appsHoje.sort((a,b)=>a.hora.localeCompare(b.hora));
 
@@ -706,12 +663,12 @@ function renderMeds() {
                 <div class="med-card-body">
                     <div class="med-icon">${VIA_SVG[m.via]||VIA_SVG.oral}</div>
                     <div class="med-info">
-                        <div class="med-nome">${m.nome}</div>
+                        <div class="med-nome">${esc(m.nome)}</div>
                         <div class="med-meta">
-                            ${m.dose ? `<span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:11px;height:11px;"><rect x="7" y="2" width="10" height="18" rx="5"/></svg>${m.dose}</span>` : ''}
+                            ${m.dose ? `<span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:11px;height:11px;"><rect x="7" y="2" width="10" height="18" rx="5"/></svg>${esc(m.dose)}</span>` : ''}
                             <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:11px;height:11px;"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>${m.hora||'--:--'}</span>
                             <span>${FREQ_LABEL[m.freq]||m.freq}</span>
-                            ${m.obs ? `<span>${m.obs}</span>` : ''}
+                            ${m.obs ? `<span>${esc(m.obs)}</span>` : ''}
                         </div>
                     </div>
                     <div class="med-acoes">
@@ -744,10 +701,10 @@ function renderMeds() {
             <div class="app-item">
                 <div class="app-hora">${a.hora}</div>
                 <div class="app-info">
-                    <div class="app-nome">${a.medNome}</div>
-                    ${a.dose||a.obs ? `<div class="app-dose">${[a.dose,a.obs].filter(Boolean).join(' · ')}</div>` : ''}
+                    <div class="app-nome">${esc(a.medNome)}</div>
+                    ${a.dose||a.obs ? `<div class="app-dose">${esc([a.dose,a.obs].filter(Boolean).join(' · '))}</div>` : ''}
                 </div>
-                <button class="btn-icone del" title="Excluir" onclick="excluirApp('${a.id}')">
+                <button class="btn-icone del" title="Excluir" onclick="excluirApp('${a.medId}','${a.id}')">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>
                 </button>
             </div>`).join('');
@@ -760,49 +717,9 @@ renderTreinos();
 renderDieta();
 renderMeds();
 
-// ── BOOT COM SYNC ──
-
-
 // ══════════════════════════════════════════════
 //  OBSERVAÇÕES — Cards no topo dos treinos
 // ══════════════════════════════════════════════
-let _obsEditId = null;
-
-function abrirModalObs(id) {
-    _obsEditId = id || null;
-    if (id) {
-        const obs = (gym.observacoes || []).find(o => o.id === id);
-        if (!obs) return;
-        document.getElementById('obsTitulo').value   = obs.titulo  || '';
-        document.getElementById('obsConteudo').value = obs.conteudo|| '';
-    } else {
-        document.getElementById('obsTitulo').value   = '';
-        document.getElementById('obsConteudo').value = '';
-    }
-    abrirModal('modalObs');
-    setTimeout(() => document.getElementById('obsTitulo').focus(), 100);
-}
-
-function salvarObs() {
-    const titulo   = document.getElementById('obsTitulo').value.trim();
-    const conteudo = document.getElementById('obsConteudo').value.trim();
-    if (!titulo) { mostrarStatus('Informe um título.', 'error'); return; }
-    if (!gym.observacoes) gym.observacoes = [];
-    if (_obsEditId) {
-        const obs = gym.observacoes.find(o => o.id === _obsEditId);
-        if (obs) { obs.titulo = titulo; obs.conteudo = conteudo; obs.updatedAt = new Date().toISOString(); }
-    } else {
-        gym.observacoes.push({
-            id: gerarId(), titulo, conteudo,
-            aberto: true, createdAt: new Date().toISOString()
-        });
-    }
-    salvarDados();
-    fecharModal('modalObs');
-    renderTreinos();
-    mostrarStatus('OBS salva!', 'success');
-}
-
 function excluirObs(id) {
     if (!confirm('Excluir esta observação?')) return;
     gym.observacoes = (gym.observacoes || []).filter(o => o.id !== id);
@@ -822,7 +739,7 @@ function editarObsInline(id) {
     if (!el) return;
     const atual = obs.conteudo || '';
     el.innerHTML = `
-        <textarea id="obs-edit-${id}" class="campo obs-campo">${atual}</textarea>
+        <textarea id="obs-edit-${id}" class="campo obs-campo">${esc(atual)}</textarea>
         <div class="obs-botoes">
             <button class="btn-cancel" onclick="cancelarEditObs('${id}')">
                 Cancelar
@@ -851,7 +768,7 @@ function renderObsCards() {
         <div class="treino-card obs-card-wrap">
             <div class="treino-card-header obs-header" onclick="toggleObs('${o.id}')">
                 <div class="treino-card-info">
-                    <div class="treino-card-nome">${o.titulo}</div>
+                    <div class="treino-card-nome">${esc(o.titulo)}</div>
                     <div class="treino-card-meta">
                         <span>Observação</span>
                     </div>
@@ -871,22 +788,8 @@ function renderObsCards() {
                 </div>
             </div>
             ${o.aberto ? `<div class="treino-card-body" id="obs-body-${o.id}">
-                <div class="obs-conteudo" onclick="editarObsInline('${o.id}')">${o.conteudo ? o.conteudo.replace(/</g,'&lt;') : '<em>Clique para escrever...</em>'}</div>
+                <div class="obs-conteudo" onclick="editarObsInline('${o.id}')">${o.conteudo ? esc(o.conteudo) : '<em>Clique para escrever...</em>'}</div>
             </div>` : ''}
         </div>`).join('');
 }
-// ── BOOT COM SYNC ──
-(async () => {
-    // Tentar carregar do Supabase
-    const ok = await syncLoad();
-    if (ok) {
-        const el = document.getElementById('gymStatus');
-        if (el) { el.textContent = '✓ Dados carregados'; el.style.display = 'block'; setTimeout(() => el.style.display = 'none', 3000); }
-    } else if (gym && (gym.treinos?.length > 0 || gym.dieta?.refeicoes?.length > 0 || gym.medicamentos?.length > 0)) {
-        // Tem dados locais — enviar ao Supabase agora
-        await syncSave();
-    }
-    if (typeof renderTreinos === 'function') renderTreinos();
-    if (typeof renderDieta   === 'function') renderDieta();
-    if (typeof renderMeds    === 'function') renderMeds();
-})();
+nuvem.iniciar();
