@@ -2,434 +2,159 @@
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#050807">
     <title>ZARA | Private Access</title>
-    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@200;300;400;500;600;700;800;900&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap" rel="stylesheet">
     <style>
         * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
 
         :root {
-            --gold:    #34d17a;
-            --gold-b:  #5ef09b;
-            --bg:      #060b08;
-            --text:    #eef7f1;
-            --text-dim:rgba(238,247,241,0.42);
+            --bg:      #050807;
+            --painel:  #0a120e;
+            --verde:   #3dff94;
+            --magenta: #ff2e74;
+            --texto:   #e9fff3;
+            --apagado: #8fab9c;
         }
 
-        html, body { min-height:100%; background:var(--bg); color:var(--text); font-family:'Montserrat',sans-serif; overflow-x:hidden; }
-
-        /* Grade de fundo */
-        body::before {
-            content:''; position:fixed; inset:0; z-index:0; pointer-events:none;
-            background-image:
-                linear-gradient(rgba(52,209,122,0.03) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(52,209,122,0.03) 1px, transparent 1px);
-            background-size: 72px 72px;
+        body {
+            min-height:100vh; min-height:100svh;
+            display:flex; flex-direction:column; justify-content:center;
+            padding:40px clamp(20px, 6vw, 88px);
+            background:var(--bg); color:var(--texto);
+            font-family:'Chakra Petch', sans-serif;
+            overflow-x:hidden;
         }
-        /* Brilho radial topo */
+
+        /* ── CENÁRIO ── */
+        .chao {
+            position:fixed; inset:58% 0 0; z-index:-1; overflow:hidden; pointer-events:none;
+            border-top:1px solid var(--magenta);
+            box-shadow:0 -24px 90px rgba(255,46,116,0.28);
+            perspective:260px; perspective-origin:50% 0;
+        }
+        .chao::before {
+            content:''; position:absolute; inset:0 -100% -100%;
+            transform-origin:50% 0; transform:rotateX(74deg);
+            background:
+                linear-gradient(rgba(61,255,148,0.34) 1px, transparent 1px) 50% 0 / 64px 64px,
+                linear-gradient(90deg, rgba(61,255,148,0.34) 1px, transparent 1px) 50% 0 / 64px 64px;
+        }
+        .chao::after { content:''; position:absolute; inset:0; background:linear-gradient(transparent 30%, var(--bg)); }
+
+        /* Linhas de monitor */
         body::after {
-            content:''; position:fixed; inset:0; z-index:0; pointer-events:none;
-            background:
-                /* key light — foco cênico vindo de cima */
-                radial-gradient(ellipse 70% 45% at 50% -5%,  rgba(52,209,122,0.30) 0%, transparent 65%),
-                /* fill light lateral */
-                radial-gradient(ellipse 55% 50% at 8% 32%,   rgba(28,180,140,0.20) 0%, transparent 62%),
-                /* rim light oposto */
-                radial-gradient(ellipse 55% 50% at 95% 68%,  rgba(94,240,155,0.18) 0%, transparent 62%),
-                /* vinheta — escurece as bordas, foco no centro */
-                radial-gradient(ellipse 95% 80% at 50% 45%,  transparent 40%, rgba(0,0,0,0.55) 100%);
+            content:''; position:fixed; inset:0; z-index:2; pointer-events:none;
+            background:repeating-linear-gradient(transparent 0 2px, rgba(0,0,0,0.22) 2px 4px);
         }
 
-        .page {
-            position:relative; z-index:1;
-            min-height:100vh;
-            display:flex; flex-direction:column; align-items:center;
-            padding: 56px 20px 52px;
+        main { width:100%; max-width:1080px; margin:0 auto; }
+
+        /* ── TÍTULO ── */
+        h1 {
+            position:relative; width:max-content;
+            margin:0 0 clamp(28px, 5vh, 52px) -0.04em;
+            font-size:clamp(6rem, 25vw, 17rem); font-weight:700; line-height:0.8; letter-spacing:-0.04em;
+            text-shadow:0 0 50px rgba(61,255,148,0.28);
+        }
+        h1::before, h1::after {
+            content:'ZARA'; content:'ZARA' / ''; /* o segundo evita leitura repetida no leitor de tela */
+            position:absolute; inset:0; text-shadow:none; mix-blend-mode:screen;
+        }
+        h1::before { color:var(--magenta); clip-path:inset(18% -10% 60%); transform:translateX(-0.035em); animation:falha-a 6s steps(1) infinite; }
+        h1::after  { color:var(--verde);   clip-path:inset(62% -10% 14%); transform:translateX(0.035em);  animation:falha-b 6s steps(1) infinite; }
+
+        /* ── MÓDULOS ── */
+        nav { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+
+        .modulo {
+            --cor:var(--verde);
+            --corte:polygon(0 0, calc(100% - 30px) 0, 100% 30px, 100% 100%, 30px 100%, 0 calc(100% - 30px));
+            position:relative; isolation:isolate;
+            display:grid; grid-template-columns:1fr auto; align-content:space-between; gap:40px 16px;
+            min-height:220px; padding:28px 30px;
+            color:var(--texto); text-decoration:none;
+            background:var(--cor); clip-path:var(--corte);
+            transition:color 0.1s 0.06s;
+        }
+        .modulo:nth-child(2) { --cor:var(--magenta); }
+        /* O painel por cima deixa só o contorno neon; ao tocar, ele recolhe e a cor preenche tudo */
+        .modulo::before {
+            content:''; position:absolute; inset:2px; z-index:-1;
+            background:var(--painel); clip-path:var(--corte);
+            transform-origin:100% 50%; transition:transform 0.16s ease-out;
         }
 
-        /* ── HERO ── */
-        .hero { text-align:center; margin-bottom:56px; animation: fadeUp 1.1s cubic-bezier(0.16,1,0.3,1) both; }
+        .modulo svg { width:44px; height:44px; fill:none; stroke:var(--cor); stroke-width:1.5; transition:stroke 0.1s 0.06s; }
+        .modulo .seta { width:30px; height:30px; stroke-width:2; align-self:end; }
+        .num { font-size:1.1rem; font-weight:700; color:var(--cor); transition:color 0.1s 0.06s; }
+        .nome { display:block; font-size:clamp(1.7rem, 3.4vw, 2.5rem); font-weight:700; line-height:1; text-transform:uppercase; }
+        .desc { display:block; margin-top:8px; font-size:1rem; font-weight:500; color:var(--apagado); transition:color 0.1s 0.06s; }
 
-        .logo-wrap {
-            position: relative;
-            width: 116px; height: 116px;
-            margin: 0 auto;
-            animation: float 7s ease-in-out infinite;
+        .modulo:active::before, .modulo:focus-visible::before { transform:scaleX(0); }
+        .modulo:active, .modulo:focus-visible,
+        .modulo:is(:active, :focus-visible) :is(.num, .desc) { color:#050807; }
+        .modulo:is(:active, :focus-visible) svg { stroke:#050807; }
+        .modulo:focus-visible { outline:none; }
+        @media (hover:hover) {
+            .modulo:hover::before { transform:scaleX(0); }
+            .modulo:hover, .modulo:hover :is(.num, .desc) { color:#050807; }
+            .modulo:hover svg { stroke:#050807; }
         }
 
-        /* Luz orbitando o aro — feixe girando ao redor do vidro */
-        .logo-wrap::before {
-            content: '';
-            position: absolute; inset: -5px;
-            border-radius: 50%;
-            background: conic-gradient(
-                from 0deg,
-                transparent 0deg,
-                transparent 55deg,
-                rgba(52,209,122,0.35)  85deg,
-                rgba(150,255,205,0.95) 108deg,
-                rgba(52,209,122,0.30) 132deg,
-                transparent 175deg,
-                transparent 360deg
-            );
-            -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
-                    mask: radial-gradient(closest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
-            animation: orbit 5.5s linear infinite;
-            pointer-events: none;
-            z-index: 2;
+        footer { margin-top:32px; font-size:0.875rem; font-weight:500; color:var(--apagado); }
+
+        @media (max-width:640px) {
+            h1 { font-size:33vw; }
+            nav { grid-template-columns:1fr; gap:16px; }
+            .modulo { min-height:164px; padding:22px 24px; gap:28px 16px; }
         }
 
-        /* Halo que se expande e some — pulso cênico */
-        .logo-wrap::after {
-            content: '';
-            position: absolute; inset: 0;
-            border-radius: 50%;
-            border: 1px solid rgba(94,240,155,0.55);
-            animation: halo 4s cubic-bezier(0.16,1,0.3,1) infinite;
-            pointer-events: none;
+        /* ── FALHA DE SINAL: rajada curta a cada 6 s ── */
+        @keyframes falha-a {
+            0%,100% { clip-path:inset(18% -10% 60%); transform:translateX(-0.035em); }
+            92% { clip-path:inset(48% -10% 22%); transform:translateX(-0.10em); }
+            94% { clip-path:inset(4% -10% 78%);  transform:translateX(0.08em); }
+            96% { clip-path:inset(70% -10% 8%);  transform:translateX(-0.06em); }
+            98% { clip-path:inset(18% -10% 60%); transform:translateX(-0.035em); }
+        }
+        @keyframes falha-b {
+            0%,100% { clip-path:inset(62% -10% 14%); transform:translateX(0.035em); }
+            92% { clip-path:inset(8% -10% 70%);  transform:translateX(0.09em); }
+            94% { clip-path:inset(56% -10% 26%); transform:translateX(-0.08em); }
+            96% { clip-path:inset(30% -10% 50%); transform:translateX(0.06em); }
+            98% { clip-path:inset(62% -10% 14%); transform:translateX(0.035em); }
         }
 
-        /* Círculo espelhado dourado — igual aos cards mas circular */
-        .logo-inner {
-            position: absolute;
-            inset: 0;
-            border-radius: 50%;
-
-            /* Gradiente dourado espelhado */
-            background:
-                linear-gradient(150deg, rgba(255,255,255,0.20) 0%, rgba(94,240,155,0.07) 30%, transparent 62%),
-                linear-gradient(150deg, rgba(255,255,255,0.16) 0%, rgba(255,255,255,0.05) 35%, rgba(255,255,255,0.03) 65%, rgba(255,255,255,0.10) 100%);
-            backdrop-filter: blur(24px) saturate(200%);
-            -webkit-backdrop-filter: blur(24px) saturate(200%);
-
-            /* Moldura cromada dourada */
-            border: 1px solid rgba(94,240,155,0.30);
-            box-shadow:
-                inset 0 1px 0 rgba(255,255,255,0.35),
-                inset 0 -2px 6px rgba(0,0,0,0.4),
-                0 6px 20px rgba(0,0,0,0.6),
-                0 16px 44px rgba(0,0,0,0.55),
-                0 0 44px rgba(52,209,122,0.22);
-            animation: breathe 4.5s ease-in-out infinite;
-            overflow: hidden;
-
-            display: flex; align-items: center; justify-content: center;
-        }
-
-        /* Clarão especular varrendo o vidro */
-        .logo-inner::before {
-            content: '';
-            position: absolute;
-            top: -20%; bottom: -20%; left: -60%;
-            width: 55%;
-            background: linear-gradient(
-                104deg,
-                transparent 0%,
-                rgba(255,255,255,0.10) 30%,
-                rgba(210,255,232,0.42) 50%,
-                rgba(255,255,255,0.10) 70%,
-                transparent 100%
-            );
-            transform: skewX(-14deg);
-            animation: sweep 5.5s ease-in-out infinite;
-            pointer-events: none;
-            z-index: 1;
-        }
-
-        /* Brilho pontual canto superior esquerdo */
-        .logo-inner::after {
-            content: '';
-            position: absolute;
-            top: 4px; left: 4px;
-            width: 50%; height: 50%;
-            border-radius: 50%;
-            z-index: 1;
-            background: radial-gradient(
-                circle at 30% 30%,
-                rgba(255,255,255,0.28) 0%,
-                rgba(94,240,155,0.08) 40%,
-                transparent 70%
-            );
-            pointer-events: none;
-        }
-
-        .logo-z {
-            font-family: 'Cormorant Garamond', serif;
-            font-size: 2.9em; font-weight: 600;
-            color: var(--gold-b);
-            position: relative; z-index: 3;
-            animation: zglow 4.5s ease-in-out infinite;
-        }
-
-        /* ══════════════════════════════════════
-           CARDS ESPELHADOS / GLASS PREMIUM
-        ══════════════════════════════════════ */
-        .menu { width:100%; max-width:430px; display:grid; grid-template-columns:1fr 1fr; gap:30px 12px; }
-        .menu .card:last-child:nth-child(odd) { grid-column:1 / -1; width:calc(50% - 6px); justify-self:center; }
-
-        .card {
-            position: relative;
-            display: flex;
-            padding: 0;
-            min-height: 132px;
-            text-decoration: none;
-            border-radius: 0 20px 20px 20px;
-            overflow: visible;
-            transition: transform 0.35s cubic-bezier(0.16,1,0.3,1), box-shadow 0.35s ease;
-            animation: fadeUp 0.85s cubic-bezier(0.16,1,0.3,1) both;
-
-            /* Glass — idêntico ao financeiro */
-            background: linear-gradient(
-                158deg,
-                rgba(255,255,255,0.085) 0%,
-                rgba(255,255,255,0.030) 28%,
-                rgba(6,11,8,0.42)       62%,
-                rgba(3,6,4,0.62)        100%
-            );
-            backdrop-filter: blur(26px) saturate(170%);
-            -webkit-backdrop-filter: blur(26px) saturate(170%);
-            border: 1px solid rgba(94,240,155,0.10);
-
-            /* Moldura cromada + elevação */
-            box-shadow:
-                0 1px 0 rgba(255,255,255,0.14),
-                -1px 0 0 rgba(255,255,255,0.06),
-                1px 0 0 rgba(0,0,0,0.6),
-                0 -1px 0 rgba(0,0,0,0.8),
-                inset 0 1px 0 rgba(255,255,255,0.26),
-                inset 0 -2px 4px rgba(0,0,0,0.4),
-                0 6px 12px rgba(0,0,0,0.5),
-                0 16px 48px rgba(0,0,0,0.6),
-                0 32px 80px rgba(0,0,0,0.4);
-        }
-
-        /* Reflexo de vidro superior */
-        .card::before {
-            content: '';
-            position: absolute; top: 0; left: 0; right: 0;
-            height: 55%;
-            border-radius: 0 20px 0 0;
-            background: linear-gradient(
-                150deg,
-                rgba(255,255,255,0.07) 0%,
-                rgba(255,255,255,0.025) 35%,
-                transparent 65%
-            );
-            pointer-events: none; z-index: 1;
-        }
-
-        /* Brilho pontual canto superior */
-        .card::after {
-            content: '';
-            position: absolute;
-            top: 0; left: 0;
-            width: 150px; height: 150px;
-            border-radius: 0 0 70% 0;
-            background: radial-gradient(
-                circle at 12% 12%,
-                rgba(255,255,255,0.05) 0%,
-                rgba(255,255,255,0.015) 40%,
-                transparent 62%
-            );
-            pointer-events: none; z-index: 1;
-        }
-
-        .card:hover, .card:active {
-            transform: translateY(-3px);
-            box-shadow:
-                0 1px 0 rgba(255,255,255,0.28),
-                -1px 0 0 rgba(255,255,255,0.14),
-                1px 0 0 rgba(0,0,0,0.6),
-                0 -1px 0 rgba(0,0,0,0.8),
-                inset 0 1px 0 rgba(255,255,255,0.10),
-                inset 0 -2px 4px rgba(0,0,0,0.4),
-                0 8px 16px rgba(0,0,0,0.55),
-                0 24px 64px rgba(0,0,0,0.65),
-                0 0 0 1px rgba(52,209,122,0.26),
-                0 0 46px rgba(52,209,122,0.12);
-        }
-        .card:hover .card-icon, .card:active .card-icon { background:rgba(52,209,122,0.14); border-color:rgba(94,240,155,0.35); }
-        .card:hover .card-icon svg, .card:active .card-icon svg { stroke:var(--gold-b); filter:drop-shadow(0 0 6px rgba(52,209,122,0.6)); }
-        .card:hover .card-title, .card:active .card-title { color:var(--gold-b); }
-        .card:hover .card-arrow, .card:active .card-arrow { opacity:1; transform:translateX(2px); }
-
-        /* Conteúdo do card */
-        .card-inner {
-            position:relative; z-index:3;
-            display:flex; flex-direction:column; align-items:flex-start;
-            width:100%; padding:15px 14px 14px;
-        }
-
-        .card-icon {
-            width:38px; height:38px; flex-shrink:0;
-            border-radius:11px;
-            background:rgba(255,255,255,0.03);
-            border:1px solid rgba(255,255,255,0.05);
-            display:flex; align-items:center; justify-content:center;
-            transition:all 0.3s ease;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.06);
-        }
-        .card-icon svg { width:17px; height:17px; stroke:rgba(238,247,241,0.34); transition:all 0.3s ease; }
-
-        .card-text { margin-top:auto; padding-top:14px; min-width:0; width:100%; }
-        .card-title {
-            font-size:0.68em; font-weight:700; letter-spacing:1.6px; text-transform:uppercase;
-            color:rgba(238,247,241,0.92); margin-bottom:4px;
-            transition:color 0.3s ease;
-        }
-        .card-sub { font-size:0.53em; color:var(--text-dim); letter-spacing:0.3px; }
-
-        .card-right { position:absolute; top:15px; right:13px; display:flex; align-items:center; z-index:3; }
-
-        .card-num { display:none; }
-
-        .card-arrow {
-            color:rgba(94,240,155,0.75); opacity:0;
-            transition:all 0.3s ease;
-        }
-        .card-arrow svg { width:14px; height:14px; }
-
-        /* Linha dourada esquerda no hover */
-        /* Aba da pasta — corte diagonal fluindo para o corpo */
-        .card-accent {
-            position:absolute;
-            top:-19px; left:0; z-index:0;
-            width:66%; height:21px;
-            border-radius:12px 0 0 0;
-
-            /* o corte: sobe reto, corre no topo e desce em diagonal */
-            -webkit-clip-path: polygon(0 0, 68% 0, 73% 3%, 77% 11%, 79% 24%, 80% 46%, 81% 64%, 83% 79%, 87% 91%, 93% 98%, 100% 100%, 0 100%);
-                    clip-path: polygon(0 0, 68% 0, 73% 3%, 77% 11%, 79% 24%, 80% 46%, 81% 64%, 83% 79%, 87% 91%, 93% 98%, 100% 100%, 0 100%);
-
-            /* fio de luz no topo embutido no gradiente (borda seria cortada) */
-            background: linear-gradient(
-                to bottom,
-                rgba(255,255,255,0.075) 0px,
-                rgba(255,255,255,0.045) 1px,
-                rgba(255,255,255,0.022) 100%
-            );
-            backdrop-filter: blur(26px) saturate(170%);
-            -webkit-backdrop-filter: blur(26px) saturate(170%);
-            transition: background 0.3s ease;
-        }
-        .card:hover .card-accent, .card:active .card-accent {
-            background: linear-gradient(
-                to bottom,
-                rgba(94,240,155,0.20) 0px,
-                rgba(94,240,155,0.07) 1px,
-                rgba(255,255,255,0.035) 100%
-            );
-        }
-
-        /* Delays das animações */
-        .card:nth-child(1) { animation-delay:0.30s; }
-        .card:nth-child(2) { animation-delay:0.41s; }
-
-        /* ── FOOTER ── */
-        .footer { margin-top:48px; text-align:center; animation:fadeUp 0.85s 0.95s cubic-bezier(0.16,1,0.3,1) both; }
-        .footer-txt { font-size:0.52em; letter-spacing:4px; text-transform:uppercase; color:rgba(238,247,241,0.20); }
-        .footer-hr { width:36px; height:1px; background:rgba(52,209,122,0.22); margin:8px auto 0; }
-
-        /* ── ANIMAÇÕES ── */
-        @keyframes pulse   { 0%,100%{opacity:1;} 50%{opacity:0.25;} }
-        /* entrada com leve escala — sensação de câmera aproximando */
-        @keyframes fadeUp  {
-            from { opacity:0; transform:translateY(22px) scale(0.985); filter:blur(6px); }
-            to   { opacity:1; transform:translateY(0)    scale(1);     filter:blur(0); }
-        }
-        @keyframes orbit  { to { transform: rotate(360deg); } }
-        @keyframes halo {
-            0%       { transform: scale(1);    opacity: 0.55; }
-            70%,100% { transform: scale(1.55); opacity: 0; }
-        }
-        @keyframes sweep {
-            0%, 58%   { transform: translateX(0) skewX(-14deg); }
-            88%, 100% { transform: translateX(320px) skewX(-14deg); }
-        }
-        @keyframes float {
-            0%,100% { transform: translateY(0); }
-            50%     { transform: translateY(-6px); }
-        }
-        @keyframes zglow {
-            0%,100% { text-shadow: 0 0 14px rgba(52,209,122,0.45), 0 0 34px rgba(52,209,122,0.18); }
-            50%     { text-shadow: 0 0 22px rgba(94,240,155,0.75), 0 0 54px rgba(52,209,122,0.35); }
-        }
-
-        /* logo respirando */
-        @keyframes breathe {
-            0%,100% { box-shadow: inset 0 1px 0 rgba(255,255,255,0.35), inset 0 -2px 6px rgba(0,0,0,0.4),
-                                  0 6px 20px rgba(0,0,0,0.6), 0 16px 44px rgba(0,0,0,0.55),
-                                  0 0 44px rgba(52,209,122,0.22); }
-            50%     { box-shadow: inset 0 1px 0 rgba(255,255,255,0.35), inset 0 -2px 6px rgba(0,0,0,0.4),
-                                  0 6px 20px rgba(0,0,0,0.6), 0 16px 44px rgba(0,0,0,0.55),
-                                  0 0 66px rgba(52,209,122,0.38); }
-        }
-
-        @media (max-width:400px) {
-            .page  { padding:44px 14px 44px; }
-            .card-inner { padding:13px 12px 12px; }
-            .menu { gap:28px 10px; }
+        @media (prefers-reduced-motion:reduce) {
+            *, *::before, *::after { animation:none !important; transition:none !important; }
         }
     </style>
 </head>
 <body>
-<div class="page">
+<div class="chao"></div>
 
-    <!-- HERO -->
-    <div class="hero">
-        <div class="logo-wrap">
-            <div class="logo-inner"><div class="logo-z">Z</div></div>
-        </div>
-    </div>
+<main>
+    <h1>ZARA</h1>
 
-    <!-- MENU -->
-    <nav class="menu">
-
-        <a href="financeiro.html" class="card">
-            <div class="card-accent"></div>
-            <div class="card-inner">
-                <div class="card-icon">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
-                </div>
-                <div class="card-text">
-                    <div class="card-title">Financeiro</div>
-                    <div class="card-sub">Gestão e planejamento</div>
-                </div>
-                <div class="card-right">
-                    <div class="card-num">01</div>
-                    <div class="card-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg></div>
-                </div>
-            </div>
+    <nav>
+        <a href="financeiro.html" class="modulo">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+            <span class="num" aria-hidden="true">01</span>
+            <span><span class="nome">Financeiro</span> <span class="desc">Gestão e planejamento</span></span>
+            <svg class="seta" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M13 5l7 7-7 7"/></svg>
         </a>
 
-        <a href="gym.html" class="card">
-            <div class="card-accent"></div>
-            <div class="card-inner">
-                <div class="card-icon">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-                </div>
-                <div class="card-text">
-                    <div class="card-title">GYM</div>
-                    <div class="card-sub">Treino e nutrição</div>
-                </div>
-                <div class="card-right">
-                    <div class="card-num">02</div>
-                    <div class="card-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg></div>
-                </div>
-            </div>
+        <a href="gym.html" class="modulo">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            <span class="num" aria-hidden="true">02</span>
+            <span><span class="nome">GYM</span> <span class="desc">Treino e nutrição</span></span>
+            <svg class="seta" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M13 5l7 7-7 7"/></svg>
         </a>
-
     </nav>
 
-    <div class="footer">
-        <div class="footer-txt">ZARA &copy; 2026</div>
-        <div class="footer-hr"></div>
-    </div>
-
-</div>
+    <footer>ZARA &copy; 2026</footer>
+</main>
 </body>
 </html>
-
-<!-- cache-bust 1787120185 -->
-
-<!-- cache-bust 1787123105 -->
