@@ -2,26 +2,26 @@
 
 /* Treinos: uma linha por treino; a cor do grupo fica só no ponto da etiqueta */
 .treino-card + .treino-card { border-top: 1px solid var(--linha); }
-.treino-card-header { --grupo: var(--text-dim); display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 64px; padding: 11px 16px 11px 20px; cursor: pointer; }
-.treino-card-header:hover { background: rgba(255,46,116,0.07); }
-.treino-card-header.costas { --grupo: #4dc3ff; }
-.treino-card-header.peito { --grupo: #3dff94; }
-.treino-card-header.pernas { --grupo: #b18cff; }
-.treino-card-header.ombros { --grupo: #ffd23f; }
-.treino-card-header.bracos { --grupo: #2ff3e0; }
-.treino-card-header.abdomen { --grupo: #ff8a4c; }
-.treino-card-header.cardio { --grupo: #ff5c8f; }
+.treino-card-header { --grupo: var(--text-dim); display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 64px; padding: 11px 0; cursor: pointer; }
+.treino-card-header:hover { background: rgba(235,230,220,0.03); }
+.treino-card-header.costas { --grupo: #8fa7bc; }
+.treino-card-header.peito { --grupo: #93b89a; }
+.treino-card-header.pernas { --grupo: #a594b5; }
+.treino-card-header.ombros { --grupo: #d9aa58; }
+.treino-card-header.bracos { --grupo: #7fb0ab; }
+.treino-card-header.abdomen { --grupo: #c98a5e; }
+.treino-card-header.cardio { --grupo: #d98477; }
 .treino-card-info { min-width: 0; }
 .treino-card-nome { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
 .treino-card-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 3px; color: var(--text-dim); font-size: 13px; }
 .tc-grupo-badge { display: inline-flex; align-items: center; gap: 6px; margin-right: 4px; color: var(--text-sub); font-weight: 500; text-transform: capitalize; }
-.tc-grupo-badge::before { content: ''; width: 8px; height: 8px; background: var(--grupo); }
+.tc-grupo-badge::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--grupo); }
 .treino-card-acoes { flex: none; display: flex; gap: 2px; }
 .seta { transition: transform 0.2s; }
 .seta.aberta { transform: rotate(180deg); }
 .treino-prog-wrap { height: 3px; background: var(--s4); }
 .treino-prog-fill { height: 100%; background: var(--acao); }
-.treino-card-body { padding: 4px 16px 16px 20px; border-top: 1px solid var(--linha); background: var(--s1); }
+.treino-card-body { padding: 4px 16px 16px; border-top: 1px solid var(--linha); background: var(--s1); }
 
 .ex-card { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--linha); }
 .ex-check { display: block; width: 20px; height: 20px; accent-color: var(--acao); cursor: pointer; }
@@ -49,15 +49,16 @@
 
 /* Dieta */
 .macros-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.macro-card { padding: 18px 20px; }
+.macro-card { padding: 20px 24px; }
+.macro-card:first-child { padding-left: 0; }
 .macro-card + .macro-card { border-left: 1px solid var(--linha); }
 .macro-label { color: var(--text-sub); font-size: 13px; font-weight: 500; }
 .macro-val { display: inline-block; margin-top: 4px; font-size: 25px; font-weight: 600; line-height: 1.3; }
 .macro-unit { display: inline-block; margin-left: 2px; color: var(--text-dim); font-size: 13px; }
 .macro-card .barra { margin-top: 10px; }
 .refeicao-card + .refeicao-card { border-top: 1px solid var(--linha); }
-.refeicao-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 64px; padding: 11px 16px 11px 20px; cursor: pointer; }
-.refeicao-header:hover { background: rgba(255,46,116,0.07); }
+.refeicao-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 64px; padding: 11px 0; cursor: pointer; }
+.refeicao-header:hover { background: rgba(235,230,220,0.03); }
 .refeicao-header-left { display: flex; align-items: center; gap: 14px; min-width: 0; }
 .refeicao-header-right { flex: none; display: flex; align-items: center; gap: 2px; }
 .refeicao-icon, .med-icon { flex: none; display: flex; color: var(--text-dim); }
@@ -65,7 +66,7 @@
 .refeicao-nome, .med-nome { font-size: 15px; font-weight: 600; }
 .refeicao-hora { color: var(--text-dim); font-size: 13px; }
 .refeicao-kcal { margin-right: 10px; font-size: 14px; font-weight: 600; white-space: nowrap; }
-.alimentos-list { padding: 4px 16px 12px 54px; border-top: 1px solid var(--linha); background: var(--s1); }
+.alimentos-list { padding: 4px 16px 12px 34px; border-top: 1px solid var(--linha); background: var(--s1); }
 .alimento-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--linha); }
 .alimento-nome { font-size: 14px; font-weight: 500; }
 .alimento-nome span { color: var(--text-dim); font-weight: 400; }
@@ -73,14 +74,14 @@
 
 /* Medicamentos */
 .med-card + .med-card, .app-item + .app-item { border-top: 1px solid var(--linha); }
-.med-card-body { display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 11px 16px 11px 20px; }
+.med-card-body { display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 11px 0; }
 .med-info { flex: 1; min-width: 0; }
 .med-meta { display: flex; flex-wrap: wrap; gap: 2px 14px; color: var(--text-dim); font-size: 13px; }
 .med-meta svg { display: none; }
 .med-acoes { flex: none; display: flex; align-items: center; gap: 2px; }
 .med-acoes .btn-primary { margin-right: 8px; }
-.med-apps-hoje { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 20px 14px 54px; }
-.app-item { display: flex; align-items: center; gap: 16px; min-height: 58px; padding: 10px 16px 10px 20px; }
+.med-apps-hoje { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 0 14px 34px; }
+.app-item { display: flex; align-items: center; gap: 16px; min-height: 58px; padding: 10px 0; }
 .app-hora { color: var(--text-sub); font-size: 14px; font-weight: 600; }
 .app-info { flex: 1; min-width: 0; }
 .app-nome { font-size: 14px; font-weight: 600; }
@@ -88,27 +89,27 @@
 .med-escolhido { margin-bottom: 16px; padding: 12px 14px; background: var(--s3);  font-weight: 600; }
 
 @media (max-width: 768px) {
-    .treino-card-header, .refeicao-header { padding: 11px 8px 11px 16px; gap: 6px; }
+    .treino-card-header, .refeicao-header { padding: 11px 0; gap: 6px; }
     .treino-card-nome { font-size: 14px; line-height: 1.35; }
     .treino-card-acoes, .ex-acoes, .refeicao-header-right { gap: 0; }
     .treino-card-acoes .btn-icone, .ex-acoes .btn-icone, .refeicao-header-right .btn-icone { width: 34px; }
-    .treino-card-body { padding: 2px 8px 14px 16px; }
+    .treino-card-body { padding: 2px 12px 14px; }
     .ex-card { align-items: flex-start; gap: 12px; }
     .ex-check { width: 24px; height: 24px; }
     .ex-acoes { margin-top: -6px; }
     .ex-card-info { display: block; }
     .ex-stats { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 8px; }
     .macros-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .macro-card { padding: 14px 16px; }
+    .macro-card { padding: 14px 12px; }
     .macro-card:nth-child(3) { border-left: 0; }
     .macro-card:nth-child(n+3) { border-top: 1px solid var(--linha); }
     .macro-val { font-size: 20px; }
     .alimentos-list { padding: 2px 8px 10px 16px; }
     .refeicao-icon { display: none; }
-    .med-card-body { flex-wrap: wrap; padding: 12px 8px 12px 16px; }
+    .med-card-body { flex-wrap: wrap; padding: 12px 0; }
     .med-info { flex-basis: 70%; }
     .med-acoes { width: 100%; }
     .med-acoes .btn-primary { margin-right: auto; }
-    .med-apps-hoje { padding: 0 16px 12px; }
-    .app-item { padding-right: 8px; }
+    .med-apps-hoje { padding: 0 0 12px; }
+    
 }

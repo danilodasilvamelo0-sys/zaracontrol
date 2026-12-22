@@ -565,7 +565,7 @@
     // ==========================================
     let _confirmCallback = null;
 
-    function confirmar(mensagem, callback, titulo = 'Confirmar exclusão', okLabel = 'Excluir', okColor = '#ff5c8f') {
+    function confirmar(mensagem, callback, titulo = 'Confirmar exclusão', okLabel = 'Excluir', okColor = '#d98477') {
         document.getElementById('modalConfirmMsg').textContent = mensagem;
         document.getElementById('modalConfirmTitle').textContent = titulo;
         const btn  = document.getElementById('modalConfirmOkBtn');
@@ -573,25 +573,25 @@
         btn.textContent = okLabel;
         btn.style.background = okColor;
         // Ícone e cor conforme tipo
-        if (okColor === '#5aa9f0') {
-            icon.style.background = 'rgba(90,169,240,0.12)';
-            icon.style.borderColor = 'rgba(90,169,240,0.25)';
-            icon.style.color = '#5aa9f0';
+        if (okColor === '#8fa7bc') {
+            icon.style.background = 'rgba(143,167,188,0.12)';
+            icon.style.borderColor = 'rgba(143,167,188,0.25)';
+            icon.style.color = '#8fa7bc';
             icon.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:28px;height:28px;"><polyline points="9 18 15 12 9 6"/><polyline points="15 18 21 12 15 6"/></svg>';
         } else if (okColor === 'var(--ambar)') {
             icon.style.background = 'rgba(230,126,34,0.12)';
             icon.style.borderColor = 'rgba(230,126,34,0.25)';
             icon.style.color = 'var(--ambar)';
             icon.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:28px;height:28px;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>';
-        } else if (okColor === '#3dff94' || okColor === '#3dff94') {
-            icon.style.background = 'rgba(61,255,148,0.12)';
-            icon.style.borderColor = 'rgba(61,255,148,0.25)';
-            icon.style.color = '#3dff94';
+        } else if (okColor === '#93b89a' || okColor === '#93b89a') {
+            icon.style.background = 'rgba(147,184,154,0.12)';
+            icon.style.borderColor = 'rgba(147,184,154,0.25)';
+            icon.style.color = '#93b89a';
             icon.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:28px;height:28px;"><polyline points="20 6 9 17 4 12"/></svg>';
         } else {
-            icon.style.background = 'rgba(255,92,143,0.12)';
-            icon.style.borderColor = 'rgba(255,92,143,0.25)';
-            icon.style.color = '#ff5c8f';
+            icon.style.background = 'rgba(217,132,119,0.12)';
+            icon.style.borderColor = 'rgba(217,132,119,0.25)';
+            icon.style.color = '#d98477';
             icon.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:28px;height:28px;"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
         }
         _confirmCallback = callback;
@@ -1025,11 +1025,11 @@
         if (totalTopEl) totalTopEl.textContent = formatarMoeda(total);
         if (statusEl) {
             if (Math.abs(diferenca) < 0.01) {
-                statusEl.innerHTML = '<span class="soma-ok" style="font-size:12px;color:#3dff94;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:11px;height:11px;vertical-align:-1px;margin-right:2px"><polyline points="20 6 9 12 4 12"/><polyline points="20 6 9 20 4 12"/></svg> Valores corretos</span>';
-                if (somaTopEl) { somaTopEl.style.color = '#3dff94'; }
+                statusEl.innerHTML = '<span class="soma-ok" style="font-size:12px;color:#93b89a;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:11px;height:11px;vertical-align:-1px;margin-right:2px"><polyline points="20 6 9 12 4 12"/><polyline points="20 6 9 20 4 12"/></svg> Valores corretos</span>';
+                if (somaTopEl) { somaTopEl.style.color = '#93b89a'; }
             } else {
-                statusEl.innerHTML = `<span style="color:#ff5c8f;font-size:12px;">Diferença: ${formatarMoeda(diferenca)}</span>`;
-                if (somaTopEl) { somaTopEl.style.color = '#ff5c8f'; }
+                statusEl.innerHTML = `<span style="color:#d98477;font-size:12px;">Diferença: ${formatarMoeda(diferenca)}</span>`;
+                if (somaTopEl) { somaTopEl.style.color = '#d98477'; }
             }
         }
     }
@@ -1594,7 +1594,7 @@
                 salvarDados();
                 renderizar();
             },
-            'Adiar Despesa', 'Adiar', '#5aa9f0'
+            'Adiar Despesa', 'Adiar', '#8fa7bc'
         );
     }
 
@@ -1623,13 +1623,13 @@
 
         const body = document.getElementById('modalEditarBody');
         body.innerHTML = `
-            <div class="info-box" style="background:rgba(61,255,148,0.08);border-color:rgba(61,255,148,0.3)">
+            <div class="info-box" style="background:rgba(147,184,154,0.08);border-color:rgba(147,184,154,0.3)">
                 Este valor vale <strong>só para este mês</strong>. Os outros meses (passados e futuros) não são alterados.
             </div>
             <div class="info-box">
                 <strong>${item.descricao}</strong><br>
                 <small>Valor padrão: ${formatarMoeda(valorOriginal)}</small>
-                ${diferenca !== 0 ? `<br><small style="color: ${diferenca > 0 ? '#ff5c8f' : '#3dff94'};">Diferença atual: ${diferenca > 0 ? '+' : ''}${formatarMoeda(diferenca)}</small>` : ''}
+                ${diferenca !== 0 ? `<br><small style="color: ${diferenca > 0 ? '#d98477' : '#93b89a'};">Diferença atual: ${diferenca > 0 ? '+' : ''}${formatarMoeda(diferenca)}</small>` : ''}
             </div>
             <div class="form-group">
                 <label>Novo Valor (apenas para este mês)</label>
@@ -2101,7 +2101,7 @@
 
         const body = document.getElementById('modalEditarBody');
         body.innerHTML = `
-            <div style="background:var(--s3);border:1px solid rgba(61,255,148,0.15);border-radius:10px;padding:14px;margin-bottom:18px;">
+            <div style="background:var(--s3);border:1px solid rgba(147,184,154,0.15);border-radius:10px;padding:14px;margin-bottom:18px;">
                 <div style="font-size:0.78em;color:rgba(255,255,255,0.60);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:4px;">Editando</div>
                 <div style="font-weight:600;color:var(--text,#fff);font-size:0.95em;">${parcela.descricao} — Parcela ${parcela.parcelaAtual}/${parcela.totalParcelas}</div>
                 <div style="font-size:0.8em;color:rgba(255,255,255,0.65);margin-top:3px;">
@@ -2129,7 +2129,7 @@
                     placeholder="Ex: Acréscimo de R$50 por atraso, juros de 2%...">
             </div>
 
-            <div id="previewParcela" style="background:var(--s3);border:1px solid rgba(61,255,148,0.2);border-radius:10px;padding:12px;margin-bottom:16px;font-size:0.82em;color:rgba(233,255,243,0.7);display:none;">
+            <div id="previewParcela" style="background:var(--s3);border:1px solid rgba(147,184,154,0.2);border-radius:10px;padding:12px;margin-bottom:16px;font-size:0.82em;color:rgba(235,230,220,0.7);display:none;">
                 <div style="font-weight:600;color:var(--text,#fff);margin-bottom:4px;">Impacto no total</div>
                 <div id="previewParcelaTexto"></div>
             </div>
@@ -2455,7 +2455,7 @@
         confirmar(
             `Quitar "${nome}"? ${parcelasDoGrupo.length} parcelas pendentes. Total: ${formatarMoeda(totalRestante)}. Todas serão marcadas como pagas.`,
             () => { _doQuitarParcelas(parcelasDoGrupo, nome, totalRestante); },
-            'Quitar Dívida', 'Quitar', '#3dff94'
+            'Quitar Dívida', 'Quitar', '#93b89a'
         ); return;
 
         // (bloco movido para _doQuitarParcelas)
@@ -2497,24 +2497,24 @@
             const valorRestante = parcelasPendentes.reduce((sum, p) => sum + p.valor, 0);
             
             body.innerHTML = `
-                <div class="info-box" style="margin-bottom: 15px; padding: 15px; background: rgba(90,169,240, 0.1); border-radius: 10px; border-left: 3px solid #5aa9f0;">
+                <div class="info-box" style="margin-bottom: 15px; padding: 15px; background: rgba(143,167,188, 0.1); border-radius: 10px; border-left: 3px solid #8fa7bc;">
                     <strong style="font-size: 1.1em;">${item.descricao}</strong>
                     <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px;">
                         <div style="text-align: center;">
-                            <div style="color: rgba(233,255,243, 0.65); font-size: 0.75em; text-transform: uppercase;">Total</div>
-                            <div style="color: #5aa9f0; font-weight: 600;">${formatarMoeda(valorTotalAtual)}</div>
+                            <div style="color: rgba(235,230,220, 0.65); font-size: 0.75em; text-transform: uppercase;">Total</div>
+                            <div style="color: #8fa7bc; font-weight: 600;">${formatarMoeda(valorTotalAtual)}</div>
                         </div>
                         <div style="text-align: center;">
-                            <div style="color: rgba(233,255,243, 0.65); font-size: 0.75em; text-transform: uppercase;">Pago</div>
-                            <div style="color: #3dff94; font-weight: 600;">${formatarMoeda(valorJaPago)}</div>
+                            <div style="color: rgba(235,230,220, 0.65); font-size: 0.75em; text-transform: uppercase;">Pago</div>
+                            <div style="color: #93b89a; font-weight: 600;">${formatarMoeda(valorJaPago)}</div>
                         </div>
                         <div style="text-align: center;">
-                            <div style="color: rgba(233,255,243, 0.65); font-size: 0.75em; text-transform: uppercase;">Restante</div>
-                            <div style="color: #ff5c8f; font-weight: 600;">${formatarMoeda(valorRestante)}</div>
+                            <div style="color: rgba(235,230,220, 0.65); font-size: 0.75em; text-transform: uppercase;">Restante</div>
+                            <div style="color: #d98477; font-weight: 600;">${formatarMoeda(valorRestante)}</div>
                         </div>
                     </div>
-                    <div style="margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(233,255,243, 0.1);">
-                        <small style="color: rgba(233,255,243, 0.65);">
+                    <div style="margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(235,230,220, 0.1);">
+                        <small style="color: rgba(235,230,220, 0.65);">
                             ${parcelasPagas.length} de ${totalAtual} parcelas pagas
                         </small>
                     </div>
@@ -2536,7 +2536,7 @@
                         <label>Novo Valor Total da Dívida</label>
                         <input type="number" id="editValorTotal" step="0.01" value="${valorTotalAtual.toFixed(2)}" 
                                oninput="atualizarPreviewEdicaoParcelas()">
-                        <small style="color: rgba(233,255,243, 0.4); font-size: 0.75em;">
+                        <small style="color: rgba(235,230,220, 0.4); font-size: 0.75em;">
                             Valor já pago (${formatarMoeda(valorJaPago)}) não será alterado
                         </small>
                     </div>
@@ -2544,7 +2544,7 @@
                         <label>Quantidade de Parcelas</label>
                         <input type="number" id="editTotalParcelas" min="${parcelasPagas.length || 1}" value="${totalAtual}"
                                oninput="atualizarPreviewEdicaoParcelas()">
-                        <small style="color: rgba(233,255,243, 0.4); font-size: 0.75em;">
+                        <small style="color: rgba(235,230,220, 0.4); font-size: 0.75em;">
                             Mínimo: ${parcelasPagas.length || 1} (já pagas)
                         </small>
                     </div>
@@ -2622,7 +2622,7 @@
         const qtdPendentes = novoTotalParcelas - qtdPagas;
         
         if (valorRestante <= 0 || qtdPendentes <= 0) {
-            previewContainer.innerHTML = '<div style="color: #3dff94; text-align: center; padding: 10px;">Dívida quitada!</div>';
+            previewContainer.innerHTML = '<div style="color: #93b89a; text-align: center; padding: 10px;">Dívida quitada!</div>';
             previewContainer.style.display = 'block';
             return;
         }
@@ -3136,7 +3136,7 @@
                 renderizar();
                 mostrarStatus('Entrada removida e saldo revertido.', 'success');
             },
-            'Remover Entrada', 'Remover', '#ff5c8f'
+            'Remover Entrada', 'Remover', '#d98477'
         );
     }
 
@@ -3180,7 +3180,7 @@
             <div class="info-box warning">
                 Este pagamento <strong>NÃO</strong> reduz a dívida principal. Apenas quita os juros acumulados.
             </div>
-            <div class="info-box" style="background:rgba(255,210,63,0.1);border-color:rgba(255,210,63,0.3)">
+            <div class="info-box" style="background:rgba(217,170,88,0.1);border-color:rgba(217,170,88,0.3)">
                 <strong>Juros Acumulados:</strong> ${formatarMoeda(emp.jurosAcumulados || 0)}
             </div>
             <div class="form-row">
@@ -3306,7 +3306,7 @@
             <div class="info-box info">
                 Este pagamento <strong>REDUZ</strong> o valor da dívida principal.
             </div>
-            <div class="info-box" style="background:rgba(90,169,240,0.1);border-color:rgba(90,169,240,0.3)">
+            <div class="info-box" style="background:rgba(143,167,188,0.1);border-color:rgba(143,167,188,0.3)">
                 <strong>Saldo Devedor:</strong> ${formatarMoeda(emp.principal)}
             </div>
             <div class="form-row">
@@ -3407,7 +3407,7 @@
                 Registra o pagamento da parcela <strong>${numeroParcela}/${emp.totalParcelas}</strong>.
                 O valor é abatido do saldo devedor e a próxima parcela é avançada automaticamente.
             </div>
-            <div class="info-box" style="background:rgba(90,169,240,0.1);border-color:rgba(90,169,240,0.3)">
+            <div class="info-box" style="background:rgba(143,167,188,0.1);border-color:rgba(143,167,188,0.3)">
                 <strong>Saldo Devedor:</strong> ${formatarMoeda(emp.principal)}
             </div>
             <div class="form-row">
@@ -3775,7 +3775,7 @@
                 salvarDados(); renderizar();
                 mostrarStatus('Dívida restaurada para lista ativa', 'success');
             },
-            'Restaurar Dívida', 'Restaurar', '#3dff94'
+            'Restaurar Dívida', 'Restaurar', '#93b89a'
         );
     }
 
@@ -3882,9 +3882,9 @@
         itemEditando = { tipo: 'depositarReserva', id: id };
         const body = document.getElementById('modalEditarBody');
         body.innerHTML = `
-            <div class="info-box" style="margin-bottom: 15px; padding: 15px; background: rgba(61,255,148, 0.1); border-radius: 10px; text-align: center;">
-                <div style="font-size: 0.8em; color: rgba(233,255,243, 0.65); text-transform: uppercase;">Saldo Atual</div>
-                <div style="font-size: 1.8em; font-weight: 600; color: #3dff94;">${formatarMoeda(reserva.saldo || 0)}</div>
+            <div class="info-box" style="margin-bottom: 15px; padding: 15px; background: rgba(147,184,154, 0.1); border-radius: 10px; text-align: center;">
+                <div style="font-size: 0.8em; color: rgba(235,230,220, 0.65); text-transform: uppercase;">Saldo Atual</div>
+                <div style="font-size: 1.8em; font-weight: 600; color: #93b89a;">${formatarMoeda(reserva.saldo || 0)}</div>
             </div>
             <div class="form-row">
                 <div class="form-group">
@@ -3898,7 +3898,7 @@
             </div>
             <div class="form-buttons">
                 <button class="btn-cancelar" onclick="fecharModal('modalEditar')">Cancelar</button>
-                <button class="btn-salvar" style="background: linear-gradient(135deg, #3dff94 0%, #3dff94 100%);" onclick="confirmarDeposito()">Depositar</button>
+                <button class="btn-salvar" style="background: linear-gradient(135deg, #93b89a 0%, #93b89a 100%);" onclick="confirmarDeposito()">Depositar</button>
             </div>
         `;
         document.querySelector('#modalEditar .modal-header h3').textContent = 'Depositar em ' + reserva.descricao;
@@ -3941,9 +3941,9 @@
         itemEditando = { tipo: 'retirarReserva', id: id };
         const body = document.getElementById('modalEditarBody');
         body.innerHTML = `
-            <div class="info-box" style="margin-bottom: 15px; padding: 15px; background: rgba(61,255,148, 0.1); border-radius: 10px; text-align: center;">
-                <div style="font-size: 0.8em; color: rgba(233,255,243, 0.65); text-transform: uppercase;">Saldo Disponível</div>
-                <div style="font-size: 1.8em; font-weight: 600; color: #3dff94;">${formatarMoeda(reserva.saldo || 0)}</div>
+            <div class="info-box" style="margin-bottom: 15px; padding: 15px; background: rgba(147,184,154, 0.1); border-radius: 10px; text-align: center;">
+                <div style="font-size: 0.8em; color: rgba(235,230,220, 0.65); text-transform: uppercase;">Saldo Disponível</div>
+                <div style="font-size: 1.8em; font-weight: 600; color: #93b89a;">${formatarMoeda(reserva.saldo || 0)}</div>
             </div>
             <div class="form-row">
                 <div class="form-group">
@@ -3957,7 +3957,7 @@
             </div>
             <div class="form-buttons">
                 <button class="btn-cancelar" onclick="fecharModal('modalEditar')">Cancelar</button>
-                <button class="btn-salvar" style="background: linear-gradient(135deg, #ff2e74 0%, #ff5c8f 100%);" onclick="confirmarRetirada()">Retirar</button>
+                <button class="btn-salvar" style="background: linear-gradient(135deg, #d98477 0%, #d98477 100%);" onclick="confirmarRetirada()">Retirar</button>
             </div>
         `;
         document.querySelector('#modalEditar .modal-header h3').textContent = 'Retirar de ' + reserva.descricao;
@@ -4041,7 +4041,7 @@
 
     /* Botão de comprovante — só renderiza se o lançamento tiver anexo */
     function btnComprovante(fn, id) {
-        return `<button class="acc-delete-btn btn-comprovante" onclick="event.stopPropagation();${fn}('${id}')" title="Ver comprovante" style="color:rgba(61,255,148,0.75);">
+        return `<button class="acc-delete-btn btn-comprovante" onclick="event.stopPropagation();${fn}('${id}')" title="Ver comprovante" style="color:rgba(147,184,154,0.75);">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px;">
                 <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/>
             </svg>
@@ -4063,7 +4063,7 @@
         const bordaL  = opts.vencido ? '3px solid var(--red)' : opts.pago ? '3px solid var(--green)' : '3px solid transparent';
         const progBar = opts.progresso !== undefined ? `
             <div class="desp-prog-wrap">
-                <div class="desp-prog-bar" style="width:${opts.progresso}%;background:#3dff94"></div>
+                <div class="desp-prog-bar" style="width:${opts.progresso}%;background:#93b89a"></div>
             </div>` : '';
 
         // ── LINHA DESKTOP ──
@@ -4171,7 +4171,7 @@
             : _erros.map((e,i) => `
                 <div style="border-bottom:1px solid rgba(255,255,255,0.06);padding:12px 0;">
                     <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
-                        <span style="background:rgba(255,92,143,0.15);color:#ff5c8f;padding:2px 8px;border-radius:6px;font-size:0.7em;font-weight:700;">#${_erros.length - i}</span>
+                        <span style="background:rgba(217,132,119,0.15);color:#d98477;padding:2px 8px;border-radius:6px;font-size:0.7em;font-weight:700;">#${_erros.length - i}</span>
                         <span style="color:rgba(255,255,255,0.4);font-size:0.7em;">${e.ts} ${e.local ? '· ' + e.local : ''} ${e.linha ? 'L' + e.linha : ''}</span>
                     </div>
                     <div style="color:#ffffff;font-size:0.85em;font-weight:600;margin-bottom:4px;">${e.msg}</div>
@@ -4179,10 +4179,10 @@
                 </div>`).join('');
 
         modal.innerHTML = `
-            <div style="background:#0e0e0e;border:1px solid rgba(255,92,143,0.3);border-radius:16px;max-width:720px;margin:0 auto;padding:24px;">
+            <div style="background:#0e0e0e;border:1px solid rgba(217,132,119,0.3);border-radius:16px;max-width:720px;margin:0 auto;padding:24px;">
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
                     <div>
-                        <h2 style="color:#ff5c8f;font-size:0.9em;font-weight:800;text-transform:uppercase;letter-spacing:2px;margin:0;">
+                        <h2 style="color:#d98477;font-size:0.9em;font-weight:800;text-transform:uppercase;letter-spacing:2px;margin:0;">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;vertical-align:-2px;margin-right:6px;"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
                             Log de Erros ZARA
                         </h2>
@@ -4190,7 +4190,7 @@
                     </div>
                     <div style="display:flex;gap:8px;">
                         <button onclick="_erros.length=0;_atualizarBadgeErros();abrirLogErros();" style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);color:rgba(255,255,255,0.6);padding:6px 12px;border-radius:8px;font-size:0.75em;cursor:pointer;">Limpar</button>
-                        <button onclick="document.getElementById('zara-log-modal').style.display='none'" style="background:rgba(255,92,143,0.1);border:1px solid rgba(255,92,143,0.3);color:#ff5c8f;padding:6px 12px;border-radius:8px;font-size:0.75em;cursor:pointer;">Fechar</button>
+                        <button onclick="document.getElementById('zara-log-modal').style.display='none'" style="background:rgba(217,132,119,0.1);border:1px solid rgba(217,132,119,0.3);color:#d98477;padding:6px 12px;border-radius:8px;font-size:0.75em;cursor:pointer;">Fechar</button>
                     </div>
                 </div>
                 <div style="max-height:60vh;overflow-y:auto;">${rows}</div>
@@ -4327,7 +4327,7 @@
                 <td class="rec-data acc-mobile-meta">${formatarData(r.data)}</td>
                 <td class="rec-valor ${r.recebido?'valor-positivo':'valor-pendente'}">${formatarMoeda(r.valor)}</td>
                 <td class="rec-acoes" onclick="event.stopPropagation()">
-                    <button class="acc-delete-btn" onclick="editarReceita(${r.id})" title="Editar" style="color:rgba(61,255,148,0.7);">
+                    <button class="acc-delete-btn" onclick="editarReceita(${r.id})" title="Editar" style="color:rgba(147,184,154,0.7);">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:14px;height:14px;"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
                     </button>
                     <button class="acc-delete-btn" onclick="deletarReceita(${r.id},${r.modeloId||'null'},${!!r.recorrente})" title="Excluir">
@@ -4350,7 +4350,7 @@
                 <td class="rec-data acc-mobile-meta">${formatarData(r.data)}</td>
                 <td class="rec-valor ${r.recebido?'valor-positivo':'valor-pendente'}">${formatarMoeda(r.valor)}</td>
                 <td class="rec-acoes" onclick="event.stopPropagation()">
-                    <button class="acc-delete-btn" onclick="editarReceita(${r.id})" title="Editar" style="color:rgba(61,255,148,0.7);">
+                    <button class="acc-delete-btn" onclick="editarReceita(${r.id})" title="Editar" style="color:rgba(147,184,154,0.7);">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:14px;height:14px;"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
                     </button>
                     <button class="acc-delete-btn" onclick="deletarReceita(${r.id})" title="Excluir">
@@ -4430,10 +4430,10 @@
                     (atual?.sit === 'pago-fora' ? `<span class="badge parcela">paga em ${nomeMesCurto(mesDe(atual.dataPagamento))}</span>` : '');
 
                 const acoes = `
-                    ${atual ? `<button class="acc-delete-btn" onclick="editarValorInstancia(${atual.id},'fixa')" title="Editar valor deste mês" style="color:rgba(61,255,148,0.6);">
+                    ${atual ? `<button class="acc-delete-btn" onclick="editarValorInstancia(${atual.id},'fixa')" title="Editar valor deste mês" style="color:rgba(147,184,154,0.6);">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:15px;height:15px;"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
                     </button>` : ''}
-                    <button class="acc-delete-btn" onclick="editarDespesaFixaModelo(${ref.modeloId})" title="Editar modelo" style="color:rgba(61,255,148,0.6);">
+                    <button class="acc-delete-btn" onclick="editarDespesaFixaModelo(${ref.modeloId})" title="Editar modelo" style="color:rgba(147,184,154,0.6);">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:15px;height:15px;"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
                     </button>
                     ${atual && atual.comprovante ? btnComprovante('verComprovanteFixa', atual.id) : ''}
@@ -4454,7 +4454,7 @@
                                 <div style="display:flex;align-items:center;gap:6px;">
                                     <div class="parcela-valor-txt">${formatarMoeda(d.valor)}</div>
                                     ${!d.pago ? `<button onclick="event.stopPropagation();adiarDespesaAtrasada('${d.id}','${mesOrig}')" title="Adiar para o próximo mês"
-                                        style="background:rgba(90,169,240,0.12);border:1px solid rgba(90,169,240,0.3);border-radius:6px;color:#5dade2;padding:3px 6px;cursor:pointer;font-size:0.7em;font-weight:700;display:flex;align-items:center;gap:3px;white-space:nowrap;">
+                                        style="background:rgba(143,167,188,0.12);border:1px solid rgba(143,167,188,0.3);border-radius:6px;color:#8fa7bc;padding:3px 6px;cursor:pointer;font-size:0.7em;font-weight:700;display:flex;align-items:center;gap:3px;white-space:nowrap;">
                                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:10px;height:10px;"><polyline points="9 18 15 12 9 6"/><polyline points="15 18 21 12 15 6"/></svg>
                                         Adiar
                                     </button>` : ''}
@@ -4584,7 +4584,7 @@
                     <td class="acc-valor-total acc-mobile-valor" style="text-align:right;">${formatarMoeda(valorTotal)}</td>
                     <td>
                         <div style="display:flex;gap:4px;" onclick="event.stopPropagation()">
-                            <button class="acc-delete-btn" onclick="editarDespesaParcelada(${primeiraParcela.grupoParcelaId || primeiraParcela.id})" title="Editar descrição/categoria (todas as parcelas)" style="color:rgba(61,255,148,0.6);">
+                            <button class="acc-delete-btn" onclick="editarDespesaParcelada(${primeiraParcela.grupoParcelaId || primeiraParcela.id})" title="Editar descrição/categoria (todas as parcelas)" style="color:rgba(147,184,154,0.6);">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px;"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
                             </button>
                             <button class="acc-delete-btn" onclick="deletarTodasParcelas(${primeiraParcela.id})" title="Excluir">
@@ -4707,7 +4707,7 @@
                     </div>
                     <div class="desp-card-acoes">
                         <button type="button" class="card-abrir" onclick="var el=document.getElementById('${detailId}');el.style.display=el.style.display==='none'?'block':'none'">Ver parcelas</button>
-                        <button class="acc-delete-btn" onclick="editarDespesaParcelada(${prim.grupoParcelaId||prim.id})" style="color:rgba(61,255,148,0.8);" title="Editar">
+                        <button class="acc-delete-btn" onclick="editarDespesaParcelada(${prim.grupoParcelaId||prim.id})" style="color:rgba(147,184,154,0.8);" title="Editar">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:15px;height:15px;"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
                         </button>
                         <button class="acc-delete-btn" onclick="deletarTodasParcelas(${prim.id})" title="Excluir">
@@ -4936,7 +4936,7 @@
                           </span>`;
 
                     const saldoApos = isJurosGer && h.saldoJurosApos !== undefined
-                        ? `<span class="emp-hist-saldo">Juros acumulados: <strong style="color:#ff5c8f">${formatarMoeda(h.saldoJurosApos)}</strong></span>`
+                        ? `<span class="emp-hist-saldo">Juros acumulados: <strong style="color:#d98477">${formatarMoeda(h.saldoJurosApos)}</strong></span>`
                         : h.saldoApos !== undefined
                         ? `<span class="emp-hist-saldo">Saldo após: <strong>${formatarMoeda(h.saldoApos)}</strong></span>`
                         : '';
@@ -4950,7 +4950,7 @@
                         <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
                             <span class="emp-hist-valor ${isJurosGer ? 'emp-hist-valor-pend' : isJuros ? 'emp-hist-valor-juros' : 'emp-hist-valor-amort'}">${formatarMoeda(h.valor)}</span>
                             ${isJurosGer ? `
-                            <button class="emp-hist-del" onclick="event.stopPropagation();editarDataJuros('${e.id}',${e.historicoPagamentos.length - 1 - i},'${h.data}')" title="Editar data" style="color:#3dff94;">
+                            <button class="emp-hist-del" onclick="event.stopPropagation();editarDataJuros('${e.id}',${e.historicoPagamentos.length - 1 - i},'${h.data}')" title="Editar data" style="color:#93b89a;">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
                             </button>` : ''}
                             <button class="emp-hist-del" onclick="event.stopPropagation();removerHistorico('${e.id}',${e.historicoPagamentos.length - 1 - i})" title="Remover esta entrada">
@@ -4991,7 +4991,7 @@
                             <button class="acc-delete-btn btn-sangria${e.sangria ? ' ativo' : ''}" onclick="toggleSangria('${e.id}')" title="${e.sangria ? 'Desmarcar como sangria' : 'Marcar como a que está sangrando'}">
                                 <svg viewBox="0 0 24 24" fill="${e.sangria ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px;"><path d="M12 2C12 2 5 10 5 15a7 7 0 0 0 14 0c0-5-7-13-7-13z"></path></svg>
                             </button>
-                            <button class="acc-delete-btn" onclick="editarEmprestimo(${e.id})" title="Editar" style="color:rgba(61,255,148,0.6);">
+                            <button class="acc-delete-btn" onclick="editarEmprestimo(${e.id})" title="Editar" style="color:rgba(147,184,154,0.6);">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px;"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
                             </button>
                             <button class="acc-delete-btn" onclick="deletarEmprestimo(${e.id})" title="Excluir">
@@ -5087,7 +5087,7 @@
                         ${m.tipo === 'entrada' ? '+' : '-'} ${formatarMoeda(m.valor)}
                     </span>
                 </div>
-            `).join('') : '<div style="text-align: center; color: rgba(233,255,243, 0.4); padding: 10px; font-size: 0.85em;">Nenhuma movimentação</div>';
+            `).join('') : '<div style="text-align: center; color: rgba(235,230,220, 0.4); padding: 10px; font-size: 0.85em;">Nenhuma movimentação</div>';
             
             return `
                 <div class="reserva-card" id="reserva-${reserva.id}">
@@ -5350,7 +5350,7 @@
                 salvarDados();
                 mostrarStatus(`Backup restaurado: ${contarRegistros(financeiro)} registros neste aparelho`, 'success');
             },
-            'Restaurar backup', 'Restaurar', '#3dff94'
+            'Restaurar backup', 'Restaurar', '#93b89a'
         );
     }
 
@@ -5559,9 +5559,9 @@
         };
 
         const cores = {
-            success: 'rgba(30,130,70,0.96)',
-            error:   'rgba(180,45,35,0.96)',
-            info:    'rgba(30,60,100,0.96)',
+            success: 'rgba(47,84,62,0.98)',
+            error:   'rgba(128,48,44,0.98)',
+            info:    'rgba(49,58,68,0.98)',
         };
 
         const t = tipo || 'info';
