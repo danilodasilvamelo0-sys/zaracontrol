@@ -13,24 +13,26 @@
 
         body {
             min-height:100vh; min-height:100svh;
-            display:grid; grid-template-columns:minmax(0, 1.15fr) minmax(0, 1fr);
             background:var(--bg); color:var(--texto);
             font-family:'Archivo', system-ui, sans-serif;
         }
 
-        main { display:flex; flex-direction:column; justify-content:space-between; gap:48px; padding:clamp(32px, 6vh, 64px) clamp(24px, 6vw, 96px); }
+        main {
+            display:flex; flex-direction:column; justify-content:space-between; gap:48px;
+            max-width:1360px; min-height:100vh; min-height:100svh; margin:0 auto; padding:clamp(32px, 6vh, 64px) clamp(24px, 6vw, 96px);
+        }
 
         h1 {
             margin:auto 0; margin-left:-0.04em;
-            font:400 clamp(5rem, 15vw, 15.5rem)/0.9 'Baskervville', Baskerville, Georgia, serif; letter-spacing:-0.02em;
+            font:400 clamp(5rem, 17vw, 15rem)/0.9 'Baskervville', Baskerville, Georgia, serif; letter-spacing:0.015em;
         }
 
+        nav { display:grid; grid-template-columns:1fr 1fr; gap:clamp(32px, 5vw, 72px); }
         nav a {
             display:grid; grid-template-columns:minmax(0, 1fr) auto; align-items:center; gap:4px 24px;
-            padding:24px 0; border-top:1px solid var(--linha);
+            padding:28px 0; border-top:1px solid var(--linha);
             color:var(--texto); text-decoration:none; transition:border-color 0.25s;
         }
-        nav a:last-child { border-bottom:1px solid var(--linha); }
         .nome { display:block; font:400 clamp(1.7rem, 2.6vw, 2.4rem)/1.15 'Baskervville', Baskerville, Georgia, serif; letter-spacing:-0.01em; }
         .desc { display:block; margin-top:4px; color:var(--apagado); }
         nav svg { width:28px; height:28px; fill:none; stroke:var(--apagado); stroke-width:1.25; transition:transform 0.25s ease-out, stroke 0.25s; }
@@ -43,23 +45,12 @@
 
         footer { font-size:0.875rem; color:var(--apagado); }
 
-        /* ── O TERNO ── */
-        .terno { position:sticky; top:0; height:100vh; height:100svh; overflow:hidden; background:#0f1012; }
-        .terno > svg { display:block; width:100%; height:100%; }
-        /* Luz de lampião varrendo o tecido devagar */
-        .terno::after {
-            content:''; position:absolute; inset:-30%; pointer-events:none;
-            background:radial-gradient(circle at 42% 38%, rgba(255,226,180,0.10), transparent 34%, rgba(8,9,11,0.62) 66%);
-            animation:luz 16s ease-in-out infinite alternate;
-        }
-        @keyframes luz { from { transform:translate(-9%, -6%); } to { transform:translate(11%, 7%); } }
-
         @media (max-width:768px) {
-            body { grid-template-columns:1fr; grid-template-rows:42svh auto; }
-            .terno { order:-1; position:relative; height:auto; }
             main { gap:28px; padding:28px 20px 24px; }
-            h1 { margin:0 0 0 -0.04em; font-size:30vw; }
-            nav a { padding:18px 0; }
+            h1 { font-size:28vw; }
+            nav { grid-template-columns:1fr; gap:0; }
+            nav a { padding:22px 0; }
+            nav a:last-child { border-bottom:1px solid var(--linha); }
         }
         @media (prefers-reduced-motion:reduce) { *, *::after { animation:none !important; transition:none !important; } }
     </style>
@@ -80,56 +71,5 @@
     <footer>ZARA &copy; 2026</footer>
 </main>
 
-<div class="terno" aria-hidden="true">
-    <svg viewBox="0 0 800 1000" preserveAspectRatio="xMidYMin slice">
-        <defs>
-            <!-- Espinha de peixe: duas colunas de fios em diagonal, desencontradas -->
-            <path id="fio" d="M-2 10L10 -2M-2 16L10 4M-2 4L4 -2M4 16L10 10M10 1L22 13M10 -5L22 7M10 7L19 16M16 -5L22 1" fill="none" stroke-width="1.7"/>
-            <pattern id="paleto" width="20" height="6" patternUnits="userSpaceOnUse" patternTransform="scale(0.9)"><rect width="20" height="6" fill="#1c1f23"/><use href="#fio" stroke="#33383f"/></pattern>
-            <pattern id="lapela" width="20" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(24) scale(0.9)"><rect width="20" height="6" fill="#23272c"/><use href="#fio" stroke="#3f454d"/></pattern>
-            <pattern id="gola" width="20" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-38) scale(0.9)"><rect width="20" height="6" fill="#202428"/><use href="#fio" stroke="#3a4047"/></pattern>
-            <pattern id="colete" width="20" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-7) scale(0.72)"><rect width="20" height="6" fill="#24262a"/><use href="#fio" stroke="#3b3e43"/></pattern>
-            <linearGradient id="camisa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8f8b82"/><stop offset="0.3" stop-color="#ddd7ca"/><stop offset="1" stop-color="#a7a297"/></linearGradient>
-            <linearGradient id="gravata" x1="0" x2="1"><stop offset="0" stop-color="#3d1719"/><stop offset="0.45" stop-color="#6b2a2b"/><stop offset="1" stop-color="#331315"/></linearGradient>
-            <filter id="sombra" x="-20%" y="-10%" width="140%" height="120%"><feDropShadow dx="0" dy="8" stdDeviation="11" flood-color="#000" flood-opacity="0.75"/></filter>
-            <g id="botao"><circle r="11" fill="#0f1012"/><circle r="8.5" fill="#2b2622" stroke="#5a4c3c"/><path d="M-2.5 -2.5h.1M2.5 -2.5h.1M-2.5 2.5h.1M2.5 2.5h.1" stroke="#0b0b0c" stroke-width="2.4" stroke-linecap="round"/></g>
-            <g id="frente">
-                <path d="M-40 -20H190C214 210 292 470 342 742C348 820 326 920 290 1040H-40Z" fill="url(#paleto)"/>
-                <path d="M182 -20H262C250 180 300 470 342 742C262 640 150 480 92 306L188 262Z" fill="url(#lapela)" stroke="#0d0e10" stroke-width="1.5"/>
-                <path d="M120 -20H262C254 60 250 150 252 232L188 262L98 214Z" fill="url(#gola)" stroke="#0d0e10" stroke-width="1.5"/>
-            </g>
-        </defs>
-
-        <path d="M220 -20H580V520H220Z" fill="url(#camisa)"/>
-        <path d="M366 118L434 118L452 560H348Z" fill="url(#gravata)" filter="url(#sombra)"/>
-        <!-- Colete -->
-        <g filter="url(#sombra)">
-            <path d="M560 -20L408 462L418 1040H800V-20Z" fill="url(#colete)"/>
-            <path d="M240 -20L408 462L418 1040H0V-20Z" fill="url(#colete)" stroke="#101113" stroke-width="1.5"/>
-        </g>
-        <use href="#botao" x="396" y="516"/><use href="#botao" x="398" y="606"/><use href="#botao" x="400" y="696"/><use href="#botao" x="402" y="786"/><use href="#botao" x="404" y="876"/>
-        <!-- Corrente do relógio -->
-        <g fill="none" stroke-linecap="round">
-            <path d="M398 608C404 690 470 726 540 664" stroke="#0a0a0b" stroke-width="7" opacity="0.5" transform="translate(0 6)"/>
-            <path d="M398 608C404 690 470 726 540 664" stroke="#c6a26b" stroke-width="5.5" stroke-dasharray="5 7"/>
-            <path d="M398 608C404 690 470 726 540 664" stroke="#8a6c40" stroke-width="2"/>
-        </g>
-        <!-- Colarinho de pontas redondas, com barra -->
-        <g filter="url(#sombra)" fill="#e6e0d3">
-            <path d="M262 -20L398 84C392 150 372 196 340 204C304 210 270 120 250 -20Z"/>
-            <path d="M538 -20L402 84C408 150 428 196 460 204C496 210 530 120 550 -20Z"/>
-        </g>
-        <path d="M372 88C388 80 412 80 428 88L418 148C408 156 392 156 382 148Z" fill="url(#gravata)"/>
-        <path d="M352 158H448" stroke="#c6a26b" stroke-width="4" stroke-linecap="round"/>
-        <!-- Paletó -->
-        <use href="#frente" filter="url(#sombra)"/>
-        <use href="#frente" transform="matrix(-1 0 0 1 800 0)" filter="url(#sombra)"/>
-        <!-- Lenço -->
-        <g transform="translate(145 84) scale(0.85)">
-        <path d="M612 470L634 424L656 452L684 412L716 466Z" fill="#d6d0c3"/><path d="M634 424L642 468M684 412L672 468" stroke="#9b968b" stroke-width="1.5"/>
-        <path d="M600 474L726 462L727 486L602 498Z" fill="url(#lapela)" stroke="#0d0e10" stroke-width="1.5"/>
-        </g>
-    </svg>
-</div>
 </body>
 </html>
