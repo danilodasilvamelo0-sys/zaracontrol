@@ -40,7 +40,7 @@ function toast(msg, tipo) {
         error:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>',
         info:    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>',
     };
-    const cores = { success:'rgba(30,130,70,0.96)', error:'rgba(180,45,35,0.96)', info:'rgba(30,60,100,0.96)' };
+    const cores = { success:'rgba(47,84,62,0.98)', error:'rgba(128,48,44,0.98)', info:'rgba(49,58,68,0.98)' };
     el.innerHTML = (icones[tipo||'info']||icones.info) + `<span>${msg}</span>`;
     el.style.background = cores[tipo||'info'];
     el.style.opacity = '1'; el.style.transform = 'translateY(0)';
