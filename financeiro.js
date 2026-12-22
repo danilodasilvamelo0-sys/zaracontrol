@@ -198,7 +198,7 @@
 
     function emprestimosDoMes(key) {
         const hoje = hojeISO();
-        const r = { parcelas: [], pagamentos: [], jurosPendentes: [], atraso: 0,
+        const r = { abertas: [], atraso: 0,
                     pagoJuros: 0, pagoAmortizacao: 0, pagoParcelas: 0, parcelasPendentes: 0, jurosDoMes: 0 };
         (financeiro.emprestimos || []).forEach(e => {
             // Pagamentos feitos (inclui dívidas já quitadas)
@@ -206,7 +206,6 @@
                 if (h.tipo === 'juros_gerado' || h.tipo === 'cancelamento') return;
                 const data = h.dataPagamento || h.data;
                 if (mesDe(data) !== key) return;
-                r.pagamentos.push({ data, valor: h.valor || 0, descricao: e.descricao });
                 if (h.tipo === 'juros') r.pagoJuros += h.valor || 0;
                 else if (h.tipo === 'parcela') r.pagoParcelas += h.valor || 0;
                 else r.pagoAmortizacao += h.valor || 0;
@@ -220,15 +219,16 @@
                 for (let i = 0; i < restam; i++) {
                     const data = dataNoMes(ano, mes + i, e.diaVencimento || dia);
                     if (mesDe(data) > key) break;
-                    if (mesDe(data) === key) {
-                        r.parcelasPendentes += e.valorParcela || 0;
-                        r.parcelas.push({ data, valor: e.valorParcela || 0, descricao: e.descricao });
-                    } else if (data < hoje) r.atraso += e.valorParcela || 0;
+                    if (mesDe(data) === key) r.parcelasPendentes += e.valorParcela || 0;
+                    else if (data < hoje) r.atraso += e.valorParcela || 0;
+                    else continue;
+                    r.abertas.push({ data, valor: e.valorParcela || 0, descricao: e.descricao, pagar: `abrirModalPagarParcela('${e.id}')` });
                 }
             }
 
             // Juros gerados e não pagos: contam só no mês em que foram gerados
             let aberto = e.jurosAcumulados || 0;
+            const juros = (data, valor) => r.abertas.push({ data, valor, descricao: `Juros: ${e.descricao}`, pagar: `abrirModalPagarJuros('${e.id}')` });
             (e.historicoPagamentos || []).filter(h => h.tipo === 'juros_gerado')
                 .sort((a, b) => (a.data < b.data ? 1 : -1))
                 .forEach(h => {
@@ -237,10 +237,16 @@
                     aberto -= valor;
                     if (mesDe(h.data) === key) {
                         r.jurosDoMes += valor;
-                        r.jurosPendentes.push({ data: h.data, valor, descricao: e.descricao });
-                    } else if (mesDe(h.data) < key) r.atraso += valor;
+                        juros(h.data, valor);
+                    } else if (mesDe(h.data) < key) {
+                        r.atraso += valor;
+                        juros(h.data, valor);
+                    }
                 });
-            if (aberto > 0.005 && key >= mesDe(hoje)) r.atraso += aberto; // saldo antigo, sem data
+            if (aberto > 0.005 && key >= mesDe(hoje)) { // saldo antigo, sem data
+                r.atraso += aberto;
+                juros('', aberto);
+            }
         });
         r.pago = r.pagoJuros + r.pagoAmortizacao + r.pagoParcelas;
         r.pendente = r.parcelasPendentes + r.jurosDoMes;
@@ -267,6 +273,45 @@
         c.atraso = t.reduce((s, x) => s + x.atraso, 0);
         c.total = c.pago + c.pendente;
         return c;
+    }
+
+    // Tudo o que falta pagar, do vencimento mais antigo ao mais novo. A soma é sempre pendente + atraso.
+    function listaAPagar(contas) {
+        const abertas = (lista, acao) => lista.filter(x => x.sit === 'pendente' || x.sit === 'atraso')
+            .map(({ d }) => ({ data: d.data || '', valor: d.valor || 0, pagar: `${acao}('${d.id}')`,
+                descricao: d.descricao + (d.totalParcelas ? ` ${d.parcelaAtual}/${d.totalParcelas}` : '') }));
+        const lista = [
+            ...abertas(contas.fixas, 'togglePagoFixa'),
+            ...abertas(contas.parceladas, 'togglePagoVariavel'),
+            ...abertas(contas.avulsas, 'togglePagoAvulsa'),
+            ...contas.emprestimos.abertas
+        ].sort((a, b) => a.data.localeCompare(b.data));
+        console.assert(Math.abs(lista.reduce((s, x) => s + x.valor, 0) - contas.pendente - contas.atraso) < 0.01, 'Lista A pagar não bate com os totais');
+        return lista;
+    }
+
+    function prazo(data) {
+        if (!data) return 'sem data';
+        const dias = Math.round((Date.parse(data.substring(0, 10)) - Date.parse(hojeISO())) / 86400000);
+        if (dias === 0) return 'hoje';
+        if (Math.abs(dias) === 1) return dias > 0 ? 'amanhã' : 'ontem';
+        return dias > 0 ? `em ${dias} dias` : `há ${-dias} dias`;
+    }
+
+    function renderizarAPagar(contas) {
+        const lista = listaAPagar(contas), hoje = hojeISO(), VISIVEIS = 6;
+        const linha = x => `<div class="pagar-linha${!x.data || x.data.substring(0, 10) < hoje ? ' vencida' : ''}">
+            <span class="pagar-prazo">${prazo(x.data)}<small>${x.data ? formatarData(x.data) : ''}</small></span>
+            <span class="pagar-nome">${x.descricao}</span>
+            <span class="pagar-valor">${formatarMoeda(x.valor)}</span>
+            <button type="button" class="btn-status" onclick="${x.pagar}">Pagar</button>
+        </div>`;
+        const resto = lista.slice(VISIVEIS), aberto = document.querySelector('#aPagarLista details')?.open;
+        document.getElementById('subtotalAPagar').innerHTML = lista.length
+            ? `<span class="sub-total">${lista.length} ${lista.length === 1 ? 'conta' : 'contas'}: ${formatarMoeda(contas.pendente + contas.atraso)}</span>` : '';
+        document.getElementById('aPagarLista').innerHTML = !lista.length ? '<div class="empty-state">Nada a pagar neste mês</div>'
+            : lista.slice(0, VISIVEIS).map(linha).join('') + (resto.length
+                ? `<details class="quitadas"${aberto ? ' open' : ''}><summary>Mais ${resto.length} ${resto.length === 1 ? 'conta' : 'contas'}</summary>${resto.map(linha).join('')}</details>` : '');
     }
 
     const nomeMesCurto = key => {
@@ -4187,9 +4232,8 @@
         const totalPago = contas.pago;
         const saldoDisponivel = receitaRecebida - totalPago;
 
-        // KPI 4: % Comprometido
-        const pct = v => receitaTotalMes > 0 ? Math.round(v / receitaTotalMes * 100) : 0;
-        const percentComprometido = pct(despesasTotaisMes);
+        // Quanto da renda do mês as despesas ocupam
+        const percentComprometido = receitaTotalMes > 0 ? Math.round(despesasTotaisMes / receitaTotalMes * 100) : 0;
 
         // KPI 5: Economizado (total em reservas)
         const totalEconomizado = (financeiro.economias || []).reduce((s, e) => s + (e.saldo !== undefined ? e.saldo : (e.valor || 0)), 0);
@@ -4201,116 +4245,26 @@
         
         // KPI 1: Receita Total — detalhes por fonte
         document.getElementById('kpiReceita').textContent = formatarMoeda(receitaTotalMes);
-        const receitaDetalhe = document.getElementById('kpiReceitaDetalhe');
-        const recFixasList = receitasMes.map(r =>
-            `<span style="display:flex;justify-content:space-between;gap:8px;">
-                <span style="color:${r.recebido?'#3dff94':'inherit'}">${r.descricao || 'Receita'}</span>
-                <span style="font-weight:600;">${formatarMoeda(r.valor)}</span>
-            </span>`
-        ).join('');
-        const recVarList = receitasVariaveisMesArr.map(r =>
-            `<span style="display:flex;justify-content:space-between;gap:8px;">
-                <span style="color:${r.recebido?'#3dff94':'inherit'}">${r.descricao || 'Variável'}</span>
-                <span style="font-weight:600;">${formatarMoeda(r.valor)}</span>
-            </span>`
-        ).join('');
-        receitaDetalhe.innerHTML =
-            (recFixasList || recVarList
-                ? (recFixasList + recVarList)
-                : '<span>Sem receitas no mês</span>') +
-            (receitaPendente > 0
-                ? `<span style="color:var(--ambar);margin-top:4px;display:block;">A receber: ${formatarMoeda(receitaPendente)}</span>`
-                : `<span style="color:#3dff94;margin-top:4px;display:block;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:12px;height:12px;vertical-align:-1px;margin-right:3px"><polyline points="20 6 9 17 4 12"/></svg> Tudo recebido</span>`);
-
-        // KPI 2: Despesas Totais — breakdown por tipo com pago/pendente
+        // KPI 2: Despesas Totais
         document.getElementById('kpiDespesas').textContent = formatarMoeda(despesasTotaisMes);
         const linhaKpi = (nome, valor, cor, divisor) =>
             `<span class="${divisor ? 'kpi-divisor' : ''}"${cor ? ` style="color:var(--${cor})"` : ''}><span>${nome}</span><span style="font-weight:600;">${formatarMoeda(valor)}</span></span>`;
         const seTem = (nome, valor, cor, divisor) => valor > 0.005 ? linhaKpi(nome, valor, cor, divisor) : '';
         const linhaAtraso = seTem('Em atraso (fora do total)', contas.atraso, 'red', true);
+        document.getElementById('kpiReceitaDetalhe').innerHTML =
+            linhaKpi('Recebido', receitaRecebida, 'green') + seTem('A receber', receitaPendente, 'ambar');
+        const corRenda = percentComprometido <= 60 ? 'green' : percentComprometido <= 80 ? 'ambar' : 'red';
         document.getElementById('kpiDespesasDetalhe').innerHTML =
-            seTem('Fixas', contas.tFixas.total) +
-            seTem('Parceladas', contas.tParceladas.total) +
-            seTem('Variáveis', contas.tAvulsas.total) +
-            seTem('Parcelas de empréstimo', contasEmp.pagoParcelas + contasEmp.parcelasPendentes) +
-            seTem('Amortização', contasEmp.pagoAmortizacao) +
-            seTem('Juros', contasEmp.pagoJuros + contasEmp.jurosDoMes) +
-            linhaKpi('Pago', contas.pago, 'green', true) +
-            linhaKpi('Pendente', contas.pendente, 'ambar') +
-            linhaAtraso;
+            linhaKpi('Pago', contas.pago, 'green') +
+            seTem('Pendente', contas.pendente, 'ambar') +
+            (receitaTotalMes > 0 ? `<span style="color:var(--${corRenda})"><span>Da renda do mês</span><span style="font-weight:600;">${percentComprometido}%</span></span>` : '');
 
         // KPI 3: Saldo Disponível
         const saldoCard = document.getElementById('kpiSaldoCard');
         document.getElementById('kpiSaldo').textContent = formatarMoeda(saldoDisponivel);
-        const saldoDetalhe = document.getElementById('kpiSaldoDetalhe');
         saldoCard.classList.toggle('negativo', saldoDisponivel < 0);
-        if (saldoDisponivel >= 0) {
-            saldoDetalhe.innerHTML = `
-                <span style="display:flex;justify-content:space-between;gap:8px;">
-                    <span>Receita recebida</span>
-                    <span style="font-weight:600;color:#3dff94;">${formatarMoeda(receitaRecebida)}</span>
-                </span>
-                <span style="display:flex;justify-content:space-between;gap:8px;">
-                    <span>Total pago</span>
-                    <span style="font-weight:600;color:#ff5c8f;">-${formatarMoeda(totalPago)}</span>
-                </span>
-                ${receitaPendente > 0 ? `<span style="display:flex;justify-content:space-between;gap:8px;margin-top:4px;padding-top:4px;border-top:1px solid rgba(0,0,0,.08);">
-                    <span style="color:var(--ambar);">A receber</span>
-                    <span style="color:var(--ambar);font-weight:600;">+${formatarMoeda(receitaPendente)}</span>
-                </span>` : ''}
-            `;
-        } else {
-            saldoDetalhe.innerHTML = `
-                <span class="kpi-badge negativo">No vermelho</span>
-                <span style="display:flex;justify-content:space-between;gap:8px;margin-top:6px;">
-                    <span>Receita recebida</span>
-                    <span style="font-weight:600;">${formatarMoeda(receitaRecebida)}</span>
-                </span>
-                <span style="display:flex;justify-content:space-between;gap:8px;">
-                    <span>Total pago</span>
-                    <span style="font-weight:600;">-${formatarMoeda(totalPago)}</span>
-                </span>
-            `;
-        }
-        
-        // KPI 4: % Comprometido — breakdown do que compromete a renda
-        const comprometidoCard = document.getElementById('kpiComprometidoCard');
-        document.getElementById('kpiComprometido').textContent = `${percentComprometido}%`;
-        const badgeComprometido = document.getElementById('kpiBadgeComprometido');
-        comprometidoCard.classList.remove('atencao', 'critico');
-        if (percentComprometido <= 60) {
-            badgeComprometido.textContent = 'Saudável';
-            badgeComprometido.className = 'kpi-badge saudavel';
-        } else if (percentComprometido <= 80) {
-            badgeComprometido.textContent = 'Atenção';
-            badgeComprometido.className = 'kpi-badge atencao';
-            comprometidoCard.classList.add('atencao');
-        } else {
-            badgeComprometido.textContent = 'Crítico';
-            badgeComprometido.className = 'kpi-badge critico';
-            comprometidoCard.classList.add('critico');
-        }
-        // Adicionar breakdown por tipo abaixo do badge
-        const comprDetEl = document.getElementById('kpiComprometidoDetalhe');
-        if (comprDetEl) {
-            comprDetEl.innerHTML = `
-                <span id="kpiBadgeComprometido" class="${badgeComprometido.className}">${badgeComprometido.textContent}</span>
-                ${[['Fixas', contas.tFixas.total], ['Parceladas', contas.tParceladas.total], ['Variáveis', contas.tAvulsas.total], ['Empréstimos', contasEmp.total]]
-                    .filter(([, v]) => v > 0).map(([n, v]) => `<span><span>${n}</span><span>${pct(v)}%</span></span>`).join('')}
-            `;
-        }
+        document.getElementById('kpiSaldoDetalhe').innerHTML = linhaKpi('Recebido', receitaRecebida) + linhaKpi('Pago', totalPago);
 
-        // KPI 5: Economizado — cada reserva por nome e valor
-        document.getElementById('kpiEconomia').textContent = formatarMoeda(totalEconomizado);
-        const reservasList = (financeiro.economias || []).map(e =>
-            `<span style="display:flex;justify-content:space-between;gap:8px;">
-                <span>${e.descricao || 'Reserva'}</span>
-                <span style="font-weight:600;">${formatarMoeda(e.saldo !== undefined ? e.saldo : (e.valor||0))}</span>
-            </span>`
-        ).join('');
-        document.getElementById('kpiEconomiaDetalhe').innerHTML = reservasList ||
-            '<span style="color:rgba(255,255,255,0.55);">Nenhuma reserva ativa</span>';
-        
         // KPI 6: Previsão Fechamento — lista o que falta pagar por categoria
         const previsaoCard = document.getElementById('kpiPrevisaoCard');
         document.getElementById('kpiPrevisao').textContent = formatarMoeda(previsaoFechamento);
@@ -4320,10 +4274,11 @@
         previsaoDetalhe.innerHTML =
             (previsaoFechamento < 0 ? '<span class="kpi-badge negativo">Déficit previsto</span>'
                 : contas.pendente > 0.005 || receitaPendente > 0.005 ? '' : '<span class="kpi-badge positivo">Mês fechado</span>') +
-            linhaKpi('Saldo disponível', saldoDisponivel) +
             seTem('A receber', receitaPendente, 'green') +
             seTem('Falta pagar', contas.pendente, 'ambar') +
             linhaAtraso;
+
+        renderizarAPagar(contas);
 
         // Subtotais — formato: Pago | Total | Pendente
         const recFixasRecebidas = receitasMes.filter(r => r.recebido).reduce((s, r) => s + r.valor, 0);
@@ -4441,11 +4396,6 @@
             return (a.ref.data || '').localeCompare(b.ref.data || '');
         });
 
-        // ── Barra de progresso do mês ──
-        const totalFixas = despFixasList.length;
-        const pagasFixas = despFixasList.filter(d => d.todasPagas).length;
-        const pctMes = totalFixas > 0 ? Math.round((pagasFixas / totalFixas) * 100) : 0;
-
         // ── Agrupar por categoria ──
         const catGrupos = {};
         despFixasList.forEach(d => {
@@ -4456,16 +4406,6 @@
 
         let htmlFixas = '';
         let htmlMobileFixas = '<div class="desp-cards-wrap">';
-
-        // Barra de progresso global
-        const barraHtml = totalFixas === 0 ? '' : `<tr class="desp-prog-row"><td colspan="6">
-            <div class="desp-prog-header">
-                <span>${pagasFixas} de ${totalFixas} pagas</span>
-                <span>${pctMes}%</span>
-            </div>
-            <div class="desp-prog-track"><div class="desp-prog-fill" style="width:${pctMes}%;background:${pctMes===100?'var(--green)':'var(--gold)'}"></div></div>
-        </td></tr>`;
-        htmlFixas += barraHtml;
 
         Object.keys(catGrupos).forEach(cat => {
             // Cabeçalho de categoria
@@ -4844,8 +4784,6 @@
         // ── 1. RESUMO GERAL no topo da seção ──
         const totalDevido = emprestimosAtivos.reduce((s, e) => s + (e.principal || 0), 0);
         const custoJurosMensal = emprestimosAtivos.reduce((s, e) => s + (e.principal || 0) * ((e.taxaJuros || 0) / 100), 0);
-        const maiorTaxa = emprestimosAtivos.reduce((m, e) => Math.max(m, e.taxaJuros || 0), 0);
-        const totalJurosAcum = emprestimosAtivos.reduce((s, e) => s + (e.jurosAcumulados || 0), 0);
         const totalParcelasMes = emprestimosAtivos.filter(e => e.parcelado && e.valorParcela > 0).reduce((s, e) => s + (e.valorParcela || 0), 0);
         const resumoEl = document.getElementById('empResumoGeral');
         if (resumoEl) {
@@ -4862,22 +4800,10 @@
                         <span class="emp-resumo-label">Custo de Juros/Mês</span>
                         <span class="emp-resumo-valor ${custoJurosMensal > 0 ? 'atencao' : ''}">${formatarMoeda(custoJurosMensal)}</span>
                     </div>
-                    <div class="emp-resumo-item">
-                        <span class="emp-resumo-label">Maior Taxa</span>
-                        <span class="emp-resumo-valor ${maiorTaxa >= 10 ? 'negativo' : maiorTaxa >= 5 ? 'atencao' : ''}">${maiorTaxa}% a.m.</span>
-                    </div>
-                    <div class="emp-resumo-item">
-                        <span class="emp-resumo-label">Juros Acumulados</span>
-                        <span class="emp-resumo-valor ${totalJurosAcum > 0 ? 'atencao' : ''}">${formatarMoeda(totalJurosAcum)}</span>
-                    </div>
                     ${totalParcelasMes > 0 ? `<div class="emp-resumo-item">
                         <span class="emp-resumo-label">Parcelas/Mês</span>
                         <span class="emp-resumo-valor">${formatarMoeda(totalParcelasMes)}</span>
                     </div>` : ''}
-                    <div class="emp-resumo-item">
-                        <span class="emp-resumo-label">Contratos Ativos</span>
-                        <span class="emp-resumo-valor">${emprestimosAtivos.length}</span>
-                    </div>
                 `;
             }
         }
@@ -4974,29 +4900,6 @@
             const alertas = [];
             if (parcAtrasada) alertas.push(`<span class="emp-alert vencida"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:12px;height:12px;vertical-align:-1px;margin-right:3px"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> Parcela atrasada</span>`);
             if (parcProxima && !parcAtrasada) alertas.push(`<span class="emp-alert proxima"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:11px;height:11px;vertical-align:-1px;margin-right:3px"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg> Vence em breve</span>`);
-            if (temJurosPendentes) alertas.push(`<span class="emp-alert juros">Juros pendentes</span>`);
-            if ((e.taxaJuros || 0) >= 10) alertas.push(`<span class="emp-alert taxa-alta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:10px;height:10px;vertical-align:-1px"><circle cx="12" cy="12" r="10" fill="rgba(255,92,143,0.8)" stroke="none"/></svg> Taxa alta</span>`);
-
-            // ── 4. GRÁFICO SPARKLINE do histórico de saldo ──
-            let sparklineHtml = '';
-            const pagamentos = (e.historicoPagamentos || []).filter(h => h.tipo === 'amortizacao');
-            if (pagamentos.length >= 2) {
-                const saldos = [];
-                let saldoSim = e.principalOriginal || e.principal;
-                saldos.push(saldoSim);
-                pagamentos.forEach(p => { saldoSim = Math.max(0, saldoSim - (p.valor || 0)); saldos.push(saldoSim); });
-                const maxS = Math.max(...saldos), minS = Math.min(...saldos, 0);
-                const range = maxS - minS || 1;
-                const pts = saldos.map((s, i) => {
-                    const x = Math.round(i / (saldos.length - 1) * 100);
-                    const y = Math.round(40 - ((s - minS) / range) * 36);
-                    return `${x},${y}`;
-                }).join(' ');
-                sparklineHtml = `<svg viewBox="0 0 100 44" class="emp-sparkline" preserveAspectRatio="none">
-                    <polyline points="${pts}" fill="none" stroke="rgba(255,92,143,.6)" stroke-width="1.5" stroke-linejoin="round"/>
-                    <polyline points="${pts} 100,44 0,44" fill="rgba(255,92,143,.08)" stroke="none"/>
-                </svg>`;
-            }
 
             // ── 5. HISTÓRICO (últimos 5) ──
             const historicoHtml = (e.historicoPagamentos && e.historicoPagamentos.length > 0)
@@ -5075,7 +4978,6 @@
                     <td class="acc-original-val acc-mobile-meta" data-rotulo="Original">${formatarMoeda(e.principalOriginal)}</td>
                     <td class="acc-saldo-val acc-mobile-valor" data-rotulo="Saldo devedor">
                         ${formatarMoeda(e.principal)}
-                        ${sparklineHtml}
                     </td>
                     <td class="acc-juros-val acc-mobile-meta${temJurosPendentes ? '' : ' zero'}" data-rotulo="Juros acumulados">${formatarMoeda(e.jurosAcumulados || 0)}</td>
                     <td class="acc-mobile-meta acc-quitado" data-rotulo="Quitado">
@@ -5909,160 +5811,6 @@
 
         // Em segundo plano: reduz comprovantes pesados que travam o envio no celular
         setTimeout(() => { otimizarComprovantesExistentes().catch(e => console.warn(e)); }, 1500);
-    }
-
-    // Conectar o calendário ao renderizar
-    const originalRenderizar = renderizar;
-    renderizar = function() {
-        originalRenderizar();
-        renderFinCal();
-    };
-
-    // ==========================================
-    // CALENDÁRIO FINANCEIRO
-    // ==========================================
-    let finCalAberto = false;
-
-    function toggleFinCal() {
-        finCalAberto = !finCalAberto;
-        const body   = document.getElementById('finCalBody');
-        const toggle = document.getElementById('finCalToggle');
-        body.style.display   = finCalAberto ? 'block' : 'none';
-        toggle.classList.toggle('open', finCalAberto);
-        if (finCalAberto) renderFinCal();
-    }
-
-    function renderFinCal() {
-        if (!finCalAberto) return;
-        const grid = document.getElementById('finCalGrid');
-        if (!grid) return;
-
-        const mesAno   = getMesAnoKey();           // 'YYYY-MM'
-        const [ano, mes] = mesAno.split('-').map(Number);
-        const hoje     = hojeISO();
-
-        // ── Coletar todos os eventos do mês ──
-        // Receitas (fixas + variáveis)
-        const receitas = [...getReceitasMes(), ...getReceitasVariaveisMes()];
-        const contas = contasDoMes(mesAno);
-        const despesas = [
-            ...[...contas.fixas, ...contas.parceladas, ...contas.avulsas]
-                .filter(x => x.sit === 'pago' || x.sit === 'pendente')
-                .map(x => ({ data: x.sit === 'pago' ? (x.d.dataPagamento || x.d.data) : x.d.data, valor: x.d.valor, pago: x.d.pago })),
-            ...contas.emprestimos.pagamentos.map(p => ({ ...p, pago: true })),
-            ...contas.emprestimos.parcelas,
-            ...contas.emprestimos.jurosPendentes
-        ];
-
-        // Mapear por dia: dia -> {receitaValor, despesaValor, temReceita, temDespesa, temVencido}
-        const dias = {};
-        const pad  = n => String(n).padStart(2, '0');
-
-        const getIso = d => {
-            if (!d.data) return null;
-            const [a, m, dd] = d.data.substring(0, 10).split('-');
-            return dataNoMes(a, m, dd);
-        };
-
-        receitas.forEach(r => {
-            const iso = getIso(r);
-            if (!iso || !iso.startsWith(mesAno)) return;
-            const dia = parseInt(iso.split('-')[2]);
-            if (!dias[dia]) dias[dia] = { rec: 0, desp: 0, vencido: false };
-            dias[dia].rec += r.valor || 0;
-        });
-
-        despesas.forEach(d => {
-            const iso = getIso(d);
-            if (!iso || !iso.startsWith(mesAno)) return;
-            const dia = parseInt(iso.split('-')[2]);
-            if (!dias[dia]) dias[dia] = { rec: 0, desp: 0, vencido: false };
-            dias[dia].desp += d.valor || 0;
-            if (!d.pago && iso < hoje) dias[dia].vencido = true;
-        });
-
-        // ── Calcular saldo acumulado dia a dia ──
-        const daysInMonth = new Date(ano, mes, 0).getDate();
-        let saldoAcum = 0;
-        const saldoPorDia = {};
-        for (let d = 1; d <= daysInMonth; d++) {
-            const info = dias[d] || { rec: 0, desp: 0 };
-            saldoAcum += info.rec - info.desp;
-            saldoPorDia[d] = saldoAcum;
-        }
-        const maxAbsSaldo = Math.max(...Object.values(saldoPorDia).map(Math.abs), 1);
-
-        // ── Montar grid ──
-        const nomesDias = ['DOM','SEG','TER','QUA','QUI','SEX','SÁB'];
-        let html = nomesDias.map(n => `<div class="fin-cal-dia-label">${n}</div>`).join('');
-
-        const firstDay   = new Date(ano, mes - 1, 1).getDay();
-        const prevDays   = new Date(ano, mes - 1, 0).getDate();
-
-        // Dias do mês anterior
-        for (let i = 0; i < firstDay; i++) {
-            const d = prevDays - firstDay + i + 1;
-            html += `<div class="fin-cal-dia outro-mes"><span class="fin-cal-num">${d}</span></div>`;
-        }
-
-        // Dias do mês
-        for (let d = 1; d <= daysInMonth; d++) {
-            const iso    = `${ano}-${pad(mes)}-${pad(d)}`;
-            const isHoje = iso === hoje;
-            const info   = dias[d];
-            const saldo  = saldoPorDia[d] || 0;
-            const pct    = Math.min(100, Math.round((Math.abs(saldo) / maxAbsSaldo) * 100));
-            const barCls = saldo >= 0 ? 'positivo' : 'negativo';
-
-            let dots = '';
-            if (info) {
-                if (info.rec > 0 && info.desp > 0) {
-                    dots = `<div class="fin-cal-dot ambos"></div>`;
-                } else {
-                    if (info.rec  > 0) dots += `<div class="fin-cal-dot receita"></div>`;
-                    if (info.desp > 0) dots += `<div class="fin-cal-dot ${info.vencido ? 'vencido' : 'despesa'}"></div>`;
-                }
-            }
-
-            const saldoFmt = formatarMoeda(saldo);
-            const tooltip  = info
-                ? `Saldo: ${saldoFmt}${info.rec > 0 ? ' · Rec: ' + formatarMoeda(info.rec) : ''}${info.desp > 0 ? ' · Desp: ' + formatarMoeda(info.desp) : ''}`
-                : `Saldo: ${saldoFmt}`;
-
-            html += `
-            <div class="fin-cal-dia${isHoje ? ' hoje' : ''}" onclick="filtrarPorDiaFinCal('${iso}')">
-                <span class="fin-cal-num">${d}</span>
-                <div class="fin-cal-dots">${dots}</div>
-                <div class="fin-cal-barra-wrap">
-                    <div class="fin-cal-barra ${barCls}" style="width:${pct}%"></div>
-                </div>
-                <div class="fin-cal-tooltip">${tooltip}</div>
-            </div>`;
-        }
-
-        // Completar última semana
-        const total = firstDay + daysInMonth;
-        const rem   = total % 7 === 0 ? 0 : 7 - (total % 7);
-        for (let d = 1; d <= rem; d++) {
-            html += `<div class="fin-cal-dia outro-mes"><span class="fin-cal-num">${d}</span></div>`;
-        }
-
-        grid.innerHTML = html;
-
-        // Saldo final do mês
-        const saldoFinal    = saldoPorDia[daysInMonth] || 0;
-        const saldoFinalEl  = document.getElementById('finCalSaldoFinal');
-        if (saldoFinalEl) {
-            saldoFinalEl.textContent  = formatarMoeda(saldoFinal);
-            saldoFinalEl.className    = saldoFinal >= 0 ? 'positivo' : 'negativo';
-        }
-    }
-
-    function filtrarPorDiaFinCal(iso) {
-        // Navegar para o mês correto e mostrar lançamentos do dia no campo de busca (se houver)
-        // Por ora, apenas faz scroll para as seções de despesas/receitas
-        const secoes = document.querySelectorAll('.section');
-        if (secoes.length) secoes[0].scrollIntoView({ behavior: 'smooth' });
     }
 
     // Iniciar aplicação

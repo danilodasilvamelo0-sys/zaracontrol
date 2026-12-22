@@ -3,19 +3,19 @@
 /* Treinos: uma linha por treino; a cor do grupo fica só no ponto da etiqueta */
 .treino-card + .treino-card { border-top: 1px solid var(--linha); }
 .treino-card-header { --grupo: var(--text-dim); display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 64px; padding: 11px 16px 11px 20px; cursor: pointer; }
-.treino-card-header:hover { background: rgba(255,255,255,0.02); }
-.treino-card-header.costas { --grupo: #7db4ee; }
-.treino-card-header.peito { --grupo: #4fcf8a; }
-.treino-card-header.pernas { --grupo: #b79af0; }
-.treino-card-header.ombros { --grupo: #e9b765; }
-.treino-card-header.bracos { --grupo: #46d9d0; }
-.treino-card-header.abdomen { --grupo: #ff8f82; }
-.treino-card-header.cardio { --grupo: #f08fb8; }
+.treino-card-header:hover { background: rgba(255,46,116,0.07); }
+.treino-card-header.costas { --grupo: #4dc3ff; }
+.treino-card-header.peito { --grupo: #3dff94; }
+.treino-card-header.pernas { --grupo: #b18cff; }
+.treino-card-header.ombros { --grupo: #ffd23f; }
+.treino-card-header.bracos { --grupo: #2ff3e0; }
+.treino-card-header.abdomen { --grupo: #ff8a4c; }
+.treino-card-header.cardio { --grupo: #ff5c8f; }
 .treino-card-info { min-width: 0; }
 .treino-card-nome { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
 .treino-card-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 3px; color: var(--text-dim); font-size: 13px; }
 .tc-grupo-badge { display: inline-flex; align-items: center; gap: 6px; margin-right: 4px; color: var(--text-sub); font-weight: 500; text-transform: capitalize; }
-.tc-grupo-badge::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--grupo); }
+.tc-grupo-badge::before { content: ''; width: 8px; height: 8px; background: var(--grupo); }
 .treino-card-acoes { flex: none; display: flex; gap: 2px; }
 .seta { transition: transform 0.2s; }
 .seta.aberta { transform: rotate(180deg); }
@@ -57,7 +57,7 @@
 .macro-card .barra { margin-top: 10px; }
 .refeicao-card + .refeicao-card { border-top: 1px solid var(--linha); }
 .refeicao-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 64px; padding: 11px 16px 11px 20px; cursor: pointer; }
-.refeicao-header:hover { background: rgba(255,255,255,0.02); }
+.refeicao-header:hover { background: rgba(255,46,116,0.07); }
 .refeicao-header-left { display: flex; align-items: center; gap: 14px; min-width: 0; }
 .refeicao-header-right { flex: none; display: flex; align-items: center; gap: 2px; }
 .refeicao-icon, .med-icon { flex: none; display: flex; color: var(--text-dim); }
@@ -85,7 +85,7 @@
 .app-info { flex: 1; min-width: 0; }
 .app-nome { font-size: 14px; font-weight: 600; }
 .app-dose { color: var(--text-dim); font-size: 13px; }
-.med-escolhido { margin-bottom: 16px; padding: 12px 14px; background: var(--s3); border-radius: 8px; font-weight: 600; }
+.med-escolhido { margin-bottom: 16px; padding: 12px 14px; background: var(--s3);  font-weight: 600; }
 
 @media (max-width: 768px) {
     .treino-card-header, .refeicao-header { padding: 11px 8px 11px 16px; gap: 6px; }
