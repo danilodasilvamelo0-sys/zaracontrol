@@ -3,73 +3,70 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#15171a">
+    <meta name="theme-color" content="#0e0e0f">
     <title>ZARA | Private Access</title>
-    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500&family=Baskervville:wght@400&display=swap" rel="stylesheet">
     <style>
         * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
 
-        :root { --bg:#15171a; --texto:#ebe6dc; --apagado:#9a968e; --latao:#c6a26b; --linha:rgba(235,230,220,0.16); }
+        /* Mesmas cores e proporções da janela "Progresso do Userbot" */
+        :root { --carvao:#121213; --cartao:#1c1c1e; --linha:#303033; --osso:#f2f0ec; --cinza:#9c9a96; --latao:#c9a468; }
 
         body {
             min-height:100vh; min-height:100svh;
-            background:var(--bg); color:var(--texto);
-            font-family:'Archivo', system-ui, sans-serif;
+            display:grid; place-items:center; padding:20px;
+            background:#0e0e0f; color:var(--osso);
+            font:15px/1.4 'Segoe UI', system-ui, sans-serif; font-variant-numeric:tabular-nums;
         }
 
-        main {
-            display:flex; flex-direction:column; justify-content:space-between; gap:48px;
-            max-width:1360px; min-height:100vh; min-height:100svh; margin:0 auto; padding:clamp(32px, 6vh, 64px) clamp(24px, 6vw, 96px);
-        }
+        main { width:100%; max-width:600px; padding:40px; background:var(--carvao); border:1px solid var(--linha); }
 
-        h1 {
-            margin:auto 0; margin-left:-0.04em;
-            font:400 clamp(5rem, 17vw, 15rem)/0.9 'Baskervville', Baskerville, Georgia, serif; letter-spacing:0.015em;
-        }
+        .titulo { font-size:17px; font-weight:600; }
+        h1 { margin:6px 0 18px -0.05em; font-size:clamp(76px, 22vw, 112px); font-weight:300; line-height:1.05; letter-spacing:-0.02em; }
 
-        nav { display:grid; grid-template-columns:1fr 1fr; gap:clamp(32px, 5vw, 72px); }
-        nav a {
-            display:grid; grid-template-columns:minmax(0, 1fr) auto; align-items:center; gap:4px 24px;
-            padding:28px 0; border-top:1px solid var(--linha);
-            color:var(--texto); text-decoration:none; transition:border-color 0.25s;
-        }
-        .nome { display:block; font:400 clamp(1.7rem, 2.6vw, 2.4rem)/1.15 'Baskervville', Baskerville, Georgia, serif; letter-spacing:-0.01em; }
-        .desc { display:block; margin-top:4px; color:var(--apagado); }
-        nav svg { width:28px; height:28px; fill:none; stroke:var(--apagado); stroke-width:1.25; transition:transform 0.25s ease-out, stroke 0.25s; }
-        nav a:active svg, nav a:focus-visible svg { stroke:var(--latao); transform:translateX(6px); }
-        nav a:focus-visible { outline:2px solid var(--latao); outline-offset:4px; }
-        @media (hover:hover) {
-            nav a:hover { border-top-color:var(--latao); }
-            nav a:hover svg { stroke:var(--latao); transform:translateX(6px); }
-        }
+        .estado { display:flex; align-items:center; gap:10px; min-height:21px; color:var(--cinza); }
+        .estado::before { content:''; flex:none; width:9px; height:9px; border-radius:50%; background:var(--latao); }
+        .barra { height:7px; margin:14px 0 28px; border-radius:4px; background:var(--linha); overflow:hidden; }
+        .barra div { width:0; height:100%; border-radius:4px; background:var(--latao); }
 
-        footer { font-size:0.875rem; color:var(--apagado); }
+        nav { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+        nav a { display:flex; flex-direction:column; justify-content:space-between; padding:18px 20px 20px; border-radius:10px; background:var(--cartao); color:var(--osso); text-decoration:none; transition:background 0.15s; }
+        nav a:active { background:var(--linha); }
+        nav a:focus-visible { outline:2px solid var(--latao); outline-offset:2px; }
+        @media (hover:hover) { nav a:hover { background:#29292c; } }
+        .desc { display:block; color:var(--cinza); }
+        .nome { display:block; margin-top:2px; font-size:22px; font-weight:600; }
 
-        @media (max-width:768px) {
-            main { gap:28px; padding:28px 20px 24px; }
-            h1 { font-size:28vw; }
-            nav { grid-template-columns:1fr; gap:0; }
-            nav a { padding:22px 0; }
-            nav a:last-child { border-bottom:1px solid var(--linha); }
+        footer { margin-top:28px; color:var(--cinza); }
+
+        @media (max-width:480px) {
+            main { padding:28px 20px; }
+            nav a { padding:16px 14px 18px; }
+            .desc { font-size:13px; }
+            .nome { font-size:20px; }
         }
-        @media (prefers-reduced-motion:reduce) { *, *::after { animation:none !important; transition:none !important; } }
     </style>
 </head>
 <body>
 <main>
+    <p class="titulo">Private Access</p>
     <h1>ZARA</h1>
+    <p class="estado" id="estado"></p>
+    <div class="barra" aria-hidden="true"><div id="mes"></div></div>
+
     <nav>
-        <a href="financeiro.html">
-            <span><span class="nome">Financeiro</span> <span class="desc">Gestão e planejamento</span></span>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18M14 5l7 7-7 7"/></svg>
-        </a>
-        <a href="gym.html">
-            <span><span class="nome">GYM</span> <span class="desc">Treino e nutrição</span></span>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18M14 5l7 7-7 7"/></svg>
-        </a>
+        <a href="financeiro.html"><span class="desc">Gestão e planejamento</span> <span class="nome">Financeiro</span></a>
+        <a href="gym.html"><span class="desc">Treino e nutrição</span> <span class="nome">GYM</span></a>
     </nav>
+
     <footer>ZARA &copy; 2026</footer>
 </main>
 
+<script>
+// Quanto do mês já passou
+const hoje = new Date(), dia = hoje.getDate(), total = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0).getDate(), faltam = total - dia;
+document.getElementById('estado').textContent = hoje.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' }) +
+    (faltam ? `, ${faltam === 1 ? 'falta 1 dia' : `faltam ${faltam} dias`} no mês` : ', último dia do mês');
+document.getElementById('mes').style.width = dia / total * 100 + '%';
+</script>
 </body>
 </html>
