@@ -10,7 +10,7 @@
     <title>ZARA | Financeiro</title>
     <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-<link rel="stylesheet" href="financeiro.css?v=1797897631">
+<link rel="stylesheet" href="financeiro.css?v=1797898362">
 
 </head>
 <body>
@@ -68,9 +68,6 @@
 <div class="backup-bar">
     <span id="backupEstado" role="status">Verificando a nuvem…</span>
     <button type="button" onclick="sincronizarAgora()">Sincronizar agora</button>
-    <button type="button" onclick="baixarBackup()">Salvar backup</button>
-    <button type="button" onclick="document.getElementById('backupArquivo').click()">Restaurar backup</button>
-    <input type="file" id="backupArquivo" accept=".json,.txt,application/json,text/plain" hidden onchange="restaurarBackup(this)">
 </div>
 
 <!-- RESUMO DO MÊS -->
@@ -95,40 +92,12 @@
         <div class="kpi-valor" id="kpiDespesas">R$ 0,00</div>
         <div class="kpi-detalhe" id="kpiDespesasDetalhe"></div>
     </div>
-    <div class="kpi-card comprometido" id="kpiComprometidoCard">
-        <div class="kpi-label">Renda comprometida</div>
-        <div class="kpi-valor" id="kpiComprometido">0%</div>
-        <div class="kpi-detalhe" id="kpiComprometidoDetalhe"><span id="kpiBadgeComprometido" class="kpi-badge saudavel">Saudável</span></div>
-    </div>
-    <div class="kpi-card economia">
-        <div class="kpi-label">Economizado</div>
-        <div class="kpi-valor" id="kpiEconomia">R$ 0,00</div>
-        <div class="kpi-detalhe" id="kpiEconomiaDetalhe"></div>
-    </div>
 </div>
 
-<!-- CALENDÁRIO FINANCEIRO -->
-<div id="finCalendario">
-    <div class="fin-cal-header">
-        <button class="fin-cal-toggle" id="finCalToggle" onclick="toggleFinCal()">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-            Calendário do mês
-            <svg class="fin-cal-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:13px;height:13px;margin-left:auto;transition:transform .25s;"><polyline points="6 9 12 15 18 9"/></svg>
-        </button>
-    </div>
-    <div id="finCalBody" style="display:none;">
-        <div class="fin-cal-legenda">
-            <span class="fin-cal-leg receita">Receita</span>
-            <span class="fin-cal-leg despesa">Despesa</span>
-            <span class="fin-cal-leg ambos">Ambos</span>
-            <span class="fin-cal-leg vencido">Vencido</span>
-        </div>
-        <div class="fin-cal-grid" id="finCalGrid"></div>
-        <div class="fin-cal-saldo-label">
-            <span>Saldo acumulado ao longo do mês</span>
-            <span id="finCalSaldoFinal"></span>
-        </div>
-    </div>
+<!-- O QUE FALTA PAGAR -->
+<div class="section" id="sectionAPagar">
+    <div class="section-header"><h2>A pagar <span class="subtotal" id="subtotalAPagar"></span></h2></div>
+    <div id="aPagarLista"></div>
 </div>
 
 <!-- RECEITAS: FIXAS + VARIÁVEIS EMPILHADAS -->
@@ -335,6 +304,12 @@
     </div>
 </div>
 
+<div class="backup-bar">
+    <button type="button" onclick="baixarBackup()">Salvar backup</button>
+    <button type="button" onclick="document.getElementById('backupArquivo').click()">Restaurar backup</button>
+    <input type="file" id="backupArquivo" accept=".json,.txt,application/json,text/plain" hidden onchange="restaurarBackup(this)">
+</div>
+
 </div>
 
 <!-- MODAIS -->
@@ -430,7 +405,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
-<script src="financeiro.js?v=1797897631"></script>
+<script src="financeiro.js?v=1797898362"></script>
 
 
 <!-- Badge do log de erros (funcionalidade ja existia no JS, faltava isto) -->
