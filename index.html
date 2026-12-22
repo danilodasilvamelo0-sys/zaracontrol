@@ -16,6 +16,7 @@
             --magenta: #ff2e74;
             --texto:   #e9fff3;
             --apagado: #8fab9c;
+            --amarelo: #ffd23f;
         }
 
         body {
@@ -36,11 +37,12 @@
         }
         .chao::before {
             content:''; position:absolute; inset:0 -100% -100%;
-            transform-origin:50% 0; transform:rotateX(74deg);
+            transform-origin:50% 0; transform:rotateX(74deg); animation:correr 1.6s linear infinite;
             background:
                 linear-gradient(rgba(61,255,148,0.34) 1px, transparent 1px) 50% 0 / 64px 64px,
                 linear-gradient(90deg, rgba(61,255,148,0.34) 1px, transparent 1px) 50% 0 / 64px 64px;
         }
+        #cidade { position:fixed; inset:0; z-index:-2; width:100%; height:100%; pointer-events:none; }
         .chao::after { content:''; position:absolute; inset:0; background:linear-gradient(transparent 30%, var(--bg)); }
 
         /* Linhas de monitor */
@@ -52,9 +54,9 @@
         main { width:100%; max-width:1080px; margin:0 auto; }
 
         /* ── TÍTULO ── */
+        .topo { display:flex; align-items:stretch; justify-content:space-between; }
         h1 {
-            position:relative; width:max-content;
-            margin:0 0 clamp(28px, 5vh, 52px) -0.04em;
+            position:relative; width:max-content; margin-left:-0.04em;
             font-size:clamp(6rem, 25vw, 17rem); font-weight:700; line-height:0.8; letter-spacing:-0.04em;
             text-shadow:0 0 50px rgba(61,255,148,0.28);
         }
@@ -62,8 +64,30 @@
             content:'ZARA'; content:'ZARA' / ''; /* o segundo evita leitura repetida no leitor de tela */
             position:absolute; inset:0; text-shadow:none; mix-blend-mode:screen;
         }
-        h1::before { color:var(--magenta); clip-path:inset(18% -10% 60%); transform:translateX(-0.035em); animation:falha-a 6s steps(1) infinite; }
-        h1::after  { color:var(--verde);   clip-path:inset(62% -10% 14%); transform:translateX(0.035em);  animation:falha-b 6s steps(1) infinite; }
+        h1::before { color:var(--magenta); clip-path:inset(18% -10% 60%); transform:translateX(-0.035em); animation:falha-a 3.5s steps(1) infinite; }
+        h1::after  { color:var(--verde);   clip-path:inset(62% -10% 14%); transform:translateX(0.035em);  animation:falha-b 3.5s steps(1) infinite; }
+
+        /* Letreiro: "Zara" em katakana */
+        .letreiro {
+            display:grid; place-items:center; padding:0 18px;
+            border:3px solid var(--magenta); color:#ffd9e5;
+            font:700 clamp(3rem, 6vw, 4.6rem)/1.1 'Yu Gothic', 'Hiragino Sans', 'Noto Sans JP', sans-serif; writing-mode:vertical-rl;
+            text-shadow:0 0 6px var(--magenta), 0 0 26px var(--magenta);
+            box-shadow:0 0 26px rgba(255,46,116,0.55), inset 0 0 26px rgba(255,46,116,0.35);
+            background:rgba(5,8,7,0.7);
+            animation:neon 7s steps(1) infinite;
+        }
+
+        /* Fita de alerta correndo */
+        .fita {
+            height:12px; margin:clamp(24px, 4vh, 40px) 0 20px; overflow:hidden;
+            clip-path:polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+        }
+        .fita::before {
+            content:''; display:block; width:calc(100% + 48px); height:100%;
+            background:linear-gradient(115deg, var(--amarelo) 0 25%, #14110a 25% 50%, var(--amarelo) 50% 75%, #14110a 75%) 0 0 / 48px 100%;
+            animation:fita 1.8s linear infinite;
+        }
 
         /* ── MÓDULOS ── */
         nav { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
@@ -86,6 +110,14 @@
             transform-origin:100% 50%; transition:transform 0.16s ease-out;
         }
 
+        /* Leitura a laser passando pelo card */
+        .modulo::after {
+            content:''; position:absolute; inset:0 auto 0 0; width:90px; z-index:-1; pointer-events:none;
+            background:linear-gradient(90deg, transparent, var(--cor)); opacity:0.28;
+            transform:translateX(-100px); animation:laser 5s ease-in infinite;
+        }
+        .modulo:nth-child(2)::after { animation-delay:2.5s; }
+
         .modulo svg { width:44px; height:44px; fill:none; stroke:var(--cor); stroke-width:1.5; transition:stroke 0.1s 0.06s; }
         .modulo .seta { width:30px; height:30px; stroke-width:2; align-self:end; }
         .num { font-size:1.1rem; font-weight:700; color:var(--cor); transition:color 0.1s 0.06s; }
@@ -107,11 +139,12 @@
 
         @media (max-width:640px) {
             h1 { font-size:33vw; }
+            .letreiro { position:absolute; top:24px; right:20px; padding:4px 10px; border-width:2px; font-size:1.3rem; writing-mode:horizontal-tb; }
             nav { grid-template-columns:1fr; gap:16px; }
             .modulo { min-height:164px; padding:22px 24px; gap:28px 16px; }
         }
 
-        /* ── FALHA DE SINAL: rajada curta a cada 6 s ── */
+        /* ── FALHA DE SINAL: rajada curta a cada 3,5 s ── */
         @keyframes falha-a {
             0%,100% { clip-path:inset(18% -10% 60%); transform:translateX(-0.035em); }
             92% { clip-path:inset(48% -10% 22%); transform:translateX(-0.10em); }
@@ -127,16 +160,26 @@
             98% { clip-path:inset(62% -10% 14%); transform:translateX(0.035em); }
         }
 
+        @keyframes correr { from { transform:rotateX(74deg) translateY(-64px); } to { transform:rotateX(74deg) translateY(0); } }
+        @keyframes fita   { to { transform:translateX(-48px); } }
+        @keyframes laser  { 0%,50% { transform:translateX(-100px); } 100% { transform:translateX(640px); } }
+        @keyframes neon   { 0%,100% { opacity:1; } 61% { opacity:0.35; } 62% { opacity:1; } 64% { opacity:0.2; } 66% { opacity:1; } 88% { opacity:0.55; } 89% { opacity:1; } }
+
         @media (prefers-reduced-motion:reduce) {
             *, *::before, *::after { animation:none !important; transition:none !important; }
         }
     </style>
 </head>
 <body>
+<canvas id="cidade" aria-hidden="true"></canvas>
 <div class="chao"></div>
 
 <main>
-    <h1>ZARA</h1>
+    <div class="topo">
+        <h1>ZARA</h1>
+        <div class="letreiro" aria-hidden="true">ザラ</div>
+    </div>
+    <div class="fita"></div>
 
     <nav>
         <a href="financeiro.html" class="modulo">
@@ -156,5 +199,78 @@
 
     <footer>ZARA &copy; 2026</footer>
 </main>
+
+<script>
+/* Cidade ao fundo: prédios em três distâncias, veículos e chuva. */
+(() => {
+    const tela = document.getElementById('cidade'), c = tela.getContext('2d');
+    const parado = matchMedia('(prefers-reduced-motion:reduce)');
+    const VERDE = '61,255,148', MAGENTA = '255,46,116', AMARELO = '255,210,63';
+    const sorte = (a, b) => a + Math.random() * (b - a), um = lista => lista[Math.random() * lista.length | 0];
+    let L, A, chao, camadas, carros, gotas, antes = 0;
+
+    // Cada camada é desenhada uma vez, numa faixa que se repete, e depois só desliza.
+    function predios(alturaMax, cor, brilho, vel) {
+        const faixa = document.createElement('canvas'), p = faixa.getContext('2d');
+        faixa.width = Math.max(L, 900); faixa.height = chao;
+        for (let x = 0; x < faixa.width;) {
+            const w = Math.min(sorte(36, 100) | 0, faixa.width - x), h = sorte(0.35, 1) * alturaMax | 0, y = chao - h;
+            p.fillStyle = cor; p.fillRect(x, y, w, h);
+            if (w > 30 && Math.random() < 0.35) p.fillRect(x + w / 2, y - 26, 2, 26);
+            const luz = um([VERDE, VERDE, MAGENTA, AMARELO]);
+            for (let j = y + 10; j < chao - 6; j += 11) for (let i = x + 6; i < x + w - 7; i += 9)
+                if (Math.random() < 0.26) { p.fillStyle = `rgba(${luz},${sorte(0.25, 1) * brilho})`; p.fillRect(i, j, 4, 5); }
+            if (w > 50 && Math.random() < 0.4) { // painel de neon na fachada
+                p.fillStyle = p.shadowColor = `rgba(${um([VERDE, MAGENTA])},${brilho})`; p.shadowBlur = 14;
+                p.fillRect(x + 8, y + 16, 5, Math.min(h * 0.5, 90)); p.shadowBlur = 0;
+            }
+            x += w + (sorte(0, 8) | 0);
+        }
+        return { faixa, vel, x: 0 };
+    }
+
+    function montar() {
+        L = tela.width = innerWidth; A = tela.height = innerHeight; chao = A * 0.58 | 0;
+        camadas = [predios(chao * 0.92, '#0b1712', 0.3, 5), predios(chao * 0.66, '#08110d', 0.55, 12), predios(chao * 0.36, '#040706', 0.85, 26)];
+        carros = Array.from({ length: L < 640 ? 5 : 10 }, () => ({ x: sorte(0, L), y: sorte(0.08, 0.8) * chao, v: sorte(70, 260) * um([1, -1]), cor: um([VERDE, MAGENTA, AMARELO]) }));
+        gotas = Array.from({ length: L / 9 | 0 }, () => ({ x: sorte(0, L), y: sorte(0, A), v: sorte(500, 950) }));
+    }
+
+    function quadro(t) {
+        const dt = Math.min((t - antes) / 1000, 0.05); antes = t;
+        c.clearRect(0, 0, L, A);
+        camadas.forEach((k, i) => {
+            k.x = (k.x + k.vel * dt) % k.faixa.width;
+            c.drawImage(k.faixa, -k.x, 0); c.drawImage(k.faixa, k.faixa.width - k.x, 0);
+            if (i !== 1) return;
+            for (const o of carros) { // entre os prédios do meio e os da frente
+                o.x += o.v * dt;
+                if (o.x < -120 || o.x > L + 120) o.x = o.v > 0 ? -110 : L + 110;
+                const cauda = o.x - Math.sign(o.v) * 90, g = c.createLinearGradient(cauda, 0, o.x, 0);
+                g.addColorStop(0, `rgba(${o.cor},0)`); g.addColorStop(1, `rgba(${o.cor},0.9)`);
+                c.fillStyle = g; c.fillRect(Math.min(cauda, o.x), o.y, 90, 2);
+                c.fillStyle = '#fff'; c.fillRect(o.x - 2, o.y - 1, 5, 4);
+            }
+        });
+        c.strokeStyle = 'rgba(170,255,210,0.34)'; c.beginPath();
+        for (const g of gotas) {
+            g.y += g.v * dt; g.x -= g.v * 0.12 * dt;
+            if (g.y > A) { g.y = -20; g.x = sorte(0, L * 1.1); }
+            c.moveTo(g.x, g.y); c.lineTo(g.x + 2.4, g.y - 20);
+        }
+        c.stroke();
+        if (!parado.matches) requestAnimationFrame(quadro);
+    }
+
+    montar();
+    requestAnimationFrame(quadro);
+    // No celular, a barra do navegador muda só a altura ao rolar: não vale refazer a cidade.
+    addEventListener('resize', () => {
+        if (innerWidth === L && Math.abs(innerHeight - A) < 120) return;
+        montar(); if (parado.matches) requestAnimationFrame(quadro);
+    });
+    parado.addEventListener('change', () => { if (!parado.matches) requestAnimationFrame(quadro); });
+})();
+</script>
 </body>
 </html>
