@@ -10,7 +10,7 @@ const criar = new Function('Date', 'mesSelecionado', 'anoSelecionado', `
     const campos = {}, nada = () => {};
     const campo = id => campos[id] = campos[id] || { value: '', innerHTML: 'x', dataset: {}, classList: { add: nada }, closest: () => null };
     const document = { getElementById: campo, querySelector: () => null, querySelectorAll: () => [] }, window = {};
-    const financeiro = { despesasFixas: [], despesasFixasMes: {}, despesasVariaveis: [], despesasAvulsas: [], emprestimos: [] };
+    const financeiro = { despesasFixas: [], despesasFixasMes: {}, despesasVariaveis: [], despesasAvulsas: [], emprestimos: [], arquivados: { emprestimos: [] } };
     const salvarDados = nada, gravarLocal = nada, esconderForm = nada, renderizar = nada, mostrarStatus = nada;
     ${trecho('function getMesAnoKey', 'function getMesAnteriorKey')}
     ${trecho('function hojeISO', 'function formatarData')}
@@ -24,6 +24,7 @@ const criar = new Function('Date', 'mesSelecionado', 'anoSelecionado', `
     ${trecho('function salvarEdicaoModelo', 'function encerrarDespesaFixa')}
     ${trecho('function salvarDespesaVariavel', '// ==========')}
     ${trecho('function salvarDespesaAvulsa', 'function togglePagoAvulsa')}
+    ${trecho('function limparDadosAntigos', 'async function init')}
     ${trecho('const centavos', '// Na virada do mês')}
     ${trecho('function saldoLimitaParcela', 'function abrirModalPagarParcela')}
     return {
@@ -41,6 +42,7 @@ const criar = new Function('Date', 'mesSelecionado', 'anoSelecionado', `
             campo('editVaria').checked = false;
             salvarEdicaoModelo();
         },
+        limpar: limparDadosAntigos,
         vencida: data => getStatusVencimento(data, false).classe === 'vencido',
         financeiro
     };
@@ -87,4 +89,19 @@ app = abrir('2026-12-26', '12', 2027);
 app.cadastrar('DespesaFixa', { Descricao: 'Seguro', Valor: '100', Dia: '10' });
 for (let m = 12; m < 24; m++) assert.deepEqual(resumo(app.ver(2026 + Math.floor((m - 1) / 12), String((m - 1) % 12 + 1).padStart(2, '0'))), [0, 0]);
 assert.deepEqual(resumo(app.ver(2027, '12')), [100, 0]);
+
+// Gravada pela versão antiga com dezembro de 2027 na tela: o início é recuperado ao abrir a página
+app.financeiro.despesasFixas[0].mesInicio = '2026-12'; app.ver(2026, '12');
+assert.deepEqual(resumo(app.ver(2027, '01')), [100, 100]);
+app.limpar();
+assert.equal(app.financeiro.despesasFixas[0].mesInicio, '2027-12');
+assert.deepEqual(resumo(app.ver(2027, '01')), [0, 0]);
+app.mudarInicio('2026-12'); app.limpar();                              // escolha do usuário é respeitada
+assert.equal(app.financeiro.despesasFixas[0].mesInicio, '2026-12');
+
+// Cadastro legítimo de dezembro não é alterado, mesmo com meses futuros já abertos
+app = abrir('2026-12-26', '12', 2026);
+app.cadastrar('DespesaFixa', { Descricao: 'Luz', Valor: '100', Dia: '10' });
+app.ver(2027, '01'); app.ver(2027, '12'); app.limpar();
+assert.equal(app.financeiro.despesasFixas[0].mesInicio, '2026-12');
 console.log('atraso: ok');

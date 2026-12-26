@@ -2010,6 +2010,7 @@
 
         // Contas não pagas de meses anteriores ao início deixam de ser cobradas (fixasDoMes)
         modelo.mesInicio = novoInicio;
+        modelo.inicioConferido = true; // escolhido pelo usuário: limparDadosAntigos não corrige
 
         // Atualizar o modelo (afeta meses futuros)
         modelo.descricao    = novaDescricao;
@@ -5884,6 +5885,20 @@
         Object.keys(financeiro.receitasMes || {}).forEach(key => {
             if (key < '2026-01') {
                 delete financeiro.receitasMes[key];
+                modificado = true;
+            }
+        });
+
+        // Uma versão antiga gravava o início da despesa fixa no mês do cadastro, mesmo com um mês futuro na tela.
+        // A conta do mês da tela era criada junto com a despesa: é a de id logo após o dela e revela o mês escolhido.
+        financeiro.despesasFixas.forEach(m => {
+            if (m.inicioConferido || !m.mesInicio || m.mesInicio !== mesDe(m.criadaEm)) return;
+            const primeira = Object.entries(financeiro.despesasFixasMes || {})
+                .flatMap(([mes, l]) => l.filter(d => String(d.modeloId) === String(m.id) && !d.mesOrigem && d.id >= m.id)
+                    .map(d => ({ mes, demora: d.id - m.id })))
+                .sort((a, b) => a.demora - b.demora)[0];
+            if (primeira && primeira.demora < 1000 && primeira.mes > m.mesInicio) {
+                m.mesInicio = primeira.mes;
                 modificado = true;
             }
         });
