@@ -554,7 +554,8 @@ function abrirModalMed(medId) {
         document.getElementById('medVia').value='oral';
     }
     abrirModal('modalMed');
-    setTimeout(()=>document.getElementById('medNome').focus(),100);
+    // Ao editar, não abre o teclado do celular por cima do formulário
+    if(!medId) setTimeout(()=>document.getElementById('medNome').focus(),100);
 }
 
 function salvarMed() {
@@ -613,6 +614,7 @@ function salvarApp() {
 }
 
 function excluirApp(medId, appId) {
+    if(!confirm('Excluir esta aplicação?')) return;
     const m = gym.meds.find(x=>x.id===medId);
     if(m) { m.apps = (m.apps||[]).filter(a=>a.id!==appId); salvarDados(); renderMeds(); }
 }
@@ -622,6 +624,22 @@ function limparAplicacoes() {
     const hoje = hojeKey();
     gym.meds.forEach(m => { m.apps = (m.apps||[]).filter(a=>a.data!==hoje); });
     salvarDados(); renderMeds(); toast('Aplicações limpas.','info');
+}
+
+const VEZES_DIA = { diario:1, '2x':2, '3x':3 };
+function situacaoMed(m, hoje) {
+    const apps = m.apps||[];
+    const vezes = VEZES_DIA[m.freq];
+    if(vezes) {
+        const feitas = apps.filter(a=>a.data===hoje).length;
+        return { texto: `${feitas} de ${vezes} hoje`, completo: feitas>=vezes };
+    }
+    const chave = a => (a.data||'') + (a.hora||'');
+    const ultima = apps.reduce((u,a) => !u || chave(a)>=chave(u) ? a : u, null);
+    if(!ultima) return { texto:'Nenhuma aplicação ainda', completo:false };
+    const [ano,mes,dia] = ultima.data.split('-');
+    const quando = ultima.data===hoje ? 'hoje' : `${dia}/${mes}/${ano}`;
+    return { texto: `Última: ${quando}${ultima.hora ? ' às '+ultima.hora : ''}`, completo: ultima.data===hoje };
 }
 
 const FREQ_LABEL = { diario:'Diário', '2x':'2x/dia', '3x':'3x/dia', semanal:'Semanal', conforme:'Conforme necessário' };
@@ -640,7 +658,7 @@ function renderMeds() {
     gym.meds.forEach(m => {
         (m.apps||[]).filter(a=>a.data===hoje).forEach(a => appsHoje.push({...a, medId:m.id, medNome:m.nome}));
     });
-    appsHoje.sort((a,b)=>a.hora.localeCompare(b.hora));
+    appsHoje.sort((a,b)=>(a.hora||'').localeCompare(b.hora||''));
 
     document.getElementById('medsSubtitle').textContent =
         `${gym.meds.length} medicamento${gym.meds.length!==1?'s':''}`;
@@ -656,11 +674,12 @@ function renderMeds() {
         </div>`;
     } else {
         el.innerHTML = gym.meds.map(m => {
+            const sit = situacaoMed(m, hoje);
             const appsHojeM = (m.apps||[]).filter(a=>a.data===hoje);
             const chips = appsHojeM.map(a =>
                 `<span class="etiqueta verde">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width:10px;height:10px;"><polyline points="20 6 9 17 4 12"/></svg>
-                    ${a.hora}
+                    ${a.hora||'--:--'}
                 </span>`
             ).join('');
             return `<div class="med-card">
@@ -688,7 +707,7 @@ function renderMeds() {
                         </button>
                     </div>
                 </div>
-                ${chips ? `<div class="med-apps-hoje">${chips}</div>` : ''}
+                <div class="med-apps-hoje"><span class="med-situacao${sit.completo?' completo':''}">${sit.texto}</span>${chips}</div>
             </div>`;
         }).join('');
     }
@@ -703,7 +722,7 @@ function renderMeds() {
     } else {
         apEl.innerHTML = appsHoje.map(a => `
             <div class="app-item">
-                <div class="app-hora">${a.hora}</div>
+                <div class="app-hora">${a.hora||'--:--'}</div>
                 <div class="app-info">
                     <div class="app-nome">${esc(a.medNome)}</div>
                     ${a.dose||a.obs ? `<div class="app-dose">${esc([a.dose,a.obs].filter(Boolean).join(' · '))}</div>` : ''}
@@ -720,6 +739,9 @@ if(!gym.meds) gym.meds = [];
 renderTreinos();
 renderDieta();
 renderMeds();
+
+// No celular a página fica aberta de um dia para o outro: ao voltar, refaz o "hoje"
+document.addEventListener('visibilitychange', () => { if(!document.hidden) renderMeds(); });
 
 // ══════════════════════════════════════════════
 //  OBSERVAÇÕES — Cards no topo dos treinos

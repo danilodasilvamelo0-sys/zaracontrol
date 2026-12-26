@@ -89,7 +89,10 @@
 .med-meta svg { display: none; }
 .med-acoes { flex: none; display: flex; align-items: center; gap: 2px; }
 .med-acoes .btn-primary { margin-right: 8px; }
-.med-apps-hoje { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 16px 14px 50px; }
+.med-situacao { margin-right: 4px; color: var(--text-sub); font-size: 13px; font-weight: 500; }
+.med-situacao.completo { color: var(--green); }
+.med-nome, .app-nome, .med-meta, .app-dose { overflow-wrap: anywhere; }
+.med-apps-hoje { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 0 16px 14px 50px; }
 .app-item { display: flex; align-items: center; gap: 16px; min-height: 58px; padding: 10px 16px; }
 .app-hora { color: var(--text-sub); font-size: 14px; font-weight: 600; }
 .app-info { flex: 1; min-width: 0; }
@@ -115,12 +118,21 @@
     .macro-val { font-size: 20px; }
     .alimentos-list { padding: 2px 8px 10px 16px; }
     .refeicao-icon { display: none; }
-    .med-card-body { flex-wrap: wrap; padding: 12px; }
-    .med-info { flex-basis: 70%; }
-    .med-acoes { width: 100%; }
-    .med-acoes .btn-primary { margin-right: auto; }
-    .med-apps-hoje { padding: 0 12px 12px; }
-    
+    /* Dados e ícones em cima; situação do dia e Aplicar embaixo */
+    .med-card { display: grid; grid-template-columns: minmax(0, 1fr) 40px 40px; gap: 10px 0; padding: 12px 6px 12px 12px; }
+    .med-card-body, .med-acoes { display: contents; }
+    .med-icon { display: none; }
+    .med-info { grid-area: 1 / 1; }
+    .med-acoes .btn-icone { grid-row: 1; width: 40px; height: 40px; }
+    .med-apps-hoje { grid-area: 2 / 1 / 3 / 4; padding: 0 124px 0 0; min-height: 44px; }
+    .med-acoes .btn-primary { grid-area: 2 / 1 / 3 / 4; justify-self: end; align-self: center; z-index: 1; height: 44px; margin-right: 6px; }
+    .app-item { gap: 12px; padding: 8px 6px 8px 12px; }
+    .app-item .btn-icone { width: 40px; height: 40px; }
+    .section-title { font-size: 20px; }
+    .form-group input, .form-group select { height: 46px; }
+    /* No iPhone o campo de hora ignora a largura e sai da janela */
+    .form-group input[type="time"] { -webkit-appearance: none; appearance: none; text-align: left; }
+    .form-group input[type="time"]::-webkit-date-and-time-value { text-align: left; }
 }
 :root[data-tema="escuro"] .treino-card[data-cor="0"] { --cor: 143,167,200; }
 :root[data-tema="escuro"] .treino-card[data-cor="1"] { --cor: 147,190,154; }
