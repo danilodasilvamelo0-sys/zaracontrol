@@ -197,9 +197,10 @@ function abrirModalExercicio(treinoId, exId) {
             document.getElementById('exMetodo').value   = ex.metodo||'';
             document.getElementById('exDescanso').value = ex.descanso;
             document.getElementById('exObs').value      = ex.obs||'';
+            document.getElementById('exTecnica').value  = ex.tecnica||'';
         }
     } else {
-        ['exNome','exObs'].forEach(id=>document.getElementById(id).value='');
+        ['exNome','exObs','exTecnica'].forEach(id=>document.getElementById(id).value='');
         document.getElementById('exSeries').value=4;
         document.getElementById('exReps').value='10-12';
         document.getElementById('exMetodo').value='';
@@ -216,16 +217,17 @@ function salvarExercicio() {
     const metodo   = document.getElementById('exMetodo').value;
     const descanso = document.getElementById('exDescanso').value;
     const obs      = document.getElementById('exObs').value.trim();
+    const tecnica  = document.getElementById('exTecnica').value.trim();
     if(!nome) { toast('Informe o nome do exercício.','error'); return; }
 
     const t = gym.treinos.find(x=>x.id===_exTreinoId);
     if(!t) return;
     if(_exEditandoId) {
         const ex = t.exercicios.find(x=>x.id===_exEditandoId);
-        if(ex) Object.assign(ex, {nome,series,reps,metodo,descanso,obs});
+        if(ex) Object.assign(ex, {nome,series,reps,metodo,descanso,obs,tecnica});
         toast('Exercício atualizado.','success');
     } else {
-        t.exercicios.push({ id:gerarId(), nome, series, reps, metodo, descanso, obs, feito:false });
+        t.exercicios.push({ id:gerarId(), nome, series, reps, metodo, descanso, obs, tecnica, feito:false });
         toast('Exercício adicionado!','success');
     }
     salvarDados(); fecharModal('modalExercicio'); renderTreinos();
@@ -259,7 +261,7 @@ function renderTreinos() {
         </div>`; return;
     }
 
-    el.innerHTML = obsHtml + gym.treinos.map(t => {
+    el.innerHTML = obsHtml + gym.treinos.map((t, i) => {
         const total  = t.exercicios.length;
         const feitos = t.exercicios.filter(e => e.feito).length;
         const pct    = total > 0 ? Math.round((feitos / total) * 100) : 0;
@@ -293,6 +295,7 @@ function renderTreinos() {
                             <span class="ex-stat-val">${esc(ex.descanso)}min</span>
                         </span>
                     </div>
+                    ${ex.tecnica ? `<div class="ex-tecnica"><strong>Técnica</strong>${esc(ex.tecnica)}</div>` : ''}
                 </div>
                 <div class="ex-acoes">
                     <button class="btn-icone" title="Editar" onclick="abrirModalExercicio('${t.id}','${ex.id}')">
@@ -305,8 +308,8 @@ function renderTreinos() {
             </div>`).join('');
 
         return `
-        <div class="treino-card" data-id="${t.id}">
-            <div class="treino-card-header ${t.grupo ? t.grupo.toLowerCase().replace(/[^a-z]/g,'') : ''}" onclick="toggleTreino('${t.id}')">
+        <div class="treino-card" data-cor="${i % 8}" data-id="${t.id}">
+            <div class="treino-card-header" onclick="toggleTreino('${t.id}')">
                 <div class="treino-card-info">
                     <div class="treino-card-nome">${esc(t.nome)}</div>
                     <div class="treino-card-meta">
@@ -332,6 +335,7 @@ function renderTreinos() {
             ${pct > 0 ? `<div class="treino-prog-wrap"><div class="treino-prog-fill" style="width:${pct}%"></div></div>` : ''}
             ${!t.collapsed ? `
             <div class="treino-card-body">
+                ${t.obs ? `<div class="treino-obs">${esc(t.obs)}</div>` : ''}
                 <div class="exercicios-list">
                     ${total > 0 ? exCards : '<div class="vazio">Nenhum exercício ainda.</div>'}
                 </div>

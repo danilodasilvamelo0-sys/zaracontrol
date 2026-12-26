@@ -11,7 +11,7 @@
     <title>ZARA | GYM</title>
     <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Baskervville:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="zara-base.css?v=1798300050">
-<link rel="stylesheet" href="gym.css?v=1798300020">
+<link rel="stylesheet" href="gym.css?v=1798300060">
 </head>
 <body>
 
@@ -289,6 +289,10 @@
             <label>Observação (opcional)</label>
             <input type="text" id="exObs" placeholder="Ex: Subindo carga, 3x subindo">
         </div>
+        <div class="form-group">
+            <label for="exTecnica">Técnica (opcional)</label>
+            <textarea id="exTecnica" rows="4" placeholder="Explique a execução. Ex: escápulas juntas, descer em 3 segundos, sem travar o cotovelo no topo"></textarea>
+        </div>
         <div class="modal-btns">
             <button class="btn-cancel" onclick="fecharModal('modalExercicio')">Cancelar</button>
             <button class="btn-save" onclick="salvarExercicio()">Salvar</button>
@@ -496,7 +500,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="zara-comum.js?v=1797652207"></script>
-<script src="gym.js?v=1798300030"></script>
+<script src="gym.js?v=1798300060"></script>
 </body>
 </html>
 

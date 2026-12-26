@@ -1,21 +1,27 @@
 /* GYM — só o que é próprio da página. O visual comum está em zara-base.css */
 
-/* Treinos: uma linha por treino; a cor do grupo fica só no ponto da etiqueta */
+/* Treinos: cada um com sua cor, pela ordem na lista; vizinhos nunca repetem */
+.treino-card[data-cor="0"] { --cor: 59,95,128; }
+.treino-card[data-cor="1"] { --cor: 47,107,67; }
+.treino-card[data-cor="2"] { --cor: 111,86,138; }
+.treino-card[data-cor="3"] { --cor: 150,84,20; }
+.treino-card[data-cor="4"] { --cor: 40,113,108; }
+.treino-card[data-cor="5"] { --cor: 165,62,80; }
+.treino-card[data-cor="6"] { --cor: 110,108,30; }
+.treino-card[data-cor="7"] { --cor: 80,84,150; }
+.treino-card[data-cor] { border-left: 4px solid rgb(var(--cor)); }
 .treino-card + .treino-card { border-top: 1px solid var(--linha); }
-.treino-card-header { --grupo: var(--text-dim); display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 64px; padding: 11px 16px; cursor: pointer; }
+.treino-card-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 64px; padding: 11px 16px; cursor: pointer; }
 .treino-card-header:hover { background: rgba(var(--rgb-tinta),0.03); }
-.treino-card-header.costas { --grupo: var(--blue); }
-.treino-card-header.peito { --grupo: var(--green); }
-.treino-card-header.pernas { --grupo: #6f568a; }
-.treino-card-header.ombros { --grupo: var(--ambar); }
-.treino-card-header.bracos { --grupo: #2f716c; }
-.treino-card-header.abdomen { --grupo: #9a5426; }
-.treino-card-header.cardio { --grupo: var(--red); }
+.treino-card[data-cor] .treino-card-header { background: rgba(var(--cor),0.11); }
+.treino-card[data-cor] .treino-card-header:hover { background: rgba(var(--cor),0.17); }
+.treino-card[data-cor] .treino-card-body { background: rgba(var(--cor),0.04); }
+.treino-card[data-cor] .treino-card-meta { color: var(--text-sub); }
 .treino-card-info { min-width: 0; }
 .treino-card-nome { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
 .treino-card-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 3px; color: var(--text-dim); font-size: 13px; }
 .tc-grupo-badge { display: inline-flex; align-items: center; gap: 6px; margin-right: 4px; color: var(--text-sub); font-weight: 500; text-transform: capitalize; }
-.tc-grupo-badge::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--grupo); }
+.tc-grupo-badge::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: rgb(var(--cor)); }
 .treino-card-acoes { flex: none; display: flex; gap: 2px; }
 .seta { transition: transform 0.2s; }
 .seta.aberta { transform: rotate(180deg); }
@@ -29,6 +35,10 @@
 .ex-nome-txt { grid-column: 1; font-size: 14px; font-weight: 600; }
 .ex-nome-feito { color: var(--text-dim); text-decoration: line-through; }
 .ex-obs { grid-column: 1; color: var(--text-dim); font-size: 13px; }
+.ex-tecnica, .treino-obs { max-width: 80ch; color: var(--text-sub); font-size: 13px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ex-tecnica { grid-column: 1 / -1; margin-top: 8px; padding: 8px 12px; border-left: 2px solid rgba(var(--cor),0.6); background: rgba(var(--cor),0.07); }
+.ex-tecnica strong { display: block; color: var(--text); font-weight: 600; }
+.treino-obs { padding: 10px 0 4px; }
 .ex-stats { grid-column: 2; grid-row: 1 / span 2; display: grid; grid-template-columns: 60px 110px 80px 130px; gap: 12px; }
 .ex-stat { display: flex; flex-direction: column; }
 .ex-stat:nth-child(3):not(:last-child) { order: 1; }
@@ -112,6 +122,11 @@
     .med-apps-hoje { padding: 0 12px 12px; }
     
 }
-:root[data-tema="escuro"] .treino-card-header.pernas { --grupo: #a594b5; }
-:root[data-tema="escuro"] .treino-card-header.bracos { --grupo: #7fb0ab; }
-:root[data-tema="escuro"] .treino-card-header.abdomen { --grupo: #c98a5e; }
+:root[data-tema="escuro"] .treino-card[data-cor="0"] { --cor: 143,167,200; }
+:root[data-tema="escuro"] .treino-card[data-cor="1"] { --cor: 147,190,154; }
+:root[data-tema="escuro"] .treino-card[data-cor="2"] { --cor: 178,158,204; }
+:root[data-tema="escuro"] .treino-card[data-cor="3"] { --cor: 222,170,110; }
+:root[data-tema="escuro"] .treino-card[data-cor="4"] { --cor: 125,184,178; }
+:root[data-tema="escuro"] .treino-card[data-cor="5"] { --cor: 222,145,155; }
+:root[data-tema="escuro"] .treino-card[data-cor="6"] { --cor: 196,192,118; }
+:root[data-tema="escuro"] .treino-card[data-cor="7"] { --cor: 156,162,220; }
