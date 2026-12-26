@@ -8,7 +8,6 @@
     <style>
         * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
 
-        /* Mesmas cores e proporções da janela "Progresso do Userbot" */
         :root { color-scheme:light; --papel:#ffffff; --cartao:#f3f3f0; --linha:#dcdcd7; --tinta:#1c1d1f; --cinza:#5f6166; --latao:#7d5a24; }
 
         body {
@@ -18,31 +17,33 @@
             font:15px/1.4 'Segoe UI', system-ui, sans-serif; font-variant-numeric:tabular-nums;
         }
 
-        main { width:100%; max-width:600px; padding:40px; background:var(--papel); border:1px solid var(--linha); }
+        main { width:100%; max-width:460px; padding:36px 32px 28px; border:1px solid var(--linha); border-radius:28px; background:var(--papel); text-align:center; }
 
-        .titulo { font-size:17px; font-weight:600; }
-        h1 { margin:6px 0 18px -0.05em; font-size:clamp(76px, 22vw, 112px); font-weight:300; line-height:1.05; letter-spacing:-0.02em; }
+        .titulo { color:var(--cinza); font-size:14px; }
+        h1 { margin:2px 0 20px; font-size:clamp(64px, 20vw, 88px); font-weight:300; line-height:1.05; letter-spacing:-0.02em; }
 
-        .estado { display:flex; align-items:center; gap:10px; min-height:21px; color:var(--cinza); }
-        .estado::before { content:''; flex:none; width:9px; height:9px; border-radius:50%; background:var(--latao); }
-        .barra { height:7px; margin:14px 0 28px; border-radius:4px; background:var(--linha); overflow:hidden; }
+        .estado { display:flex; align-items:center; justify-content:center; gap:8px; min-height:21px; color:var(--cinza); }
+        .estado svg { width:17px; height:17px; color:var(--latao); }
+        .barra { height:7px; margin:12px 0 28px; border-radius:4px; background:var(--linha); overflow:hidden; }
         .barra div { width:0; height:100%; border-radius:4px; background:var(--latao); }
 
-        nav { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
-        nav a { display:flex; flex-direction:column; justify-content:space-between; padding:18px 20px 20px; border-radius:10px; background:var(--cartao); color:var(--tinta); text-decoration:none; transition:background 0.15s; }
+        nav { display:grid; gap:12px; }
+        nav a { display:flex; align-items:center; gap:16px; padding:12px 22px 12px 12px; border-radius:999px; background:var(--cartao); color:var(--tinta); text-align:left; text-decoration:none; transition:background 0.15s; }
         nav a:active { background:var(--linha); }
         nav a:focus-visible { outline:2px solid var(--latao); outline-offset:2px; }
         @media (hover:hover) { nav a:hover { background:#e8e8e4; } }
-        .desc { display:block; color:var(--cinza); }
-        .nome { display:block; margin-top:2px; font-size:22px; font-weight:600; }
+        svg { flex:none; fill:none; stroke:currentColor; stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round; }
+        .icone { flex:none; display:grid; place-items:center; width:52px; height:52px; border-radius:50%; background:var(--latao); color:#fff; }
+        .icone svg { width:24px; height:24px; }
+        .texto { flex:1; min-width:0; }
+        .seta { width:20px; height:20px; color:var(--cinza); }
+        .nome { display:block; font-size:19px; font-weight:600; line-height:1.25; }
+        .desc { display:block; color:var(--cinza); font-size:14px; }
 
-        footer { margin-top:28px; color:var(--cinza); }
+        footer { margin-top:24px; color:var(--cinza); font-size:13px; }
 
         @media (max-width:480px) {
-            main { padding:28px 20px; }
-            nav a { padding:16px 14px 18px; }
-            .desc { font-size:13px; }
-            .nome { font-size:20px; }
+            main { padding:30px 18px 24px; border-radius:24px; }
         }
     </style>
 </head>
@@ -50,12 +51,20 @@
 <main>
     <p class="titulo">Private Access</p>
     <h1>ZARA</h1>
-    <p class="estado" id="estado"></p>
+    <p class="estado"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span id="estado"></span></p>
     <div class="barra" aria-hidden="true"><div id="mes"></div></div>
 
     <nav>
-        <a href="financeiro.html"><span class="desc">Gestão e planejamento</span> <span class="nome">Financeiro</span></a>
-        <a href="gym.html"><span class="desc">Treino e nutrição</span> <span class="nome">GYM</span></a>
+        <a href="financeiro.html">
+            <span class="icone"><svg viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span>
+            <span class="texto"><span class="nome">Financeiro</span> <span class="desc">Gestão e planejamento</span></span>
+            <svg class="seta" viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+        </a>
+        <a href="gym.html">
+            <span class="icone"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>
+            <span class="texto"><span class="nome">GYM</span> <span class="desc">Treino e nutrição</span></span>
+            <svg class="seta" viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+        </a>
     </nav>
 
     <footer>ZARA &copy; 2026</footer>
