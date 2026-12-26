@@ -3,7 +3,7 @@
 /* Treinos: uma linha por treino; a cor do grupo fica só no ponto da etiqueta */
 .treino-card + .treino-card { border-top: 1px solid var(--linha); }
 .treino-card-header { --grupo: var(--text-dim); display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 64px; padding: 11px 16px; cursor: pointer; }
-.treino-card-header:hover { background: rgba(28,29,31,0.03); }
+.treino-card-header:hover { background: rgba(var(--rgb-tinta),0.03); }
 .treino-card-header.costas { --grupo: var(--blue); }
 .treino-card-header.peito { --grupo: var(--green); }
 .treino-card-header.pernas { --grupo: #6f568a; }
@@ -57,7 +57,7 @@
 .macro-card .barra { margin-top: 10px; }
 .refeicao-card + .refeicao-card { border-top: 1px solid var(--linha); }
 .refeicao-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 64px; padding: 11px 16px; cursor: pointer; }
-.refeicao-header:hover { background: rgba(28,29,31,0.03); }
+.refeicao-header:hover { background: rgba(var(--rgb-tinta),0.03); }
 .refeicao-header-left { display: flex; align-items: center; gap: 14px; min-width: 0; }
 .refeicao-header-right { flex: none; display: flex; align-items: center; gap: 2px; }
 .refeicao-icon, .med-icon { flex: none; display: flex; color: var(--text-dim); }
@@ -112,3 +112,6 @@
     .med-apps-hoje { padding: 0 12px 12px; }
     
 }
+:root[data-tema="escuro"] .treino-card-header.pernas { --grupo: #a594b5; }
+:root[data-tema="escuro"] .treino-card-header.bracos { --grupo: #7fb0ab; }
+:root[data-tema="escuro"] .treino-card-header.abdomen { --grupo: #c98a5e; }

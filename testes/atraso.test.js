@@ -8,8 +8,8 @@ const trecho = (inicio, fim) => {
 };
 const criar = new Function('Date', 'mesSelecionado', 'anoSelecionado', `
     const campos = {}, nada = () => {};
-    const campo = id => campos[id] = campos[id] || { value: '', innerHTML: 'x', classList: { add: nada }, closest: () => null };
-    const document = { getElementById: campo }, window = {};
+    const campo = id => campos[id] = campos[id] || { value: '', innerHTML: 'x', dataset: {}, classList: { add: nada }, closest: () => null };
+    const document = { getElementById: campo, querySelector: () => null, querySelectorAll: () => [] }, window = {};
     const financeiro = { despesasFixas: [], despesasFixasMes: {}, despesasVariaveis: [], despesasAvulsas: [], emprestimos: [] };
     const salvarDados = nada, gravarLocal = nada, esconderForm = nada, renderizar = nada, mostrarStatus = nada;
     ${trecho('function getMesAnoKey', 'function getMesAnteriorKey')}
@@ -81,4 +81,10 @@ assert.deepEqual(resumo(app.ver(2027, '01')), [80, 0]);
 app = abrir('2026-12-26', '12', 2026);
 app.cadastrar('DespesaAvulsa', { Descricao: 'Mercado', Valor: '50' });
 assert.equal(app.financeiro.despesasAvulsas[0].data, '2026-12-26');
+
+// Cadastrada em dezembro de 2027: nenhum mês anterior é cobrado
+app = abrir('2026-12-26', '12', 2027);
+app.cadastrar('DespesaFixa', { Descricao: 'Seguro', Valor: '100', Dia: '10' });
+for (let m = 12; m < 24; m++) assert.deepEqual(resumo(app.ver(2026 + Math.floor((m - 1) / 12), String((m - 1) % 12 + 1).padStart(2, '0'))), [0, 0]);
+assert.deepEqual(resumo(app.ver(2027, '12')), [100, 0]);
 console.log('atraso: ok');

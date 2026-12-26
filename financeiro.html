@@ -7,11 +7,12 @@
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#f3f3f0">
+    <meta name="theme-color" content="#f3f3f0" data-escuro="#15171a">
+    <script src="zara-tema.js?v=1798300020"></script>
     <title>ZARA | Financeiro</title>
     <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Baskervville:wght@400;500;600&display=swap" rel="stylesheet">
 
-<link rel="stylesheet" href="financeiro.css?v=1798300001">
+<link rel="stylesheet" href="financeiro.css?v=1798300030">
 
 </head>
 <body>
@@ -43,6 +44,7 @@
 <!-- TOPO: TÍTULO, PERÍODO E ESTADO DA NUVEM -->
 <header class="fin-topo">
     <h1>Financeiro</h1>
+    <button type="button" class="btn-tema" aria-label="Tema escuro"></button>
     <div class="mes-controls">
         <button class="btn-periodo-nav" onclick="navegarPeriodo(-1)" title="Mês anterior" aria-label="Mês anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;display:block;"><polyline points="15 18 9 12 15 6"/></svg></button>
         <select aria-label="Mês" id="mesSelect">
@@ -63,7 +65,7 @@
             <!-- Anos serão gerados dinamicamente -->
         </select>
         <button class="btn-periodo-nav" onclick="navegarPeriodo(1)" title="Próximo mês" aria-label="Próximo mês"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;display:block;"><polyline points="9 18 15 12 9 6"/></svg></button>
-        <button class="btn-periodo-hoje" onclick="irParaHoje()" title="Ir para mês atual">Hoje</button>
+        <button class="btn-periodo-hoje" onclick="irParaHoje()" title="Ir para o mês atual">Hoje</button>
     </div>
 </header>
 <div class="backup-bar">
@@ -413,14 +415,14 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
-<script src="financeiro.js?v=1798300010"></script>
+<script src="financeiro.js?v=1798300030"></script>
 
 
 <!-- Badge do log de erros (funcionalidade ja existia no JS, faltava isto) -->
 <div id="zara-err-badge" onclick="abrirLogErros()" style="display:none;position:fixed;bottom:88px;right:14px;z-index:99998;
-    background:var(--red);color:#fff;font-weight:800;font-size:0.78em;
+    background:var(--red);color:var(--tinta);font-weight:800;font-size:0.78em;
     width:26px;height:26px;border-radius:50%;align-items:center;justify-content:center;
-    box-shadow:0 4px 14px rgba(28,29,31,0.2);cursor:pointer;"></div>
+    box-shadow:0 4px 14px rgba(var(--rgb-sombra),0.2);cursor:pointer;"></div>
 </body>
 </html>
 

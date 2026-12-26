@@ -3,21 +3,23 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#f3f3f0">
+    <meta name="theme-color" content="#f3f3f0" data-escuro="#0e0e0f">
+    <script src="zara-tema.js?v=1798300020"></script>
     <title>ZARA | Private Access</title>
     <style>
         * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
 
-        :root { color-scheme:light; --papel:#ffffff; --cartao:#f3f3f0; --linha:#dcdcd7; --tinta:#1c1d1f; --cinza:#5f6166; --latao:#7d5a24; }
+        :root { color-scheme:light; --papel:#ffffff; --cartao:#f3f3f0; --linha:#dcdcd7; --tinta:#1c1d1f; --cinza:#5f6166; --latao:#7d5a24; --fundo:#f3f3f0; --realce:#e8e8e4; --sobre-latao:#fff; }
+        :root[data-tema="escuro"] { color-scheme:dark; --papel:#121213; --cartao:#1c1c1e; --linha:#303033; --tinta:#f2f0ec; --cinza:#9c9a96; --latao:#c9a468; --fundo:#0e0e0f; --realce:#29292c; --sobre-latao:#121213; }
 
         body {
             min-height:100vh; min-height:100svh;
             display:grid; place-items:center; padding:20px;
-            background:#f3f3f0; color:var(--tinta);
+            background:var(--fundo); color:var(--tinta);
             font:15px/1.4 'Segoe UI', system-ui, sans-serif; font-variant-numeric:tabular-nums;
         }
 
-        main { width:100%; max-width:460px; padding:36px 32px 28px; border:1px solid var(--linha); border-radius:28px; background:var(--papel); text-align:center; }
+        main { position:relative; width:100%; max-width:460px; padding:36px 32px 28px; border:1px solid var(--linha); border-radius:28px; background:var(--papel); text-align:center; }
 
         .titulo { color:var(--cinza); font-size:14px; }
         h1 { margin:2px 0 20px; font-size:clamp(64px, 20vw, 88px); font-weight:300; line-height:1.05; letter-spacing:-0.02em; }
@@ -31,14 +33,18 @@
         nav a { display:flex; align-items:center; gap:16px; padding:12px 22px 12px 12px; border-radius:999px; background:var(--cartao); color:var(--tinta); text-align:left; text-decoration:none; transition:background 0.15s; }
         nav a:active { background:var(--linha); }
         nav a:focus-visible { outline:2px solid var(--latao); outline-offset:2px; }
-        @media (hover:hover) { nav a:hover { background:#e8e8e4; } }
+        @media (hover:hover) { nav a:hover { background:var(--realce); } }
         svg { flex:none; fill:none; stroke:currentColor; stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round; }
-        .icone { flex:none; display:grid; place-items:center; width:52px; height:52px; border-radius:50%; background:var(--latao); color:#fff; }
+        .icone { flex:none; display:grid; place-items:center; width:52px; height:52px; border-radius:50%; background:var(--latao); color:var(--sobre-latao); }
         .icone svg { width:24px; height:24px; }
         .texto { flex:1; min-width:0; }
         .seta { width:20px; height:20px; color:var(--cinza); }
         .nome { display:block; font-size:19px; font-weight:600; line-height:1.25; }
         .desc { display:block; color:var(--cinza); font-size:14px; }
+
+        .btn-tema { position:absolute; top:16px; right:16px; display:grid; place-items:center; width:44px; height:44px; border:0; border-radius:50%; background:var(--cartao); color:var(--cinza); cursor:pointer; }
+        .btn-tema:hover { background:var(--realce); color:var(--tinta); }
+        .btn-tema:focus-visible { outline:2px solid var(--latao); outline-offset:2px; }
 
         footer { margin-top:24px; color:var(--cinza); font-size:13px; }
 
@@ -49,6 +55,7 @@
 </head>
 <body>
 <main>
+    <button type="button" class="btn-tema" aria-label="Tema escuro"></button>
     <p class="titulo">Private Access</p>
     <h1>ZARA</h1>
     <p class="estado"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span id="estado"></span></p>

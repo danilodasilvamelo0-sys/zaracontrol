@@ -154,7 +154,7 @@ function salvarTreino() {
         salvarDados();
         fecharModal('modalTreino');
         renderTreinos();
-        toast('OBS criada! (' + gym.observacoes.length + ' total)','success');
+        toast('Observação criada!','success');
         return;
     }
     const dia   = document.getElementById('treinoDia').value;
