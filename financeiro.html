@@ -7,10 +7,11 @@
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#f3f3f0">
     <title>ZARA | Financeiro</title>
     <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Baskervville:wght@400;500;600&display=swap" rel="stylesheet">
 
-<link rel="stylesheet" href="financeiro.css?v=1797915827">
+<link rel="stylesheet" href="financeiro.css?v=1798300001">
 
 </head>
 <body>
@@ -96,8 +97,15 @@
 
 <!-- O QUE FALTA PAGAR -->
 <div class="section" id="sectionAPagar">
-    <div class="section-header"><h2>A pagar <span class="subtotal" id="subtotalAPagar"></span></h2></div>
-    <div id="aPagarLista"></div>
+    <div class="section-header">
+        <h2>A pagar <span class="subtotal" id="subtotalAPagar"></span></h2>
+        <div class="section-acoes">
+            <button class="btn-collapse-section" onclick="toggleSection('sectionAPagar')" title="Recolher ou abrir seção" aria-label="Recolher ou abrir seção">
+                <svg class="icon-collapse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"></polyline></svg>
+            </button>
+        </div>
+    </div>
+    <div class="section-content" id="aPagarLista"></div>
 </div>
 
 <!-- RECEITAS: FIXAS + VARIÁVEIS EMPILHADAS -->
@@ -390,7 +398,7 @@
             <button class="modal-close" onclick="document.getElementById('modalCategorias').classList.remove('active')">&times;</button>
         </div>
         <div class="modal-body" style="padding:20px 24px 24px;">
-            <p style="font-size:0.85em;color:var(--text-sub, rgba(255,255,255,0.75));margin-bottom:14px;">Adicione ou remova as categorias que aparecem no formulário.</p>
+            <p style="font-size:0.85em;color:var(--text-sub);margin-bottom:14px;">Adicione ou remova as categorias que aparecem no formulário.</p>
             <div class="modal-categorias-lista" id="modalCategoriasLista"></div>
             <div class="add-categoria-row">
                 <input type="text" id="novaCategoriaNome" placeholder="Nova categoria..." onkeydown="if(event.key==='Enter') adicionarCategoriaModal()">
@@ -405,14 +413,14 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
-<script src="financeiro.js?v=1797915827"></script>
+<script src="financeiro.js?v=1798300010"></script>
 
 
 <!-- Badge do log de erros (funcionalidade ja existia no JS, faltava isto) -->
 <div id="zara-err-badge" onclick="abrirLogErros()" style="display:none;position:fixed;bottom:88px;right:14px;z-index:99998;
-    background:#d98477;color:#0e0e0e;font-weight:800;font-size:0.78em;
+    background:var(--red);color:#fff;font-weight:800;font-size:0.78em;
     width:26px;height:26px;border-radius:50%;align-items:center;justify-content:center;
-    box-shadow:0 4px 14px rgba(255,92,143,0.4);cursor:pointer;"></div>
+    box-shadow:0 4px 14px rgba(28,29,31,0.2);cursor:pointer;"></div>
 </body>
 </html>
 

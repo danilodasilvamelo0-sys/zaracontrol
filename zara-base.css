@@ -4,15 +4,15 @@
    Cada página tem, além deste, o seu próprio arquivo .css.
    ═══════════════════════════════════════════════════════════ */
 :root {
-    color-scheme: dark;
-    --bg: #15171a; --s1: #121316; --s2: #1d2024; --s3: #25292e; --s4: #31363c;
-    --linha: rgba(235,230,220,0.10); --linha-forte: rgba(235,230,220,0.34);
-    --border: rgba(235,230,220,0.20); --border-s: rgba(235,230,220,0.10);
-    --text: #ebe6dc; --text-sub: #c3beb4; --text-dim: #9a968e;
-    --gold: #c6a26b; --gold-b: #dcc190; --gold-dim: rgba(198,162,107,0.12); --gold-mid: rgba(198,162,107,0.5);
-    --green: #93b89a; --red: #d98477; --ambar: #d9aa58;
-    --serifa: 'Baskervville', Baskerville, Georgia, serif; --tinta: #15171a; --acao: var(--green); --green-b: var(--green);
-    --fundo-green: rgba(147,184,154,0.14); --fundo-red: rgba(217,132,119,0.14); --fundo-ambar: rgba(217,170,88,0.14);
+    color-scheme: light;
+    --bg: #f3f3f0; --s1: #f9f9f7; --s2: #ffffff; --s3: #f3f3f0; --s4: #e8e8e4;
+    --linha: rgba(28,29,31,0.12); --linha-forte: rgba(28,29,31,0.42);
+    --border: rgba(28,29,31,0.26); --border-s: rgba(28,29,31,0.12);
+    --text: #1c1d1f; --text-sub: #45474b; --text-dim: #5f6166;
+    --gold: #7d5a24; --gold-b: #644719; --gold-dim: rgba(125,90,36,0.10); --gold-mid: rgba(125,90,36,0.5);
+    --green: #2f6b43; --red: #a5372b; --ambar: #855309; --blue: #3b5f80;
+    --serifa: 'Baskervville', Baskerville, Georgia, serif; --tinta: #fff; --acao: var(--green); --green-b: var(--green);
+    --fundo-green: rgba(47,107,67,0.10); --fundo-red: rgba(165,55,43,0.10); --fundo-ambar: rgba(133,83,9,0.10);
 }
 * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 body {
@@ -32,7 +32,7 @@ button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-
     display: flex; flex-direction: column; align-items: center; overflow: hidden;
     background: var(--s1); border-right: 1px solid var(--linha); transition: width 0.2s;
 }
-.sidebar:hover { width: 200px; box-shadow: 8px 0 24px rgba(0,0,0,0.35); }
+.sidebar:hover { width: 200px; box-shadow: 8px 0 24px rgba(28,29,31,0.10); }
 .sidebar-logo {
     flex: none; height: 40px; margin-bottom: 20px; display: flex; align-items: center; justify-content: center;
     color: var(--text); font: 500 26px/40px var(--serifa); text-decoration: none;
@@ -45,7 +45,7 @@ button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-
     display: flex; align-items: center; gap: 12px; height: 44px; padding: 12px 10px 12px 8px; border-left: 2px solid transparent;
     color: var(--text-sub); font-size: 13px; font-weight: 500; white-space: nowrap; text-decoration: none;
 }
-.sidebar-menu a:hover { background: rgba(255,255,255,0.04); color: var(--text); }
+.sidebar-menu a:hover { background: rgba(28,29,31,0.04); color: var(--text); }
 .sidebar-menu a.active, .sidebar-menu a.active:hover { background: none; border-left-color: var(--gold); color: var(--text); }
 .sidebar-menu a.active svg { stroke: var(--gold); }
 .sidebar-menu a svg { width: 20px; height: 20px; min-width: 20px; margin-left: 10px; stroke: currentColor; }
@@ -83,6 +83,8 @@ h1 { font: 400 clamp(40px, 4.4vw, 60px)/1.05 var(--serifa); letter-spacing: -0.0
 .section { margin-bottom: 52px; }
 .section-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 0 14px; border-bottom: 1px solid var(--linha-forte); }
 .section-title { font: 400 25px/1.25 var(--serifa); letter-spacing: -0.01em; }
+/* A lista fica numa folha branca sob o título */
+.section-content, .macros-grid { background: var(--s2); border: 1px solid var(--linha); border-top: 0; }
 .section-sub { color: var(--text-dim); font-size: 13px; }
 
 /* Faixa de números do topo */
@@ -117,21 +119,21 @@ h1 { font: 400 clamp(40px, 4.4vw, 60px)/1.05 var(--serifa); letter-spacing: -0.0
 .vazio strong { color: var(--text-sub); font-weight: 600; }
 
 /* ── Janelas e formulários ── */
-.modal-overlay { display: none; position: fixed; inset: 0; z-index: 10000; padding: 20px; align-items: center; justify-content: center; background: rgba(10,11,13,0.8); }
+.modal-overlay { display: none; position: fixed; inset: 0; z-index: 10000; padding: 20px; align-items: center; justify-content: center; background: rgba(28,29,31,0.5); }
 .modal-overlay.active { display: flex; }
-.modal-box { width: 100%; max-width: 520px; max-height: calc(100vh - 40px); overflow: auto; padding: 0 24px 24px; background: var(--s2); border: 1px solid var(--linha-forte); border-radius: 2px; box-shadow: 0 24px 64px rgba(0,0,0,0.5); }
+.modal-box { width: 100%; max-width: 520px; max-height: calc(100vh - 40px); overflow: auto; padding: 0 24px 24px; background: var(--s2); border: 1px solid var(--linha-forte); border-radius: 2px; box-shadow: 0 24px 64px rgba(28,29,31,0.18); }
 .modal-title { margin: 0 -24px 20px; padding: 18px 24px; border-bottom: 1px solid var(--linha); font: 400 22px/1.3 var(--serifa); }
 .modal-title > svg { display: none; }
 .form-group { min-width: 0; margin-bottom: 16px; }
 .form-group label, .rotulo { display: block; margin-bottom: 6px; color: var(--text-sub); font-size: 13px; font-weight: 500; }
 .form-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-.campo, .form-group input, .form-group select, .form-group textarea { width: 100%; min-width: 0; min-height: 42px; padding: 9px 12px; background: var(--s3); border: 1px solid var(--border); border-radius: 2px; color: var(--text); font-size: 14px; }
+.campo, .form-group input, .form-group select, .form-group textarea { width: 100%; min-width: 0; min-height: 42px; padding: 9px 12px; background: var(--s2); border: 1px solid var(--border); border-radius: 2px; color: var(--text); font-size: 14px; }
 .form-group textarea { display: block; line-height: 1.6; resize: vertical; }
 ::placeholder { color: var(--text-dim); opacity: 0.8; }
 .modal-btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24px; }
 .btn-save, .btn-cancel { min-height: 42px; padding: 0 20px; border: 0; border-radius: 2px; font-size: 14px; font-weight: 600; }
 .btn-save { background: var(--text); color: var(--tinta); }
-.btn-save:hover { background: #fff; }
+.btn-save:hover { background: #000; }
 .btn-cancel { background: none; color: var(--text-sub); }
 .btn-cancel:hover { background: var(--s4); color: var(--text); }
 body:has(.modal-overlay.active) .mobile-nav { display: none; }

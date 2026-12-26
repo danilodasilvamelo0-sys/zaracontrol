@@ -107,6 +107,13 @@
         return `${ano}-${String(mes).padStart(2, '0')}-${String(Math.min(Number(dia) || 1, ultimo)).padStart(2, '0')}`;
     }
 
+    // Horário gravado em UTC → dia no fuso do aparelho
+    function diaLocal(v) {
+        if (!String(v || '').includes('T')) return v;
+        const d = new Date(v);
+        return dataNoMes(d.getFullYear(), d.getMonth() + 1, d.getDate());
+    }
+
     function formatarData(data) {
         const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(data || '');
         if (!m) return '-';
@@ -213,16 +220,29 @@
             if (e.arquivado) return;
 
             // Parcelas: uma por mês, até acabar o contrato
-            if ((e.parcelado || e.valorParcela > 0) && e.proximaParcelaData) {
+            if (temParcelaFixa(e) && e.proximaParcelaData) {
                 const restam = e.totalParcelas > 0 ? e.totalParcelas - (e.parcelasPagas || 0) : 600;
                 const [ano, mes, dia] = e.proximaParcelaData.split('-').map(Number);
+                let saldo = saldoLimitaParcela(e) ? e.principal || 0 : Infinity;
                 for (let i = 0; i < restam; i++) {
+                    const valor = centavos(Math.min(e.valorParcela || 0, saldo));
+                    if (valor <= 0) break;
+                    saldo -= valor;
                     const data = dataNoMes(ano, mes + i, e.diaVencimento || dia);
                     if (mesDe(data) > key) break;
-                    if (mesDe(data) === key) r.parcelasPendentes += e.valorParcela || 0;
-                    else if (data < hoje) r.atraso += e.valorParcela || 0;
+                    if (mesDe(data) === key) r.parcelasPendentes += valor;
+                    else if (data < hoje) r.atraso += valor;
                     else continue;
-                    r.abertas.push({ data, valor: e.valorParcela || 0, descricao: e.descricao, pagar: `abrirModalPagarParcela('${e.id}')` });
+                    r.abertas.push({ data, valor, descricao: e.descricao, pagar: `abrirModalPagarParcela('${e.id}')` });
+                }
+            }
+
+            // Meses futuros: previsão sobre o saldo devedor atual, refeita a cada amortização
+            if (key > mesDe(hoje)) {
+                const { valor } = jurosNaVirada(e, key + '-01');
+                if (valor > 0) {
+                    r.jurosDoMes += valor;
+                    r.abertas.push({ data: key + '-01', valor, descricao: `Juros previstos: ${e.descricao}` });
                 }
             }
 
@@ -304,7 +324,7 @@
             <span class="pagar-prazo">${prazo(x.data)}<small>${x.data ? formatarData(x.data) : ''}</small></span>
             <span class="pagar-nome">${x.descricao}</span>
             <span class="pagar-valor">${formatarMoeda(x.valor)}</span>
-            <button type="button" class="btn-status" onclick="${x.pagar}">Pagar</button>
+            ${x.pagar ? `<button type="button" class="btn-status" onclick="${x.pagar}">Pagar</button>` : ''}
         </div>`;
         const resto = lista.slice(VISIVEIS), aberto = document.querySelector('#aPagarLista details')?.open;
         document.getElementById('subtotalAPagar').innerHTML = lista.length
@@ -565,7 +585,7 @@
     // ==========================================
     let _confirmCallback = null;
 
-    function confirmar(mensagem, callback, titulo = 'Confirmar exclusão', okLabel = 'Excluir', okColor = '#d98477') {
+    function confirmar(mensagem, callback, titulo = 'Confirmar exclusão', okLabel = 'Excluir', okColor = 'var(--red)') {
         document.getElementById('modalConfirmMsg').textContent = mensagem;
         document.getElementById('modalConfirmTitle').textContent = titulo;
         const btn  = document.getElementById('modalConfirmOkBtn');
@@ -573,25 +593,25 @@
         btn.textContent = okLabel;
         btn.style.background = okColor;
         // Ícone e cor conforme tipo
-        if (okColor === '#8fa7bc') {
-            icon.style.background = 'rgba(143,167,188,0.12)';
-            icon.style.borderColor = 'rgba(143,167,188,0.25)';
-            icon.style.color = '#8fa7bc';
+        if (okColor === 'var(--blue)') {
+            icon.style.background = 'rgba(59,95,128,0.12)';
+            icon.style.borderColor = 'rgba(59,95,128,0.25)';
+            icon.style.color = 'var(--blue)';
             icon.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:28px;height:28px;"><polyline points="9 18 15 12 9 6"/><polyline points="15 18 21 12 15 6"/></svg>';
         } else if (okColor === 'var(--ambar)') {
-            icon.style.background = 'rgba(230,126,34,0.12)';
-            icon.style.borderColor = 'rgba(230,126,34,0.25)';
+            icon.style.background = 'rgba(133,83,9,0.12)';
+            icon.style.borderColor = 'rgba(133,83,9,0.25)';
             icon.style.color = 'var(--ambar)';
             icon.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:28px;height:28px;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>';
-        } else if (okColor === '#93b89a' || okColor === '#93b89a') {
-            icon.style.background = 'rgba(147,184,154,0.12)';
-            icon.style.borderColor = 'rgba(147,184,154,0.25)';
-            icon.style.color = '#93b89a';
+        } else if (okColor === 'var(--green)' || okColor === 'var(--green)') {
+            icon.style.background = 'rgba(47,107,67,0.12)';
+            icon.style.borderColor = 'rgba(47,107,67,0.25)';
+            icon.style.color = 'var(--green)';
             icon.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:28px;height:28px;"><polyline points="20 6 9 17 4 12"/></svg>';
         } else {
-            icon.style.background = 'rgba(217,132,119,0.12)';
-            icon.style.borderColor = 'rgba(217,132,119,0.25)';
-            icon.style.color = '#d98477';
+            icon.style.background = 'rgba(165,55,43,0.12)';
+            icon.style.borderColor = 'rgba(165,55,43,0.25)';
+            icon.style.color = 'var(--red)';
             icon.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:28px;height:28px;"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
         }
         _confirmCallback = callback;
@@ -634,6 +654,11 @@
         colapsados[sectionId] = section.classList.contains('collapsed');
         localStorage.setItem('secoes_colapsadas', JSON.stringify(colapsados));
     }
+
+    // A barra do nome inteira recolhe ou abre; os botões dela mantêm a própria ação
+    document.querySelectorAll('.section-header').forEach(barra => barra.addEventListener('click', e => {
+        if (!e.target.closest('button')) toggleSection(barra.closest('.section').id);
+    }));
 
     // Restaurar estado de seções recolhidas
     (function restaurarColapsados() {
@@ -862,9 +887,9 @@
 
                     // Hint para campos de data — pode ser qualquer mês
                     if (isParcelaData) {
-                        html += `<span style="font-size:11px;color:rgba(255,255,255,0.55);margin-top:4px;display:flex;align-items:center;gap:3px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:11px;height:11px;vertical-align:-1px;margin-right:3px"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg> Pode ser em qualquer mês — as parcelas serão distribuídas a partir desta data</span>`;
+                        html += `<span style="font-size:11px;color:var(--text-dim);margin-top:4px;display:flex;align-items:center;gap:3px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:11px;height:11px;vertical-align:-1px;margin-right:3px"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg> Pode ser em qualquer mês — as parcelas serão distribuídas a partir desta data</span>`;
                     } else if (isAvulsaData) {
-                        html += `<span style="font-size:11px;color:rgba(255,255,255,0.55);margin-top:4px;display:flex;align-items:center;gap:3px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:11px;height:11px;vertical-align:-1px;margin-right:3px"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg> Pode ser em qualquer mês — aparecerá no mês correspondente</span>`;
+                        html += `<span style="font-size:11px;color:var(--text-dim);margin-top:4px;display:flex;align-items:center;gap:3px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:11px;height:11px;vertical-align:-1px;margin-right:3px"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg> Pode ser em qualquer mês — aparecerá no mês correspondente</span>`;
                     }
                 }
                 html += '</div>';
@@ -1025,11 +1050,11 @@
         if (totalTopEl) totalTopEl.textContent = formatarMoeda(total);
         if (statusEl) {
             if (Math.abs(diferenca) < 0.01) {
-                statusEl.innerHTML = '<span class="soma-ok" style="font-size:12px;color:#93b89a;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:11px;height:11px;vertical-align:-1px;margin-right:2px"><polyline points="20 6 9 12 4 12"/><polyline points="20 6 9 20 4 12"/></svg> Valores corretos</span>';
-                if (somaTopEl) { somaTopEl.style.color = '#93b89a'; }
+                statusEl.innerHTML = '<span class="soma-ok" style="font-size:12px;color:var(--green);"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:11px;height:11px;vertical-align:-1px;margin-right:2px"><polyline points="20 6 9 12 4 12"/><polyline points="20 6 9 20 4 12"/></svg> Valores corretos</span>';
+                if (somaTopEl) { somaTopEl.style.color = 'var(--green)'; }
             } else {
-                statusEl.innerHTML = `<span style="color:#d98477;font-size:12px;">Diferença: ${formatarMoeda(diferenca)}</span>`;
-                if (somaTopEl) { somaTopEl.style.color = '#d98477'; }
+                statusEl.innerHTML = `<span style="color:var(--red);font-size:12px;">Diferença: ${formatarMoeda(diferenca)}</span>`;
+                if (somaTopEl) { somaTopEl.style.color = 'var(--red)'; }
             }
         }
     }
@@ -1090,7 +1115,7 @@
         if (totalParcelas === 1) return [valorTotal];
         
         // Calcula valor base (arredondado para 2 casas)
-        const valorBase = Math.floor((valorTotal / totalParcelas) * 100) / 100;
+        const valorBase = Math.floor(Math.round(valorTotal * 100) / totalParcelas) / 100;
         
         // Array de parcelas
         const parcelas = [];
@@ -1114,10 +1139,12 @@
             container.innerHTML = criarFormulario(tipo);
         }
         container.classList.add('active');
+        const secao = container.closest('.section.collapsed');
+        if (secao) toggleSection(secao.id); // recolhida, o formulário ficaria escondido
         
-        // Preencher data atual
+        // Sugere hoje ou, com outro mês na tela, o dia 1º desse mês
         const dataInput = document.getElementById(tipo + 'Data');
-        if (dataInput) dataInput.value = hojeISO();
+        if (dataInput) dataInput.value = mesDe(hojeISO()) === getMesAnoKey() ? hojeISO() : getMesAnoKey() + '-01';
     }
 
     function esconderForm(tipo) {
@@ -1438,7 +1465,7 @@
     }
 
     function salvarEdicaoReceita() {
-        let item = null;
+        let item = null, mesDaFixa = null;
         const eid = Number(itemEditando.id);
 
         if (itemEditando.isAvulsa) {
@@ -1447,17 +1474,23 @@
             // Buscar em todos os meses
             for (const key of Object.keys(financeiro.receitasMes || {})) {
                 item = (financeiro.receitasMes[key] || []).find(r => Number(r.id) === eid);
-                if (item) break;
+                if (item) { mesDaFixa = key; break; }
             }
         } else {
             item = financeiro.receitas.find(r => Number(r.id) === eid);
         }
         
         if (item) {
+            const novaData = document.getElementById('editData').value || item.data;
+            // A receita fixa conta no mês em que foi gerada: em outro mês, a data não bateria com o total
+            if (mesDaFixa && novaData !== item.data && mesDe(novaData) !== mesDaFixa) {
+                mostrarStatus(`Esta receita é de ${nomeMesCurto(mesDaFixa)}: escolha uma data desse mês.`, 'error');
+                return;
+            }
             item.descricao = document.getElementById('editDescricao').value.trim();
             item.valor = parseFloat(document.getElementById('editValor').value) || item.valor;
             item.categoria = document.getElementById('editCategoria').value;
-            item.data = document.getElementById('editData').value;
+            item.data = novaData;
             salvarDados();
         }
         fecharModal('modalEditar');
@@ -1485,7 +1518,7 @@
             diaVencimento: dia,
             valorVaria: !!document.getElementById('despesaFixaVaria')?.checked,
             ativa: true,
-            mesInicio: [getMesAnoKey(), mesDe(hojeISO())].sort()[0],
+            mesInicio: getMesAnoKey(), // o mês que está na tela, mesmo que seja futuro
             criadaEm: hojeISO()
         });
 
@@ -1594,7 +1627,7 @@
                 salvarDados();
                 renderizar();
             },
-            'Adiar Despesa', 'Adiar', '#8fa7bc'
+            'Adiar Despesa', 'Adiar', 'var(--blue)'
         );
     }
 
@@ -1623,13 +1656,13 @@
 
         const body = document.getElementById('modalEditarBody');
         body.innerHTML = `
-            <div class="info-box" style="background:rgba(147,184,154,0.08);border-color:rgba(147,184,154,0.3)">
+            <div class="info-box" style="background:rgba(47,107,67,0.08);border-color:rgba(47,107,67,0.3)">
                 Este valor vale <strong>só para este mês</strong>. Os outros meses (passados e futuros) não são alterados.
             </div>
             <div class="info-box">
                 <strong>${item.descricao}</strong><br>
                 <small>Valor padrão: ${formatarMoeda(valorOriginal)}</small>
-                ${diferenca !== 0 ? `<br><small style="color: ${diferenca > 0 ? '#d98477' : '#93b89a'};">Diferença atual: ${diferenca > 0 ? '+' : ''}${formatarMoeda(diferenca)}</small>` : ''}
+                ${diferenca !== 0 ? `<br><small style="color: ${diferenca > 0 ? 'var(--red)' : 'var(--green)'};">Diferença atual: ${diferenca > 0 ? '+' : ''}${formatarMoeda(diferenca)}</small>` : ''}
             </div>
             <div class="form-group">
                 <label>Novo Valor (apenas para este mês)</label>
@@ -1926,6 +1959,12 @@
                     <input type="number" id="editDia" min="1" max="31" value="${modelo.diaVencimento}" placeholder="Ex: 10">
                 </div>
             </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="editInicio">Começa em</label>
+                    <input type="month" id="editInicio" min="2026-01" value="${inicioDaFixa(modelo)}" placeholder="AAAA-MM">
+                </div>
+            </div>
             <label class="check-linha"><input type="checkbox" id="editVaria" ${modelo.valorVaria ? 'checked' : ''}> O valor muda todo mês (água, energia)</label>
             <div class="form-buttons">
                 <button class="btn-cancelar" onclick="fecharModal('modalEditar')">Cancelar</button>
@@ -1948,34 +1987,41 @@
         const novaCategoria  = document.getElementById('editCategoria').value;
         const novoDia        = parseInt(document.getElementById('editDia').value);
 
+        const novoInicio     = document.getElementById('editInicio').value;
+
         if (!novaDescricao) { mostrarStatus('A descrição não pode ficar em branco.', 'error'); return; }
+        if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(novoInicio)) { mostrarStatus('Informe o mês em que a despesa começa.', 'error'); return; }
+
+        // Contas não pagas de meses anteriores ao início deixam de ser cobradas (fixasDoMes)
+        modelo.mesInicio = novoInicio;
 
         // Atualizar o modelo (afeta meses futuros)
         modelo.descricao    = novaDescricao;
-        if (!isNaN(novoValor) && novoValor > 0) modelo.valor = novoValor;
+        const mudouValor = novoValor > 0 && novoValor !== modelo.valor;
+        const mudouDia = novoDia >= 1 && novoDia <= 31 && novoDia !== Number(modelo.diaVencimento);
+        if (mudouValor) modelo.valor = novoValor;
         modelo.categoria    = novaCategoria;
         if (!isNaN(novoDia) && novoDia >= 1 && novoDia <= 31) modelo.diaVencimento = novoDia;
 
         modelo.valorVaria = document.getElementById('editVaria').checked;
 
-        // ── Atualizar também a instância já gerada no mês atual ──
+        // ── Atualizar também as contas já geradas, do mês na tela em diante ──
+        // Valor definido só para um mês é mantido, a menos que seja o mês na tela e o padrão tenha mudado
         const keyAtual = getMesAnoKey();
-        const instancias = financeiro.despesasFixasMes[keyAtual] || [];
-        instancias.forEach(inst => {
+        Object.keys(financeiro.despesasFixasMes).filter(k => k >= keyAtual).forEach(mes => financeiro.despesasFixasMes[mes].forEach(inst => {
             if (String(inst.modeloId) === String(modelo.id) && !inst.pago && !inst.atrasada && !inst.mesOrigem) {
                 inst.descricao = modelo.descricao;
                 inst.categoria = modelo.categoria;
-                if (novoValor > 0 && novoValor !== inst.valor) {
+                if (mudouValor && (mes === keyAtual || !inst.valorAlterado)) {
                     inst.valor = novoValor;
                     inst.valorAlterado = false;
                 }
                 inst.estimado = modelo.valorVaria && !inst.valorAlterado;
-                if (!isNaN(novoDia)   && novoDia >= 1)  {
-                    inst.data = getDataVencimento(novoDia);
-                }
+                if (mudouDia) inst.data = dataNoMes(...mes.split('-'), novoDia);
             }
-        });
+        }));
 
+        gerarInstanciasDespesasFixas(); // o mês na tela pode ter passado a ser cobrado
         salvarDados();
         fecharModal('modalEditar');
         renderizar();
@@ -1987,7 +2033,7 @@
             const modelo = financeiro.despesasFixas.find(df => String(df.id) === String(modeloId));
             if (modelo) {
                 modelo.ativa = false;
-                modelo.encerradaEm = new Date().toISOString();
+                modelo.encerradaEm = hojeISO();
                 salvarDados(); renderizar();
                 mostrarStatus('Despesa encerrada', 'success');
             }
@@ -2101,10 +2147,10 @@
 
         const body = document.getElementById('modalEditarBody');
         body.innerHTML = `
-            <div style="background:var(--s3);border:1px solid rgba(147,184,154,0.15);border-radius:10px;padding:14px;margin-bottom:18px;">
-                <div style="font-size:0.78em;color:rgba(255,255,255,0.60);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:4px;">Editando</div>
-                <div style="font-weight:600;color:var(--text,#fff);font-size:0.95em;">${parcela.descricao} — Parcela ${parcela.parcelaAtual}/${parcela.totalParcelas}</div>
-                <div style="font-size:0.8em;color:rgba(255,255,255,0.65);margin-top:3px;">
+            <div style="background:var(--s3);border:1px solid rgba(47,107,67,0.15);border-radius:10px;padding:14px;margin-bottom:18px;">
+                <div style="font-size:0.78em;color:var(--text-sub);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:4px;">Editando</div>
+                <div style="font-weight:600;color:var(--text);font-size:0.95em;">${parcela.descricao} — Parcela ${parcela.parcelaAtual}/${parcela.totalParcelas}</div>
+                <div style="font-size:0.8em;color:var(--text-sub);margin-top:3px;">
                     Valor atual: <strong>${formatarMoeda(parcela.valor)}</strong> &nbsp;·&nbsp;
                     Total do grupo: <strong>${formatarMoeda(somaAtual)}</strong>
                 </div>
@@ -2129,8 +2175,8 @@
                     placeholder="Ex: Acréscimo de R$50 por atraso, juros de 2%...">
             </div>
 
-            <div id="previewParcela" style="background:var(--s3);border:1px solid rgba(147,184,154,0.2);border-radius:10px;padding:12px;margin-bottom:16px;font-size:0.82em;color:rgba(235,230,220,0.7);display:none;">
-                <div style="font-weight:600;color:var(--text,#fff);margin-bottom:4px;">Impacto no total</div>
+            <div id="previewParcela" style="background:var(--s3);border:1px solid rgba(47,107,67,0.2);border-radius:10px;padding:12px;margin-bottom:16px;font-size:0.82em;color:var(--text-sub);display:none;">
+                <div style="font-weight:600;color:var(--text);margin-bottom:4px;">Impacto no total</div>
                 <div id="previewParcelaTexto"></div>
             </div>
 
@@ -2164,7 +2210,7 @@
 
         preview.style.display = 'block';
         const sinal = diferenca > 0 ? '+' : '';
-        const cor = diferenca > 0 ? '#dc2626' : '#16a34a';
+        const cor = diferenca > 0 ? 'var(--red)' : 'var(--green)';
         texto.innerHTML = `
             Valor desta parcela: <strong>${formatarMoeda(parcela.valor)}</strong> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:11px;height:11px;vertical-align:-1px;margin:0 2px"><polyline points="9 18 15 12 9 6"/></svg> <strong style="color:${cor};">${formatarMoeda(novoValor)}</strong><br>
             Ajuste: <strong style="color:${cor};">${sinal}${formatarMoeda(diferenca)}</strong><br>
@@ -2185,6 +2231,8 @@
         id = isNaN(id) ? id : Number(id);
         const parcela = financeiro.despesasVariaveis.find(d => String(d.id) === String(id));
         if (!parcela) return;
+
+        if (!novaData) { mostrarStatus('Informe a data!', 'error'); return; }
 
         const valorAntigo = parcela.valor || 0;
         const diferenca   = novoValor - valorAntigo;
@@ -2455,7 +2503,7 @@
         confirmar(
             `Quitar "${nome}"? ${parcelasDoGrupo.length} parcelas pendentes. Total: ${formatarMoeda(totalRestante)}. Todas serão marcadas como pagas.`,
             () => { _doQuitarParcelas(parcelasDoGrupo, nome, totalRestante); },
-            'Quitar Dívida', 'Quitar', '#93b89a'
+            'Quitar Dívida', 'Quitar', 'var(--green)'
         ); return;
 
         // (bloco movido para _doQuitarParcelas)
@@ -2497,24 +2545,24 @@
             const valorRestante = parcelasPendentes.reduce((sum, p) => sum + p.valor, 0);
             
             body.innerHTML = `
-                <div class="info-box" style="margin-bottom: 15px; padding: 15px; background: rgba(143,167,188, 0.1); border-radius: 10px; border-left: 3px solid #8fa7bc;">
+                <div class="info-box" style="margin-bottom: 15px; padding: 15px; background: rgba(59,95,128,0.1); border-radius: 10px; border-left: 3px solid var(--blue);">
                     <strong style="font-size: 1.1em;">${item.descricao}</strong>
                     <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px;">
                         <div style="text-align: center;">
-                            <div style="color: rgba(235,230,220, 0.65); font-size: 0.75em; text-transform: uppercase;">Total</div>
-                            <div style="color: #8fa7bc; font-weight: 600;">${formatarMoeda(valorTotalAtual)}</div>
+                            <div style="color: var(--text-sub); font-size: 0.75em; text-transform: uppercase;">Total</div>
+                            <div style="color: var(--blue); font-weight: 600;">${formatarMoeda(valorTotalAtual)}</div>
                         </div>
                         <div style="text-align: center;">
-                            <div style="color: rgba(235,230,220, 0.65); font-size: 0.75em; text-transform: uppercase;">Pago</div>
-                            <div style="color: #93b89a; font-weight: 600;">${formatarMoeda(valorJaPago)}</div>
+                            <div style="color: var(--text-sub); font-size: 0.75em; text-transform: uppercase;">Pago</div>
+                            <div style="color: var(--green); font-weight: 600;">${formatarMoeda(valorJaPago)}</div>
                         </div>
                         <div style="text-align: center;">
-                            <div style="color: rgba(235,230,220, 0.65); font-size: 0.75em; text-transform: uppercase;">Restante</div>
-                            <div style="color: #d98477; font-weight: 600;">${formatarMoeda(valorRestante)}</div>
+                            <div style="color: var(--text-sub); font-size: 0.75em; text-transform: uppercase;">Restante</div>
+                            <div style="color: var(--red); font-weight: 600;">${formatarMoeda(valorRestante)}</div>
                         </div>
                     </div>
-                    <div style="margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(235,230,220, 0.1);">
-                        <small style="color: rgba(235,230,220, 0.65);">
+                    <div style="margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(28,29,31,0.1);">
+                        <small style="color: var(--text-sub);">
                             ${parcelasPagas.length} de ${totalAtual} parcelas pagas
                         </small>
                     </div>
@@ -2536,7 +2584,7 @@
                         <label>Novo Valor Total da Dívida</label>
                         <input type="number" id="editValorTotal" step="0.01" value="${valorTotalAtual.toFixed(2)}" 
                                oninput="atualizarPreviewEdicaoParcelas()">
-                        <small style="color: rgba(235,230,220, 0.4); font-size: 0.75em;">
+                        <small style="color: var(--text-dim); font-size: 0.75em;">
                             Valor já pago (${formatarMoeda(valorJaPago)}) não será alterado
                         </small>
                     </div>
@@ -2544,7 +2592,7 @@
                         <label>Quantidade de Parcelas</label>
                         <input type="number" id="editTotalParcelas" min="${parcelasPagas.length || 1}" value="${totalAtual}"
                                oninput="atualizarPreviewEdicaoParcelas()">
-                        <small style="color: rgba(235,230,220, 0.4); font-size: 0.75em;">
+                        <small style="color: var(--text-dim); font-size: 0.75em;">
                             Mínimo: ${parcelasPagas.length || 1} (já pagas)
                         </small>
                     </div>
@@ -2622,7 +2670,7 @@
         const qtdPendentes = novoTotalParcelas - qtdPagas;
         
         if (valorRestante <= 0 || qtdPendentes <= 0) {
-            previewContainer.innerHTML = '<div style="color: #93b89a; text-align: center; padding: 10px;">Dívida quitada!</div>';
+            previewContainer.innerHTML = '<div style="color: var(--green); text-align: center; padding: 10px;">Dívida quitada!</div>';
             previewContainer.style.display = 'block';
             return;
         }
@@ -3015,6 +3063,9 @@
         
         if (!desc || !principal) { mostrarStatus('Preencha os campos obrigatórios!', 'error'); return; };
 
+        // Cadastrado com um mês futuro na tela, começa naquele mês
+        const mesTela = getMesAnoKey(), mesAtual = mesDe(hojeISO());
+
         // Parcelamento (opcional)
         const parcelado = document.getElementById('emprestimoParcelado')?.checked || false;
         let dadosParcelamento = { parcelado: false };
@@ -3038,7 +3089,7 @@
                 parcelasPagas,
                 valorParcela,
                 diaVencimento,
-                proximaParcelaData: calcularProximaParcelaData(diaVencimento)
+                proximaParcelaData: mesTela > mesAtual ? getDataVencimento(diaVencimento) : calcularProximaParcelaData(diaVencimento)
             };
         }
 
@@ -3050,6 +3101,7 @@
             principal: principal,
             taxaJuros: juros,
             jurosAcumulados: 0,
+            jurosAte: mesTela > mesAtual ? mesTela : mesAtual, // os primeiros juros são os do mês seguinte
             totalJurosPagos: 0,
             totalAmortizado: 0,
             historico: [],
@@ -3096,6 +3148,24 @@
         );
     }
 
+    // Pagamento de juros removido: a cobrança volta com a data original.
+    // Retorna true quando o próprio registro voltou a ser a cobrança e não deve ser apagado.
+    function reabrirJuros(emp, h) {
+        if (h.dataPagamento) { // pago por inteiro
+            h.tipo = 'juros_gerado';
+            delete h.dataPagamento; delete h.saldoApos; delete h.comprovante;
+            return true;
+        }
+        if (!h.dataJuros) return false;
+        const origem = emp.historicoPagamentos.find(x => x.data === h.dataJuros && x.jaPago > 0);
+        if (origem && origem.tipo === 'juros_gerado') {
+            origem.jaPago = Math.max(0, centavos(origem.jaPago - h.valor));
+            origem.valor = centavos(origem.valor + h.valor);
+        }
+        else emp.historicoPagamentos.push({ tipo: 'juros_gerado', valor: h.valor, data: h.dataJuros, pago: false });
+        return false;
+    }
+
     function removerHistorico(empId, idx) {
         const emp = financeiro.emprestimos.find(e => String(e.id) === String(empId));
         if (!emp || !emp.historicoPagamentos) return;
@@ -3118,11 +3188,15 @@
                 } else if (tipo === 'juros') {
                     emp.jurosAcumulados = (emp.jurosAcumulados || 0) + valor;
                     emp.totalJurosPagos = Math.max(0, (emp.totalJurosPagos || 0) - valor);
+                    if (reabrirJuros(emp, h)) idx = -1;
+                    recalcularJurosApos(emp, '', 0); // houve amortização retroativa depois do pagamento?
                 } else if (tipo === 'cancelamento') {
                     emp.jurosAcumulados = (emp.jurosAcumulados || 0) + valor;
                 } else if (tipo === 'amortizacao' || tipo === 'parcela') {
-                    emp.principal = (emp.principal || 0) + valor;
-                    emp.totalAmortizado = Math.max(0, (emp.totalAmortizado || 0) - valor);
+                    const abatido = h.abatido ?? valor;
+                    emp.principal = centavos((emp.principal || 0) + abatido);
+                    emp.totalAmortizado = Math.max(0, (emp.totalAmortizado || 0) - abatido);
+                    if (tipo === 'amortizacao') recalcularJurosApos(emp, h.data, valor);
                     if (tipo === 'parcela' && h.numeroParcela) {
                         emp.parcelasPagas = Math.max(0, (emp.parcelasPagas || 0) - 1);
                         if (emp.proximaParcelaData) {
@@ -3131,21 +3205,89 @@
                         }
                     }
                 }
-                emp.historicoPagamentos.splice(idx, 1);
+                if (idx >= 0) emp.historicoPagamentos.splice(idx, 1);
                 salvarDados();
                 renderizar();
                 mostrarStatus('Entrada removida e saldo revertido.', 'success');
             },
-            'Remover Entrada', 'Remover', '#d98477'
+            'Remover Entrada', 'Remover', 'var(--red)'
         );
     }
 
-    function gerarJurosMes(id) {
+    // Sem isto, 333,33 - 100,11 - 100,11 vira 133,10999… e a dívida não quita
+    const centavos = v => Math.round(v * 100) / 100;
+    const calcularJuros = (saldo, taxa) => Math.round(saldo * taxa) / 100;
+
+    // Cadastros antigos têm valorParcela sem a marca "parcelado"
+    const temParcelaFixa = e => e.parcelado ?? e.valorParcela > 0;
+
+    // Juros da virada para o dia 1º informado. O que foi abatido a partir desse dia ainda fazia parte do saldo.
+    // Parcelas fixas ficam de fora: já trazem os juros embutidos.
+    function jurosNaVirada(e, dia1) {
+        const base = (e.historicoPagamentos || [])
+            .filter(h => (h.tipo === 'amortizacao' || h.tipo === 'parcela') && h.data >= dia1)
+            .reduce((s, h) => s + (h.abatido ?? h.valor), e.principal || 0);
+        const fora = temParcelaFixa(e) || mesDe(dia1) <= (e.jurosAte || '')
+            || (e.historicoPagamentos || []).some(h => h.tipo === 'juros_gerado' && h.base === undefined && mesDe(h.data) === mesDe(dia1)); // já lançado à mão
+        return { base, valor: fora ? 0 : calcularJuros(base, e.taxaJuros || 0) };
+    }
+
+    // Na virada do mês, lança os juros sobre o saldo devedor do dia 1º (um lançamento por mês,
+    // inclusive os meses em que a página não foi aberta).
+    // Só grava neste aparelho: um aparelho desatualizado não pode sobrescrever a nuvem por abrir a página,
+    // e todos chegam ao mesmo resultado a partir dos mesmos dados.
+    function lancarJurosAutomaticos() {
+        const mesAtual = mesDe(hojeISO());
+        let lancou = false;
+        (financeiro.emprestimos || []).forEach(e => {
+            if (e.arquivado) return;
+            let ate = e.jurosAte || '2026-12'; // dívidas anteriores ao lançamento automático começam em jan/2027
+            while (ate < mesAtual) {
+                const [ano, mes] = ate.split('-').map(Number);
+                const dia1 = dataNoMes(ano, mes + 1, 1);
+                const { base, valor } = jurosNaVirada(e, dia1);
+                e.jurosAte = ate = mesDe(dia1);
+                // Saldo zerado também fica registrado: se a quitação for desfeita, estes juros voltam
+                if (valor <= 0 && (base > 0 || temParcelaFixa(e))) continue;
+                e.jurosAcumulados = centavos((e.jurosAcumulados || 0) + valor);
+                (e.historicoPagamentos = e.historicoPagamentos || []).push({
+                    tipo: 'juros_gerado', valor, data: dia1, pago: false, saldoJurosApos: e.jurosAcumulados,
+                    mesRef: ate, base, taxa: e.taxaJuros
+                });
+                lancou = true;
+            }
+        });
+        if (lancou) gravarLocal();
+        return lancou;
+    }
+
+    // Amortização registrada (ou removida) com data anterior a juros já lançados: refaz os que não foram pagos
+    function recalcularJurosApos(emp, data, diferenca) {
+        (emp.historicoPagamentos || []).forEach(h => {
+            if (h.base === undefined || h.mesRef + '-01' <= data) return;
+            h.base = centavos(h.base + diferenca);
+            if (h.tipo !== 'juros_gerado') return; // já pago: só guarda a base, para o caso de o pagamento ser removido
+            const novo = Math.max(0, centavos(calcularJuros(h.base, h.taxa) - (h.jaPago || 0)));
+            emp.jurosAcumulados = Math.max(0, centavos((emp.jurosAcumulados || 0) + novo - h.valor));
+            h.valor = novo;
+            h.saldoJurosApos = undefined; // o acumulado daquela data deixou de valer
+        });
+    }
+
+    // Lançamento manual, além do automático da virada do mês
+    function gerarJurosMes(id, confirmado) {
         const emp = financeiro.emprestimos.find(e => String(e.id) === String(id));
         if (!emp || emp.principal <= 0) return;
 
-        const valorJuros = (emp.principal * emp.taxaJuros) / 100;
-        emp.jurosAcumulados = (emp.jurosAcumulados || 0) + valorJuros;
+        const mesAtual = mesDe(hojeISO());
+        if (!confirmado && (emp.historicoPagamentos || []).some(h => (h.tipo === 'juros_gerado' || h.tipo === 'juros') && (h.mesRef || mesDe(h.data)) === mesAtual)) {
+            confirmar(`Os juros deste mês de "${emp.descricao}" já foram lançados. Lançar mais uma vez?`,
+                () => gerarJurosMes(id, true), 'Lançar Juros', 'Lançar de novo', 'var(--ambar)');
+            return;
+        }
+
+        const valorJuros = calcularJuros(emp.principal, emp.taxaJuros || 0);
+        emp.jurosAcumulados = centavos((emp.jurosAcumulados || 0) + valorJuros);
         
         emp.historico.push({
             tipo: 'juros_gerado',
@@ -3180,7 +3322,7 @@
             <div class="info-box warning">
                 Este pagamento <strong>NÃO</strong> reduz a dívida principal. Apenas quita os juros acumulados.
             </div>
-            <div class="info-box" style="background:rgba(217,170,88,0.1);border-color:rgba(217,170,88,0.3)">
+            <div class="info-box" style="background:rgba(133,83,9,0.1);border-color:rgba(133,83,9,0.3)">
                 <strong>Juros Acumulados:</strong> ${formatarMoeda(emp.jurosAcumulados || 0)}
             </div>
             <div class="form-row">
@@ -3225,7 +3367,7 @@
             emp.descricao + ' - Pagamento de Juros'
         );
 
-        emp.jurosAcumulados = Math.max(0, (emp.jurosAcumulados || 0) - valor);
+        emp.jurosAcumulados = Math.max(0, centavos((emp.jurosAcumulados || 0) - valor));
         emp.totalJurosPagos = (emp.totalJurosPagos || 0) + valor;
 
         emp.historico.push({
@@ -3245,7 +3387,7 @@
 
         for (const h of emp.historicoPagamentos) {
             if (restante <= 0.005) break;
-            if (h.tipo !== 'juros_gerado') continue;
+            if (h.tipo !== 'juros_gerado' || h.valor <= 0) continue;
 
             if (h.valor <= restante + 0.005) {
                 // Este pendente é quitado por inteiro — vira "Juros pagos".
@@ -3257,10 +3399,12 @@
             } else {
                 // Pagamento parcial: separa o que foi pago do que ainda falta.
                 h.valor -= restante;
+                h.jaPago = (h.jaPago || 0) + restante;
                 emp.historicoPagamentos.push({
                     tipo: 'juros',
                     valor: restante,
                     data: data,
+                    dataJuros: h.data,
                     saldoApos: emp.principal
                 });
                 ultimoTocado = emp.historicoPagamentos[emp.historicoPagamentos.length - 1];
@@ -3283,7 +3427,8 @@
         if (ultimoTocado && comprovante) ultimoTocado.comprovante = comprovante;
 
         // Nada mais a pagar: arquiva, como já acontece ao amortizar
-        if ((emp.principal || 0) <= 0 && emp.jurosAcumulados <= 0.005) {
+        const faltaParcela = emp.parcelado && emp.parcelasPagas < emp.totalParcelas && !saldoLimitaParcela(emp);
+        if ((emp.principal || 0) <= 0 && emp.jurosAcumulados <= 0.005 && !faltaParcela) {
             emp.jurosAcumulados = 0;
             emp.arquivado = true;
             emp.arquivadoEm = new Date().toISOString();
@@ -3306,7 +3451,7 @@
             <div class="info-box info">
                 Este pagamento <strong>REDUZ</strong> o valor da dívida principal.
             </div>
-            <div class="info-box" style="background:rgba(143,167,188,0.1);border-color:rgba(143,167,188,0.3)">
+            <div class="info-box" style="background:rgba(59,95,128,0.1);border-color:rgba(59,95,128,0.3)">
                 <strong>Saldo Devedor:</strong> ${formatarMoeda(emp.principal)}
             </div>
             <div class="form-row">
@@ -3342,7 +3487,8 @@
         const data = document.getElementById('amortizarData').value;
 
         if (!valor || valor <= 0) { mostrarStatus('Informe o valor!', 'error'); return; };
-        if (valor > emp.principal) { mostrarStatus('Valor maior que a dívida atual!', 'error'); return; };
+        if (!data) { mostrarStatus('Informe a data!', 'error'); return; }
+        if (valor > centavos(emp.principal)) { mostrarStatus('Valor maior que a dívida atual!', 'error'); return; };
 
         // Criar comprovante com metadados completos
         const fileInput = document.getElementById('amortizarComprovante');
@@ -3353,8 +3499,9 @@
             emp.descricao + ' - Amortização'
         );
 
-        emp.principal = emp.principal - valor;
+        emp.principal = Math.max(0, centavos(emp.principal - valor));
         emp.totalAmortizado = (emp.totalAmortizado || 0) + valor;
+        recalcularJurosApos(emp, data, -valor);
 
         emp.historico.push({
             tipo: 'amortizacao',
@@ -3393,13 +3540,21 @@
 
     // Abre o modal de Amortizar pré-configurado para "Pagar Parcela":
     // valor sugerido = valor da parcela, data sugerida = próximo vencimento.
+    // O saldo cadastrado pode ser a soma das parcelas ou só o principal, com os juros embutidos nas parcelas.
+    // Apenas no primeiro caso saldo zerado significa dívida paga; no outro, todas as parcelas são devidas.
+    function saldoLimitaParcela(e) {
+        const pagasAqui = (e.historicoPagamentos || []).filter(h => h.tipo === 'parcela').length;
+        const noCadastro = (e.totalParcelas || 0) - (e.parcelasPagas || 0) + pagasAqui;
+        return (e.principalOriginal || 0) >= noCadastro * (e.valorParcela || 0) - 1; // R$ 1 de tolerância para arredondamento
+    }
+
     function abrirModalPagarParcela(id) {
         const emp = financeiro.emprestimos.find(e => String(e.id) === String(id));
         if (!emp || !emp.parcelado || emp.arquivado) return;
 
         emprestimoSelecionado = id;
         const numeroParcela = (emp.parcelasPagas || 0) + 1;
-        const valorSugerido = Math.min(emp.valorParcela || 0, emp.principal || 0);
+        const valorSugerido = saldoLimitaParcela(emp) ? Math.min(emp.valorParcela || 0, emp.principal || 0) : emp.valorParcela || 0;
 
         const body = document.getElementById('modalAmortizarBody');
         body.innerHTML = `
@@ -3407,7 +3562,7 @@
                 Registra o pagamento da parcela <strong>${numeroParcela}/${emp.totalParcelas}</strong>.
                 O valor é abatido do saldo devedor e a próxima parcela é avançada automaticamente.
             </div>
-            <div class="info-box" style="background:rgba(143,167,188,0.1);border-color:rgba(143,167,188,0.3)">
+            <div class="info-box" style="background:rgba(59,95,128,0.1);border-color:rgba(59,95,128,0.3)">
                 <strong>Saldo Devedor:</strong> ${formatarMoeda(emp.principal)}
             </div>
             <div class="form-row">
@@ -3417,7 +3572,7 @@
                 </div>
                 <div class="form-group">
                     <label>Data do Pagamento</label>
-                    <input type="date" id="amortizarData" value="${emp.proximaParcelaData || hojeISO()}">
+                    <input type="date" id="amortizarData" value="${hojeISO()}">
                 </div>
             </div>
             <div class="form-row">
@@ -3444,10 +3599,13 @@
 
         if (!valorInformado || valorInformado <= 0) { mostrarStatus('Informe o valor!', 'error'); return; };
 
-        // Não deixa o saldo ficar negativo: a última parcela "real" pode ser
-        // menor que o valor cadastrado caso o saldo já esteja mais baixo
-        // (por amortizações extras feitas separadamente).
-        const valorAplicado = Math.min(valorInformado, emp.principal || 0);
+        if (!data) { mostrarStatus('Informe a data!', 'error'); return; }
+
+        // Com o saldo igual à soma das parcelas, a última pode ser menor que o valor
+        // cadastrado (por amortizações extras feitas separadamente).
+        const limitada = saldoLimitaParcela(emp);
+        const valorAplicado = limitada ? Math.min(valorInformado, emp.principal || 0) : valorInformado;
+        const saldoAntes = emp.principal || 0;
 
         const numeroParcela = (emp.parcelasPagas || 0) + 1;
 
@@ -3460,9 +3618,11 @@
             `${emp.descricao} - Parcela ${numeroParcela}/${emp.totalParcelas}`
         );
 
-        emp.principal = Math.max(0, (emp.principal || 0) - valorAplicado);
-        emp.totalAmortizado = (emp.totalAmortizado || 0) + valorAplicado;
+        emp.principal = Math.max(0, centavos(saldoAntes - valorAplicado));
         emp.parcelasPagas = numeroParcela;
+        if (numeroParcela >= emp.totalParcelas) emp.principal = 0;
+        const abatido = centavos(saldoAntes - emp.principal);
+        emp.totalAmortizado = (emp.totalAmortizado || 0) + abatido;
         if (emp.diaVencimento) {
             emp.proximaParcelaData = avancarUmMes(emp.proximaParcelaData || calcularProximaParcelaData(emp.diaVencimento), emp.diaVencimento);
         }
@@ -3482,6 +3642,7 @@
         emp.historicoPagamentos.push({
             tipo: 'parcela',
             valor: valorAplicado,
+            abatido, // quanto saiu do saldo devedor
             data: data,
             numeroParcela: numeroParcela,
             totalParcelas: emp.totalParcelas,
@@ -3490,8 +3651,8 @@
 
         let msg = `Parcela ${numeroParcela}/${emp.totalParcelas} paga: ${formatarMoeda(valorAplicado)}`;
 
-        // Arquivar automaticamente se quitado (saldo zerado, juros zerados, ou todas as parcelas pagas)
-        const quitado = (emp.principal <= 0 && (emp.jurosAcumulados || 0) <= 0) || emp.parcelasPagas >= emp.totalParcelas;
+        // Arquivar automaticamente se quitado: todas as parcelas pagas (ou saldo zerado) e nenhum juro em aberto
+        const quitado = (emp.parcelasPagas >= emp.totalParcelas || (limitada && emp.principal <= 0)) && (emp.jurosAcumulados || 0) <= 0.005;
         if (quitado) {
             emp.principal = 0;
             emp.arquivado = true;
@@ -3775,7 +3936,7 @@
                 salvarDados(); renderizar();
                 mostrarStatus('Dívida restaurada para lista ativa', 'success');
             },
-            'Restaurar Dívida', 'Restaurar', '#93b89a'
+            'Restaurar Dívida', 'Restaurar', 'var(--green)'
         );
     }
 
@@ -3818,11 +3979,14 @@
         mostrarStatus('Reserva criada!', 'success');
     }
 
-    function deletarEconomia(id) {
+    function deletarEconomia(id, confirmado) {
         const reserva = financeiro.economias.find(e => String(e.id) === String(id));
         if (!reserva) return;
-        
-        // já tratado via confirmar()
+        if (!confirmado) {
+            confirmar(`Excluir a reserva "${reserva.descricao}" e todo o histórico dela?`,
+                () => deletarEconomia(id, true), 'Excluir Reserva', 'Excluir', 'var(--red)');
+            return;
+        }
         
         financeiro.economias = financeiro.economias.filter(e => String(e.id) !== String(id));
         salvarDados();
@@ -3882,9 +4046,9 @@
         itemEditando = { tipo: 'depositarReserva', id: id };
         const body = document.getElementById('modalEditarBody');
         body.innerHTML = `
-            <div class="info-box" style="margin-bottom: 15px; padding: 15px; background: rgba(147,184,154, 0.1); border-radius: 10px; text-align: center;">
-                <div style="font-size: 0.8em; color: rgba(235,230,220, 0.65); text-transform: uppercase;">Saldo Atual</div>
-                <div style="font-size: 1.8em; font-weight: 600; color: #93b89a;">${formatarMoeda(reserva.saldo || 0)}</div>
+            <div class="info-box" style="margin-bottom: 15px; padding: 15px; background: rgba(47,107,67,0.1); border-radius: 10px; text-align: center;">
+                <div style="font-size: 0.8em; color: var(--text-sub); text-transform: uppercase;">Saldo Atual</div>
+                <div style="font-size: 1.8em; font-weight: 600; color: var(--green);">${formatarMoeda(reserva.saldo || 0)}</div>
             </div>
             <div class="form-row">
                 <div class="form-group">
@@ -3898,7 +4062,7 @@
             </div>
             <div class="form-buttons">
                 <button class="btn-cancelar" onclick="fecharModal('modalEditar')">Cancelar</button>
-                <button class="btn-salvar" style="background: linear-gradient(135deg, #93b89a 0%, #93b89a 100%);" onclick="confirmarDeposito()">Depositar</button>
+                <button class="btn-salvar" style="background: linear-gradient(135deg, var(--green) 0%, var(--green) 100%);" onclick="confirmarDeposito()">Depositar</button>
             </div>
         `;
         document.querySelector('#modalEditar .modal-header h3').textContent = 'Depositar em ' + reserva.descricao;
@@ -3925,7 +4089,7 @@
             data: new Date().toISOString()
         });
 
-        reserva.saldo = (reserva.saldo || 0) + valor;
+        reserva.saldo = centavos((reserva.saldo || 0) + valor);
 
         salvarDados();
         fecharModal('modalEditar');
@@ -3941,9 +4105,9 @@
         itemEditando = { tipo: 'retirarReserva', id: id };
         const body = document.getElementById('modalEditarBody');
         body.innerHTML = `
-            <div class="info-box" style="margin-bottom: 15px; padding: 15px; background: rgba(147,184,154, 0.1); border-radius: 10px; text-align: center;">
-                <div style="font-size: 0.8em; color: rgba(235,230,220, 0.65); text-transform: uppercase;">Saldo Disponível</div>
-                <div style="font-size: 1.8em; font-weight: 600; color: #93b89a;">${formatarMoeda(reserva.saldo || 0)}</div>
+            <div class="info-box" style="margin-bottom: 15px; padding: 15px; background: rgba(47,107,67,0.1); border-radius: 10px; text-align: center;">
+                <div style="font-size: 0.8em; color: var(--text-sub); text-transform: uppercase;">Saldo Disponível</div>
+                <div style="font-size: 1.8em; font-weight: 600; color: var(--green);">${formatarMoeda(reserva.saldo || 0)}</div>
             </div>
             <div class="form-row">
                 <div class="form-group">
@@ -3957,7 +4121,7 @@
             </div>
             <div class="form-buttons">
                 <button class="btn-cancelar" onclick="fecharModal('modalEditar')">Cancelar</button>
-                <button class="btn-salvar" style="background: linear-gradient(135deg, #d98477 0%, #d98477 100%);" onclick="confirmarRetirada()">Retirar</button>
+                <button class="btn-salvar" style="background: linear-gradient(135deg, var(--red) 0%, var(--red) 100%);" onclick="confirmarRetirada()">Retirar</button>
             </div>
         `;
         document.querySelector('#modalEditar .modal-header h3').textContent = 'Retirar de ' + reserva.descricao;
@@ -3972,7 +4136,7 @@
         const obs = document.getElementById('retiradaObs').value.trim() || 'Retirada';
 
         if (valor <= 0) { mostrarStatus('Informe um valor válido!', 'error'); return; };
-        if (valor > (reserva.saldo || 0)) { mostrarStatus('Saldo insuficiente!', 'error'); return; };
+        if (valor > centavos(reserva.saldo || 0)) { mostrarStatus('Saldo insuficiente!', 'error'); return; };
 
         // Garantir que movimentacoes existe
         if (!reserva.movimentacoes) reserva.movimentacoes = [];
@@ -3985,7 +4149,7 @@
             data: new Date().toISOString()
         });
 
-        reserva.saldo = (reserva.saldo || 0) - valor;
+        reserva.saldo = Math.max(0, centavos((reserva.saldo || 0) - valor));
 
         salvarDados();
         fecharModal('modalEditar');
@@ -4041,7 +4205,7 @@
 
     /* Botão de comprovante — só renderiza se o lançamento tiver anexo */
     function btnComprovante(fn, id) {
-        return `<button class="acc-delete-btn btn-comprovante" onclick="event.stopPropagation();${fn}('${id}')" title="Ver comprovante" style="color:rgba(147,184,154,0.75);">
+        return `<button class="acc-delete-btn btn-comprovante" onclick="event.stopPropagation();${fn}('${id}')" title="Ver comprovante" style="color:var(--green);">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px;">
                 <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/>
             </svg>
@@ -4063,7 +4227,7 @@
         const bordaL  = opts.vencido ? '3px solid var(--red)' : opts.pago ? '3px solid var(--green)' : '3px solid transparent';
         const progBar = opts.progresso !== undefined ? `
             <div class="desp-prog-wrap">
-                <div class="desp-prog-bar" style="width:${opts.progresso}%;background:#93b89a"></div>
+                <div class="desp-prog-bar" style="width:${opts.progresso}%;background:var(--green)"></div>
             </div>` : '';
 
         // ── LINHA DESKTOP ──
@@ -4161,36 +4325,36 @@
         if (!modal) {
             modal = document.createElement('div');
             modal.id = 'zara-log-modal';
-            modal.style.cssText = 'display:none;position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:999999;padding:20px;overflow:auto;';
+            modal.style.cssText = 'display:none;position:fixed;inset:0;background:rgba(28,29,31,0.5);z-index:999999;padding:20px;overflow:auto;';
             modal.onclick = (e) => { if(e.target===modal) modal.style.display='none'; };
             document.body.appendChild(modal);
         }
 
         const rows = _erros.length === 0
-            ? '<div style="color:rgba(255,255,255,0.4);padding:20px;text-align:center;">Nenhum erro registrado ✓</div>'
+            ? '<div style="color:var(--text-dim);padding:20px;text-align:center;">Nenhum erro registrado ✓</div>'
             : _erros.map((e,i) => `
-                <div style="border-bottom:1px solid rgba(255,255,255,0.06);padding:12px 0;">
+                <div style="border-bottom:1px solid rgba(28,29,31,0.06);padding:12px 0;">
                     <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
-                        <span style="background:rgba(217,132,119,0.15);color:#d98477;padding:2px 8px;border-radius:6px;font-size:0.7em;font-weight:700;">#${_erros.length - i}</span>
-                        <span style="color:rgba(255,255,255,0.4);font-size:0.7em;">${e.ts} ${e.local ? '· ' + e.local : ''} ${e.linha ? 'L' + e.linha : ''}</span>
+                        <span style="background:rgba(165,55,43,0.15);color:var(--red);padding:2px 8px;border-radius:6px;font-size:0.7em;font-weight:700;">#${_erros.length - i}</span>
+                        <span style="color:var(--text-dim);font-size:0.7em;">${e.ts} ${e.local ? '· ' + e.local : ''} ${e.linha ? 'L' + e.linha : ''}</span>
                     </div>
-                    <div style="color:#ffffff;font-size:0.85em;font-weight:600;margin-bottom:4px;">${e.msg}</div>
-                    ${e.stack ? `<div style="color:rgba(255,255,255,0.4);font-size:0.68em;font-family:monospace;white-space:pre-wrap;">${e.stack}</div>` : ''}
+                    <div style="color:var(--text);font-size:0.85em;font-weight:600;margin-bottom:4px;">${e.msg}</div>
+                    ${e.stack ? `<div style="color:var(--text-dim);font-size:0.68em;font-family:monospace;white-space:pre-wrap;">${e.stack}</div>` : ''}
                 </div>`).join('');
 
         modal.innerHTML = `
-            <div style="background:#0e0e0e;border:1px solid rgba(217,132,119,0.3);border-radius:16px;max-width:720px;margin:0 auto;padding:24px;">
+            <div style="background:var(--s2);border:1px solid rgba(165,55,43,0.3);border-radius:16px;max-width:720px;margin:0 auto;padding:24px;">
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
                     <div>
-                        <h2 style="color:#d98477;font-size:0.9em;font-weight:800;text-transform:uppercase;letter-spacing:2px;margin:0;">
+                        <h2 style="color:var(--red);font-size:0.9em;font-weight:800;text-transform:uppercase;letter-spacing:2px;margin:0;">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;vertical-align:-2px;margin-right:6px;"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
                             Log de Erros ZARA
                         </h2>
-                        <div style="color:rgba(255,255,255,0.4);font-size:0.72em;margin-top:4px;">${_erros.length} erro(s) desde o carregamento da página</div>
+                        <div style="color:var(--text-dim);font-size:0.72em;margin-top:4px;">${_erros.length} erro(s) desde o carregamento da página</div>
                     </div>
                     <div style="display:flex;gap:8px;">
-                        <button onclick="_erros.length=0;_atualizarBadgeErros();abrirLogErros();" style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);color:rgba(255,255,255,0.6);padding:6px 12px;border-radius:8px;font-size:0.75em;cursor:pointer;">Limpar</button>
-                        <button onclick="document.getElementById('zara-log-modal').style.display='none'" style="background:rgba(217,132,119,0.1);border:1px solid rgba(217,132,119,0.3);color:#d98477;padding:6px 12px;border-radius:8px;font-size:0.75em;cursor:pointer;">Fechar</button>
+                        <button onclick="_erros.length=0;_atualizarBadgeErros();abrirLogErros();" style="background:rgba(28,29,31,0.06);border:1px solid rgba(28,29,31,0.1);color:var(--text-sub);padding:6px 12px;border-radius:8px;font-size:0.75em;cursor:pointer;">Limpar</button>
+                        <button onclick="document.getElementById('zara-log-modal').style.display='none'" style="background:rgba(165,55,43,0.1);border:1px solid rgba(165,55,43,0.3);color:var(--red);padding:6px 12px;border-radius:8px;font-size:0.75em;cursor:pointer;">Fechar</button>
                     </div>
                 </div>
                 <div style="max-height:60vh;overflow-y:auto;">${rows}</div>
@@ -4200,6 +4364,7 @@
 
 
     function renderizar() {
+        lancarJurosAutomaticos();
         // Gerar instâncias de receitas recorrentes
         gerarInstanciasReceitas();
 
@@ -4327,7 +4492,7 @@
                 <td class="rec-data acc-mobile-meta">${formatarData(r.data)}</td>
                 <td class="rec-valor ${r.recebido?'valor-positivo':'valor-pendente'}">${formatarMoeda(r.valor)}</td>
                 <td class="rec-acoes" onclick="event.stopPropagation()">
-                    <button class="acc-delete-btn" onclick="editarReceita(${r.id})" title="Editar" style="color:rgba(147,184,154,0.7);">
+                    <button class="acc-delete-btn" onclick="editarReceita(${r.id})" title="Editar" style="color:var(--green);">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:14px;height:14px;"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
                     </button>
                     <button class="acc-delete-btn" onclick="deletarReceita(${r.id},${r.modeloId||'null'},${!!r.recorrente})" title="Excluir">
@@ -4350,7 +4515,7 @@
                 <td class="rec-data acc-mobile-meta">${formatarData(r.data)}</td>
                 <td class="rec-valor ${r.recebido?'valor-positivo':'valor-pendente'}">${formatarMoeda(r.valor)}</td>
                 <td class="rec-acoes" onclick="event.stopPropagation()">
-                    <button class="acc-delete-btn" onclick="editarReceita(${r.id})" title="Editar" style="color:rgba(147,184,154,0.7);">
+                    <button class="acc-delete-btn" onclick="editarReceita(${r.id})" title="Editar" style="color:var(--green);">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:14px;height:14px;"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
                     </button>
                     <button class="acc-delete-btn" onclick="deletarReceita(${r.id})" title="Excluir">
@@ -4430,10 +4595,10 @@
                     (atual?.sit === 'pago-fora' ? `<span class="badge parcela">paga em ${nomeMesCurto(mesDe(atual.dataPagamento))}</span>` : '');
 
                 const acoes = `
-                    ${atual ? `<button class="acc-delete-btn" onclick="editarValorInstancia(${atual.id},'fixa')" title="Editar valor deste mês" style="color:rgba(147,184,154,0.6);">
+                    ${atual ? `<button class="acc-delete-btn" onclick="editarValorInstancia(${atual.id},'fixa')" title="Editar valor deste mês" style="color:var(--green);">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:15px;height:15px;"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
                     </button>` : ''}
-                    <button class="acc-delete-btn" onclick="editarDespesaFixaModelo(${ref.modeloId})" title="Editar modelo" style="color:rgba(147,184,154,0.6);">
+                    <button class="acc-delete-btn" onclick="editarDespesaFixaModelo(${ref.modeloId})" title="Editar modelo" style="color:var(--green);">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:15px;height:15px;"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
                     </button>
                     ${atual && atual.comprovante ? btnComprovante('verComprovanteFixa', atual.id) : ''}
@@ -4454,7 +4619,7 @@
                                 <div style="display:flex;align-items:center;gap:6px;">
                                     <div class="parcela-valor-txt">${formatarMoeda(d.valor)}</div>
                                     ${!d.pago ? `<button onclick="event.stopPropagation();adiarDespesaAtrasada('${d.id}','${mesOrig}')" title="Adiar para o próximo mês"
-                                        style="background:rgba(143,167,188,0.12);border:1px solid rgba(143,167,188,0.3);border-radius:6px;color:#8fa7bc;padding:3px 6px;cursor:pointer;font-size:0.7em;font-weight:700;display:flex;align-items:center;gap:3px;white-space:nowrap;">
+                                        style="background:rgba(59,95,128,0.12);border:1px solid rgba(59,95,128,0.3);border-radius:6px;color:var(--blue);padding:3px 6px;cursor:pointer;font-size:0.7em;font-weight:700;display:flex;align-items:center;gap:3px;white-space:nowrap;">
                                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:10px;height:10px;"><polyline points="9 18 15 12 9 6"/><polyline points="15 18 21 12 15 6"/></svg>
                                         Adiar
                                     </button>` : ''}
@@ -4578,13 +4743,13 @@
                     <td class="acc-mobile-meta">
                         <div class="acc-progress-wrap">
                             <div class="acc-bar"><div class="acc-bar-fill parcela" style="width:${percentPago}%"></div></div>
-                            <span style="font-size:0.75em;color:rgba(255,255,255,0.55);white-space:nowrap;">${parcelasPagasCount}/${totalParcelas}</span>
+                            <span style="font-size:0.75em;color:var(--text-dim);white-space:nowrap;">${parcelasPagasCount}/${totalParcelas}</span>
                         </div>
                     </td>
                     <td class="acc-valor-total acc-mobile-valor" style="text-align:right;">${formatarMoeda(valorTotal)}</td>
                     <td>
                         <div style="display:flex;gap:4px;" onclick="event.stopPropagation()">
-                            <button class="acc-delete-btn" onclick="editarDespesaParcelada(${primeiraParcela.grupoParcelaId || primeiraParcela.id})" title="Editar descrição/categoria (todas as parcelas)" style="color:rgba(147,184,154,0.6);">
+                            <button class="acc-delete-btn" onclick="editarDespesaParcelada(${primeiraParcela.grupoParcelaId || primeiraParcela.id})" title="Editar descrição/categoria (todas as parcelas)" style="color:var(--green);">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px;"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
                             </button>
                             <button class="acc-delete-btn" onclick="deletarTodasParcelas(${primeiraParcela.id})" title="Excluir">
@@ -4707,7 +4872,7 @@
                     </div>
                     <div class="desp-card-acoes">
                         <button type="button" class="card-abrir" onclick="var el=document.getElementById('${detailId}');el.style.display=el.style.display==='none'?'block':'none'">Ver parcelas</button>
-                        <button class="acc-delete-btn" onclick="editarDespesaParcelada(${prim.grupoParcelaId||prim.id})" style="color:rgba(147,184,154,0.8);" title="Editar">
+                        <button class="acc-delete-btn" onclick="editarDespesaParcelada(${prim.grupoParcelaId||prim.id})" style="color:var(--green);" title="Editar">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:15px;height:15px;"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
                         </button>
                         <button class="acc-delete-btn" onclick="deletarTodasParcelas(${prim.id})" title="Excluir">
@@ -4766,7 +4931,7 @@
                     <td>
                         <div style="display:flex;gap:4px;">
                             ${d.comprovante ? btnComprovante('verComprovanteAvulsa', d.id) : ''}
-                            <button class="acc-delete-btn" onclick="editarDespesaAvulsa(${d.id})" title="Editar" style="color:rgba(212,175,125,0.5);">
+                            <button class="acc-delete-btn" onclick="editarDespesaAvulsa(${d.id})" title="Editar" style="color:var(--gold);">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px;"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
                             </button>
                             <button class="acc-delete-btn" onclick="deletarDespesaAvulsa(${d.id})" title="Excluir">
@@ -4884,8 +5049,10 @@
             return (b.principal || 0) - (a.principal || 0);
         });
 
+        const proximaVirada = dataNoMes(hoje.substring(0, 4), Number(hoje.substring(5, 7)) + 1, 1);
         empContainer.innerHTML = ordenados.map(e => {
-            const percentQuitado = e.principalOriginal > 0 ? Math.round(((e.principalOriginal - e.principal) / e.principalOriginal) * 100) : 0;
+            const proximosJuros = jurosNaVirada(e, proximaVirada).valor;
+            const percentQuitado = e.principalOriginal > 0 ? Math.max(0, Math.round(((e.principalOriginal - e.principal) / e.principalOriginal) * 100)) : 0;
             const temJurosPendentes = (e.jurosAcumulados || 0) > 0;
             const detailId = 'detail-emp-' + e.id;
 
@@ -4906,6 +5073,7 @@
                 ? `<div class="emp-hist-lista">` + e.historicoPagamentos.slice().reverse().map((h, i) => {
                     const isJuros      = h.tipo === 'juros';
                     const isJurosGer   = h.tipo === 'juros_gerado';
+                    if (isJurosGer && h.valor <= 0) return '';
                     const isParcela    = h.tipo === 'parcela';
                     const isAmort      = h.tipo === 'amortizacao';
                     const isCancelado  = h.tipo === 'cancelamento';
@@ -4936,7 +5104,7 @@
                           </span>`;
 
                     const saldoApos = isJurosGer && h.saldoJurosApos !== undefined
-                        ? `<span class="emp-hist-saldo">Juros acumulados: <strong style="color:#d98477">${formatarMoeda(h.saldoJurosApos)}</strong></span>`
+                        ? `<span class="emp-hist-saldo">Juros acumulados: <strong style="color:var(--red)">${formatarMoeda(h.saldoJurosApos)}</strong></span>`
                         : h.saldoApos !== undefined
                         ? `<span class="emp-hist-saldo">Saldo após: <strong>${formatarMoeda(h.saldoApos)}</strong></span>`
                         : '';
@@ -4950,7 +5118,7 @@
                         <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
                             <span class="emp-hist-valor ${isJurosGer ? 'emp-hist-valor-pend' : isJuros ? 'emp-hist-valor-juros' : 'emp-hist-valor-amort'}">${formatarMoeda(h.valor)}</span>
                             ${isJurosGer ? `
-                            <button class="emp-hist-del" onclick="event.stopPropagation();editarDataJuros('${e.id}',${e.historicoPagamentos.length - 1 - i},'${h.data}')" title="Editar data" style="color:#93b89a;">
+                            <button class="emp-hist-del" onclick="event.stopPropagation();editarDataJuros('${e.id}',${e.historicoPagamentos.length - 1 - i},'${h.data}')" title="Editar data" style="color:var(--green);">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
                             </button>` : ''}
                             <button class="emp-hist-del" onclick="event.stopPropagation();removerHistorico('${e.id}',${e.historicoPagamentos.length - 1 - i})" title="Remover esta entrada">
@@ -4979,11 +5147,11 @@
                     <td class="acc-saldo-val acc-mobile-valor" data-rotulo="Saldo devedor">
                         ${formatarMoeda(e.principal)}
                     </td>
-                    <td class="acc-juros-val acc-mobile-meta${temJurosPendentes ? '' : ' zero'}" data-rotulo="Juros acumulados">${formatarMoeda(e.jurosAcumulados || 0)}</td>
+                    <td class="acc-juros-val acc-mobile-meta${temJurosPendentes ? '' : ' zero'}" data-rotulo="Juros acumulados">${formatarMoeda(e.jurosAcumulados || 0)}${proximosJuros > 0 ? `<small class="juros-previstos">+ ${formatarMoeda(proximosJuros)} em ${formatarData(proximaVirada).slice(0, 5)}</small>` : ''}</td>
                     <td class="acc-mobile-meta acc-quitado" data-rotulo="Quitado">
                         <div class="acc-progress-wrap acc-quitacao-wrap" title="${percentQuitado}% quitado">
                             <div class="acc-bar"><div class="acc-bar-fill emprestimo" style="width:${percentQuitado}%"></div></div>
-                            <span style="font-size:0.7em;color:rgba(255,255,255,0.60);margin-top:2px;">${percentQuitado}%</span>
+                            <span style="font-size:0.7em;color:var(--text-sub);margin-top:2px;">${percentQuitado}%</span>
                         </div>
                     </td>
                     <td>
@@ -4991,7 +5159,7 @@
                             <button class="acc-delete-btn btn-sangria${e.sangria ? ' ativo' : ''}" onclick="toggleSangria('${e.id}')" title="${e.sangria ? 'Desmarcar como sangria' : 'Marcar como a que está sangrando'}">
                                 <svg viewBox="0 0 24 24" fill="${e.sangria ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px;"><path d="M12 2C12 2 5 10 5 15a7 7 0 0 0 14 0c0-5-7-13-7-13z"></path></svg>
                             </button>
-                            <button class="acc-delete-btn" onclick="editarEmprestimo(${e.id})" title="Editar" style="color:rgba(147,184,154,0.6);">
+                            <button class="acc-delete-btn" onclick="editarEmprestimo(${e.id})" title="Editar" style="color:var(--green);">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px;"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
                             </button>
                             <button class="acc-delete-btn" onclick="deletarEmprestimo(${e.id})" title="Excluir">
@@ -5000,7 +5168,7 @@
                         </div>
                         <!-- Botões rápidos mobile — sempre visíveis -->
                         <div class="emp-quick-btns">
-                            ${(e.taxaJuros || 0) > 0 && e.principal > 0 ? `
+                            ${e.parcelado && (e.taxaJuros || 0) > 0 && e.principal > 0 ? `
                             <button type="button" class="btn-juros" onclick="event.stopPropagation();gerarJurosMes('${e.id}')">
                                 Gerar juros
                             </button>` : ''}
@@ -5037,7 +5205,7 @@
                                 ` : ''}
                                 <button class="emp-btn-acao" onclick="gerarJurosMes(${e.id})">
                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
-                                    Gerar Juros (Mensal)
+                                    Lançar juros manualmente
                                 </button>
                                 ${(e.jurosAcumulados || 0) > 0 ? `
                                 <button class="emp-btn-acao emp-btn-cancelar-juros" onclick="cancelarJuros('${e.id}')">
@@ -5080,14 +5248,14 @@
             const historicoHtml = ultimasMovs.length > 0 ? ultimasMovs.map(m => `
                 <div class="reserva-mov-item">
                     <div class="mov-info">
-                        <span class="mov-data">${formatarData(m.data.split('T')[0])}</span>
+                        <span class="mov-data">${formatarData(diaLocal(m.data))}</span>
                         <span class="mov-obs">${m.observacao || (m.tipo === 'entrada' ? 'Depósito' : 'Retirada')}</span>
                     </div>
                     <span class="mov-valor ${m.tipo === 'entrada' ? 'entrada' : 'saida'}">
                         ${m.tipo === 'entrada' ? '+' : '-'} ${formatarMoeda(m.valor)}
                     </span>
                 </div>
-            `).join('') : '<div style="text-align: center; color: rgba(235,230,220, 0.4); padding: 10px; font-size: 0.85em;">Nenhuma movimentação</div>';
+            `).join('') : '<div style="text-align: center; color: var(--text-dim); padding: 10px; font-size: 0.85em;">Nenhuma movimentação</div>';
             
             return `
                 <div class="reserva-card" id="reserva-${reserva.id}">
@@ -5163,7 +5331,7 @@
             const anexos = (e.historico || []).map((h, i) => h.comprovante
                 ? `<button class="quitada-btn" onclick="verComprovanteHistorico('${e.id}', ${i})">Comprovante de ${formatarMoeda(h.valor)}</button>` : '').join('');
             return `<details class="quitada">
-                <summary><span><strong>${e.descricao}</strong><small>Quitada em ${formatarData(e.arquivadoEm)}</small></span><span class="quitada-valor">${formatarMoeda(e.principalOriginal)}</span></summary>
+                <summary><span><strong>${e.descricao}</strong><small>Quitada em ${formatarData(diaLocal(e.arquivadoEm))}</small></span><span class="quitada-valor">${formatarMoeda(e.principalOriginal)}</span></summary>
                 <div class="quitada-corpo">
                     <div class="quitada-linha"><span>Valor amortizado</span><span>${formatarMoeda(e.totalAmortizado || 0)}</span></div>
                     <div class="quitada-linha"><span>Juros pagos</span><span>${formatarMoeda(e.totalJurosPagos || 0)}</span></div>
@@ -5350,7 +5518,7 @@
                 salvarDados();
                 mostrarStatus(`Backup restaurado: ${contarRegistros(financeiro)} registros neste aparelho`, 'success');
             },
-            'Restaurar backup', 'Restaurar', '#93b89a'
+            'Restaurar backup', 'Restaurar', 'var(--green)'
         );
     }
 
@@ -5475,9 +5643,12 @@
     // Busca novidades ao voltar para a tela, ao reconectar e a cada minuto
     window.addEventListener('online', sincronizar);
     document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') sincronizar();
+        if (document.visibilityState !== 'visible') return;
+        if (lancarJurosAutomaticos()) renderizar();
+        sincronizar();
     });
     setInterval(() => {
+        if (lancarJurosAutomaticos()) renderizar(); // página aberta na virada do mês
         if (document.visibilityState === 'visible' && !_syncFalhou && !usuarioEditando()) sincronizar();
     }, 60000);
 
@@ -5675,6 +5846,11 @@
     // Limpar dados antigos (2025) e despesas atrasadas antigas
     function limparDadosAntigos() {
         let modificado = false;
+
+        // Reservas antigas guardavam o total em "valor": sem saldo, um depósito apagaria o que havia
+        (financeiro.economias || []).forEach(r => {
+            if (r.saldo === undefined) { r.saldo = r.valor || 0; modificado = true; }
+        });
         
         // 1. Remover TODOS os meses de 2025 e anteriores do despesasFixasMes
         Object.keys(financeiro.despesasFixasMes || {}).forEach(key => {

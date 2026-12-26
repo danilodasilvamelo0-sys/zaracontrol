@@ -1,4 +1,4 @@
-/* Funções usadas por GYM e Operações: texto seguro, data local e sincronização com a nuvem. */
+/* Funções usadas pelo GYM: texto seguro, data local e sincronização com a nuvem. */
 
 // Texto digitado pelo usuário, seguro para entrar no HTML (inclusive dentro de value="...").
 function esc(s) {

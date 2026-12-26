@@ -3,22 +3,22 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#0e0e0f">
+    <meta name="theme-color" content="#f3f3f0">
     <title>ZARA | Private Access</title>
     <style>
         * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
 
         /* Mesmas cores e proporções da janela "Progresso do Userbot" */
-        :root { --carvao:#121213; --cartao:#1c1c1e; --linha:#303033; --osso:#f2f0ec; --cinza:#9c9a96; --latao:#c9a468; }
+        :root { color-scheme:light; --papel:#ffffff; --cartao:#f3f3f0; --linha:#dcdcd7; --tinta:#1c1d1f; --cinza:#5f6166; --latao:#7d5a24; }
 
         body {
             min-height:100vh; min-height:100svh;
             display:grid; place-items:center; padding:20px;
-            background:#0e0e0f; color:var(--osso);
+            background:#f3f3f0; color:var(--tinta);
             font:15px/1.4 'Segoe UI', system-ui, sans-serif; font-variant-numeric:tabular-nums;
         }
 
-        main { width:100%; max-width:600px; padding:40px; background:var(--carvao); border:1px solid var(--linha); }
+        main { width:100%; max-width:600px; padding:40px; background:var(--papel); border:1px solid var(--linha); }
 
         .titulo { font-size:17px; font-weight:600; }
         h1 { margin:6px 0 18px -0.05em; font-size:clamp(76px, 22vw, 112px); font-weight:300; line-height:1.05; letter-spacing:-0.02em; }
@@ -29,10 +29,10 @@
         .barra div { width:0; height:100%; border-radius:4px; background:var(--latao); }
 
         nav { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
-        nav a { display:flex; flex-direction:column; justify-content:space-between; padding:18px 20px 20px; border-radius:10px; background:var(--cartao); color:var(--osso); text-decoration:none; transition:background 0.15s; }
+        nav a { display:flex; flex-direction:column; justify-content:space-between; padding:18px 20px 20px; border-radius:10px; background:var(--cartao); color:var(--tinta); text-decoration:none; transition:background 0.15s; }
         nav a:active { background:var(--linha); }
         nav a:focus-visible { outline:2px solid var(--latao); outline-offset:2px; }
-        @media (hover:hover) { nav a:hover { background:#29292c; } }
+        @media (hover:hover) { nav a:hover { background:#e8e8e4; } }
         .desc { display:block; color:var(--cinza); }
         .nome { display:block; margin-top:2px; font-size:22px; font-weight:600; }
 
