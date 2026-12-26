@@ -1,4 +1,4 @@
-/* Tema claro (padrão) ou escuro, escolhido no botão .btn-tema. Carregar no <head>, antes do CSS, para a página não piscar.
+/* Tema claro (padrão) ou escuro, escolhido no botão do início e válido em todas as páginas. Carregar no <head>, antes do CSS, para a página não piscar.
    As cores ficam em :root[data-tema="escuro"], no CSS de cada página. */
 (() => {
     const raiz = document.documentElement, meta = document.querySelector('meta[name="theme-color"]'), claro = meta.content;
@@ -25,7 +25,7 @@
     ler();
     document.addEventListener('DOMContentLoaded', () => {
         aplicar();
-        document.querySelector('.btn-tema').addEventListener('click', () => {
+        document.querySelector('.btn-tema')?.addEventListener('click', () => {
             escuro = !escuro;
             try { localStorage.setItem('zara_tema', escuro ? 'escuro' : 'claro'); } catch (_) {}
             aplicar();

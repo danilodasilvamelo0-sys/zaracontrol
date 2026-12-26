@@ -92,4 +92,19 @@ app.recalcularJurosApos(e, '2027-01-10', 1000); assert.equal(e.jurosAcumulados, 
 e = divida({ valorParcela: 200 }); app.lancar('2027-01-01', e); assert.equal(e.jurosAcumulados, 0); // parcela fixa antiga, sem a marca
 e = divida({ jurosAcumulados: 100, historicoPagamentos: [{ tipo: 'juros_gerado', valor: 100, data: '2027-01-01' }] });
 app.lancar('2027-01-01', e); assert.equal(e.jurosAcumulados, 100);    // já lançado à mão
+
+// Juros do mês: pagos + a pagar, uma única vez dentro do total
+const soma = (dia, key, d) => { const m = app.mes(dia, key, d); return [m.juros, m.pago, m.pendente, m.total, m.atraso]; };
+e = divida();
+assert.deepEqual(soma('2026-12-26', '2026-12', e), [0, 0, 0, 0, 0]);
+assert.deepEqual(soma('2026-12-26', '2027-01', e), [100, 0, 100, 100, 0]);
+assert.deepEqual(soma('2026-12-26', '2027-06', e), [100, 0, 100, 100, 0]);
+amortizar(e, 400, '2026-12-26');
+assert.deepEqual(soma('2026-12-26', '2027-01', e), [60, 0, 60, 60, 0]);
+e = divida(); app.lancar('2027-01-01', e);                            // pago em parte: 40 pagos, 60 a pagar
+Object.assign(e.historicoPagamentos[0], { valor: 60, jaPago: 40 }); e.jurosAcumulados = 60;
+e.historicoPagamentos.push({ tipo: 'juros', valor: 40, data: '2027-01-05', dataJuros: '2027-01-01' });
+assert.deepEqual(soma('2027-01-05', '2027-01', e), [100, 40, 60, 100, 0]);
+assert.deepEqual(soma('2027-01-05', '2027-02', e), [100, 0, 100, 100, 60]); // janeiro vira atraso, fora do total
+assert.equal(app.mes('2026-12-26', '2027-01', divida({ parcelado: true, principalOriginal: 1000, totalParcelas: 12, parcelasPagas: 0, valorParcela: 100, diaVencimento: 10, proximaParcelaData: '2027-01-10' })).juros, 0);
 console.log('juros: ok');

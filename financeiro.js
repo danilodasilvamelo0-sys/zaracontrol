@@ -270,6 +270,7 @@
         });
         r.pago = r.pagoJuros + r.pagoAmortizacao + r.pagoParcelas;
         r.pendente = r.parcelasPendentes + r.jurosDoMes;
+        r.juros = r.pagoJuros + r.jurosDoMes; // já está em pago + pendente
         r.total = r.pago + r.pendente;
         return r;
     }
@@ -4443,6 +4444,7 @@
         document.getElementById('kpiDespesasDetalhe').innerHTML =
             linhaKpi('Pago', contas.pago, 'green') +
             seTem('Pendente', contas.pendente, 'ambar') +
+            seTem('Juros (já no total)', contasEmp.juros) +
             (receitaTotalMes > 0 ? `<span style="color:var(--${corRenda})"><span>Da renda do mês</span><span style="font-weight:600;">${percentComprometido}%</span></span>` : '');
 
         // KPI 3: Saldo Disponível

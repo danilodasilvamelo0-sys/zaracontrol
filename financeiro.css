@@ -5535,7 +5535,4 @@ body :is(input, select, textarea):focus { background: var(--s2) !important; }
 
 /* Botão de tema claro/escuro */
 .fin-topo h1 { margin-right: auto; }
-.btn-tema { order: 1; flex: none; width: 44px; height: 44px; display: inline-grid; place-items: center; padding: 0; border: 1px solid var(--border); border-radius: 50% !important; background: var(--s2); color: var(--text-sub); cursor: pointer; }
-.btn-tema:hover { border-color: var(--linha-forte); color: var(--text); }
-@media (max-width: 768px) { .btn-tema { order: 0; align-self: flex-start; margin: -6px 68px 0 0; } } /* à esquerda do "Hoje", que é absoluto */
 .aviso-inicio { margin: 0 0 14px; color: var(--text-sub); font-size: 13px; }
