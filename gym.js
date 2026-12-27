@@ -21,8 +21,10 @@ function dadosVazios() {
 const nuvem = criarSync('gym', () => gym, dados => {
     gym = { ...gym, ...dados };
     localStorage.setItem(GYM_KEY, JSON.stringify(gym));
-    renderTreinos(); renderDieta(); renderMeds();
-    toast('Dados carregados','success');
+    // Não redesenha por cima de uma observação sendo escrita
+    if (!document.querySelector('[id^="obs-edit-"]')) renderTreinos();
+    renderDieta(); renderMeds();
+    toast('Dados atualizados','success');
 }, msg => toast(msg,'error'));
 
 function salvarDados() {
@@ -740,8 +742,10 @@ renderTreinos();
 renderDieta();
 renderMeds();
 
-// No celular a página fica aberta de um dia para o outro: ao voltar, refaz o "hoje"
+// A página pode ficar aberta de um dia para o outro: refaz o "hoje"
 document.addEventListener('visibilitychange', () => { if(!document.hidden) renderMeds(); });
+let _diaNaTela = hojeKey();
+setInterval(() => { if(_diaNaTela !== hojeKey()) { _diaNaTela = hojeKey(); renderMeds(); } }, 60000);
 
 // ══════════════════════════════════════════════
 //  OBSERVAÇÕES — Cards no topo dos treinos
