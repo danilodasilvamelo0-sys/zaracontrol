@@ -11,7 +11,7 @@
     <title>ZARA | GYM</title>
     <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Baskervville:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="zara-base.css?v=1798300050">
-<link rel="stylesheet" href="gym.css?v=1798300070">
+<link rel="stylesheet" href="gym.css?v=1798300090">
 </head>
 <body>
 
@@ -341,39 +341,47 @@
     <div class="modal-box">
         <div class="modal-title">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-            Adicionar Alimento
+            <span id="modalAlTitulo">Adicionar Alimento</span>
         </div>
         <div class="form-group">
-            <label>Alimento</label>
-            <input type="text" id="alNome" placeholder="Ex: Frango grelhado">
+            <label for="alNome">Alimento</label>
+            <input type="text" id="alNome" placeholder="Ex: Frango grelhado" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="alSugestoes" aria-describedby="alDica" oninput="digitarNomeAlimento()" onkeydown="teclaSugestoes(event)" onblur="fecharSugestoes()">
+            <ul id="alSugestoes" class="al-sugestoes" role="listbox" aria-label="Alimentos" onmousedown="event.preventDefault()" hidden></ul>
+            <p id="alDica" class="al-dica" aria-live="polite"></p>
         </div>
         <div class="form-row">
             <div class="form-group">
-                <label>Quantidade (g/ml)</label>
-                <input type="number" id="alQtd" min="1" value="100">
+                <label for="alQtd">Quantidade</label>
+                <input type="text" inputmode="decimal" autocomplete="off" id="alQtd" oninput="recalcularAlimento()">
             </div>
             <div class="form-group">
-                <label>Calorias (kcal)</label>
-                <input type="number" id="alKcal" min="0" value="0">
+                <label for="alMedida">Medida</label>
+                <select id="alMedida" onchange="trocarMedida()"></select>
             </div>
         </div>
         <div class="form-row">
             <div class="form-group">
-                <label>Proteína (g)</label>
-                <input type="number" id="alProt" min="0" step="0.1" value="0">
+                <label for="alKcal">Calorias (kcal)</label>
+                <input type="text" inputmode="decimal" autocomplete="off" id="alKcal" placeholder="0" oninput="ajustarMacro(0)">
             </div>
             <div class="form-group">
-                <label>Carbo (g)</label>
-                <input type="number" id="alCarb" min="0" step="0.1" value="0">
+                <label for="alProt">Proteína (g)</label>
+                <input type="text" inputmode="decimal" autocomplete="off" id="alProt" placeholder="0" oninput="ajustarMacro(1)">
             </div>
         </div>
-        <div class="form-group">
-            <label>Gordura (g)</label>
-            <input type="number" id="alGord" min="0" step="0.1" value="0">
+        <div class="form-row">
+            <div class="form-group">
+                <label for="alCarb">Carboidrato (g)</label>
+                <input type="text" inputmode="decimal" autocomplete="off" id="alCarb" placeholder="0" oninput="ajustarMacro(2)">
+            </div>
+            <div class="form-group">
+                <label for="alGord">Gordura (g)</label>
+                <input type="text" inputmode="decimal" autocomplete="off" id="alGord" placeholder="0" oninput="ajustarMacro(3)">
+            </div>
         </div>
         <div class="modal-btns">
             <button class="btn-cancel" onclick="fecharModal('modalAlimento')">Cancelar</button>
-            <button class="btn-save" onclick="salvarAlimento()">Adicionar</button>
+            <button class="btn-save" id="alSalvar" onclick="salvarAlimento()">Adicionar</button>
         </div>
     </div>
 </div>
@@ -500,7 +508,8 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="zara-comum.js?v=1798300080"></script>
-<script src="gym.js?v=1798300080"></script>
+<script src="alimentos.js?v=1798300090"></script>
+<script src="gym.js?v=1798300090"></script>
 </body>
 </html>
 

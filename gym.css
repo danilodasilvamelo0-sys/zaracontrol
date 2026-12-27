@@ -77,9 +77,19 @@
 .refeicao-kcal { margin-right: 10px; font-size: 14px; font-weight: 600; white-space: nowrap; }
 .alimentos-list { padding: 4px 16px 12px 50px; border-top: 1px solid var(--linha); background: var(--s1); }
 .alimento-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--linha); }
-.alimento-nome { font-size: 14px; font-weight: 500; }
+.alimento-item > div { flex: 1; min-width: 0; }
+.alimento-item .btn-icone + .btn-icone { margin-left: -10px; }
+.alimento-nome { font-size: 14px; font-weight: 500; overflow-wrap: anywhere; }
 .alimento-nome span { color: var(--text-dim); font-weight: 400; }
 .alimento-macros { display: flex; flex-wrap: wrap; gap: 2px 14px; color: var(--text-dim); font-size: 13px; }
+/* Dentro do fluxo da janela, para não ser cortada; baixa o bastante para caber acima do teclado */
+.al-sugestoes { max-height: 208px; margin-top: 4px; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--border); list-style: none; }
+.al-sugestoes li { min-height: 52px; padding: 7px 12px; font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; cursor: pointer; }
+.al-sugestoes li + li { border-top: 1px solid var(--linha); }
+.al-sugestoes li:hover, .al-sugestoes li[aria-selected="true"] { background: var(--s4); }
+.al-sugestoes li[aria-selected="true"] { box-shadow: inset 3px 0 0 var(--gold); }
+.al-sugestoes li span { display: block; color: var(--text-sub); font-size: 13px; }
+.al-dica { margin-top: 6px; color: var(--text-dim); font-size: 13px; }
 
 /* Medicamentos */
 .med-card + .med-card, .app-item + .app-item { border-top: 1px solid var(--linha); }

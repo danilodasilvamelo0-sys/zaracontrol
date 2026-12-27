@@ -395,30 +395,189 @@ function excluirRefeicao(id) {
     salvarDados(); renderDieta(); toast('Refeição excluída.','info');
 }
 
-function abrirModalAlimento(refId) {
+// ── CÁLCULO DOS ALIMENTOS ──
+// Referência: [nome, kcal, prot, carb, gord, medidas] por 100 g. No alimento salvo, os valores são da quantidade inteira.
+const MACROS = ['kcal','prot','carb','gord'];
+const semAcento = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+const comVirgula = v => String(v).replace('.',',');
+const umaCasa = v => comVirgula(Math.round((v||0)*10)/10);
+
+// Vazio vale 0; texto inválido ou negativo vira NaN
+function lerNumero(texto) {
+    const n = Number(texto.trim().replace(',','.'));
+    return n >= 0 && isFinite(n) ? n : NaN;
+}
+
+function calcularMacros(ref, gramas) {
+    return MACROS.map((_,i) => Math.round(ref[i+1]*gramas/10)/10);
+}
+
+// Valores iguais aos da tabela: usa a própria tabela, sem o erro do arredondamento
+function referenciaDe(a, tabela) {
+    const nome = semAcento(a.nome);
+    const t = tabela.find(x => semAcento(x[0])===nome);
+    if(t && calcularMacros(t, a.qtd).every((v,i) => v===(a[MACROS[i]]||0))) return t;
+    return [a.nome, ...MACROS.map(k => (a[k]||0)*100/a.qtd), t?.[5]];
+}
+
+// Os já cadastrados que não vêm da tabela aparecem primeiro; com nome repetido vale o último
+function opcoesAlimentos(refeicoes, tabela) {
+    const meus = new Map();
+    refeicoes.forEach(r => r.alimentos.forEach(a => {
+        if(!(a.qtd>0) || !MACROS.some(k => a[k]>0)) return;
+        const ref = referenciaDe(a, tabela);
+        if(!tabela.includes(ref)) meus.set(semAcento(a.nome), ref);
+    }));
+    return [...meus.values(), ...tabela];
+}
+
+function buscarAlimentos(texto, opcoes) {
+    const palavras = semAcento(texto).split(' ').filter(Boolean).map(p => p.replace(/(..)s$/,'$1')); // "ovos" acha "ovo"
+    if(!palavras.length) return [];
+    const comeca = x => semAcento(x[0]).startsWith(palavras[0]);
+    return opcoes.filter(x => palavras.every(p => (' '+semAcento(x[0])).includes(' '+p)))
+        .sort((a,b) => comeca(b)-comeca(a)).slice(0,30);
+}
+
+const TABELA_ALIMENTOS = typeof ALIMENTOS==='undefined' ? [] : ALIMENTOS; // sem o arquivo, a digitação continua funcionando
+const CAMPOS_MACRO = ['alKcal','alProt','alCarb','alGord'];
+let _alRefId, _alId;                  // refeição e alimento em edição (null = novo)
+let _alRef, _alGramas, _alManter;     // referência do cálculo, última quantidade válida, valores que não podem sumir
+let _alOpcoes = [], _alLista = [], _alAtivo = 0;
+
+function abrirModalAlimento(refId, alId) {
+    const a = alId && gym.refeicoes.find(x=>x.id===refId)?.alimentos.find(x=>x.id===alId);
     _alRefId = refId;
-    ['alNome'].forEach(id=>document.getElementById(id).value='');
-    ['alKcal','alProt','alCarb','alGord'].forEach(id=>document.getElementById(id).value=0);
-    document.getElementById('alQtd').value = 100;
+    _alId = a ? alId : null;
+    _alRef = a && a.qtd>0 ? referenciaDe(a, TABELA_ALIMENTOS) : null;
+    _alGramas = a ? a.qtd : 100;
+    _alManter = !!a;
+    _alOpcoes = opcoesAlimentos(gym.refeicoes, TABELA_ALIMENTOS);
+    document.getElementById('modalAlTitulo').textContent = a ? 'Editar Alimento' : 'Adicionar Alimento';
+    document.getElementById('alSalvar').textContent = a ? 'Salvar' : 'Adicionar';
+    document.getElementById('alNome').value = a ? a.nome : '';
+    CAMPOS_MACRO.forEach((id,i) => document.getElementById(id).value = a ? comVirgula(a[MACROS[i]]||0) : '');
+    preencherMedidas();
+    fecharSugestoes();
+    dicaAlimento();
     abrirModal('modalAlimento');
-    setTimeout(()=>document.getElementById('alNome').focus(),100);
+    setTimeout(()=>{ const c = document.getElementById(a ? 'alQtd' : 'alNome'); c.focus(); c.select(); },100);
+}
+
+// A quantidade volta para gramas: a medida caseira é de cada alimento
+function preencherMedidas() {
+    document.getElementById('alMedida').innerHTML = '<option value="1">g ou ml</option>' +
+        Object.entries(_alRef?.[5]||{}).map(([nome,g]) => `<option value="${g}">${esc(nome)} (${comVirgula(g)} g)</option>`).join('');
+    document.getElementById('alQtd').value = comVirgula(_alGramas);
+}
+
+function dicaAlimento() {
+    const nome = document.getElementById('alNome').value.trim();
+    document.getElementById('alDica').textContent = _alRef
+        ? `${_alRef[0]}, em 100 g: ${umaCasa(_alRef[1])} kcal, P ${umaCasa(_alRef[2])}, C ${umaCasa(_alRef[3])}, G ${umaCasa(_alRef[4])}. Os valores acompanham a quantidade.`
+        : nome && !_alLista.length ? 'Não está na lista. Digite os valores da quantidade informada.'
+        : 'Escolha na lista para calcular, ou digite os valores da quantidade informada.';
+}
+
+function gramasAlimento() {
+    return Math.round(lerNumero(document.getElementById('alQtd').value) * document.getElementById('alMedida').value * 100)/100;
+}
+
+function recalcularAlimento() {
+    const g = gramasAlimento();
+    if(!(g>0)) return;
+    _alGramas = g;
+    if(_alRef) calcularMacros(_alRef, g).forEach((v,i) => document.getElementById(CAMPOS_MACRO[i]).value = comVirgula(v));
+}
+
+function trocarMedida() {
+    document.getElementById('alQtd').value = document.getElementById('alMedida').value==='1' ? comVirgula(_alGramas) : 1;
+    recalcularAlimento();
+}
+
+// O valor digitado vira a nova referência: mudar a quantidade depois o mantém na proporção
+function ajustarMacro(i) {
+    const v = lerNumero(document.getElementById(CAMPOS_MACRO[i]).value);
+    if(!_alRef || isNaN(v)) return;
+    _alRef = [..._alRef];
+    _alRef[i+1] = v*100/_alGramas;
+    _alManter = true;
+    dicaAlimento();
+}
+
+function digitarNomeAlimento() {
+    // Mudou o nome: os valores calculados eram do outro alimento
+    if(_alRef && !_alManter) {
+        _alRef = null;
+        CAMPOS_MACRO.forEach(id => document.getElementById(id).value = '');
+        preencherMedidas();
+    }
+    mostrarSugestoes();
+    dicaAlimento();
+}
+
+function mostrarSugestoes() {
+    _alLista = buscarAlimentos(document.getElementById('alNome').value, _alOpcoes);
+    if(!_alLista.length) { fecharSugestoes(); return; }
+    const ul = document.getElementById('alSugestoes');
+    ul.innerHTML = _alLista.map((x,i) => `<li role="option" id="alOp${i}" onclick="escolherAlimento(${i})">
+        ${esc(x[0])}<span>${umaCasa(x[1])} kcal, P ${umaCasa(x[2])}, G ${umaCasa(x[4])} em 100 g${TABELA_ALIMENTOS.includes(x) ? '' : ' · já cadastrado'}</span></li>`).join('');
+    ul.hidden = false;
+    document.getElementById('alNome').setAttribute('aria-expanded','true');
+    marcarSugestao(0);
+}
+
+function marcarSugestao(i) {
+    _alAtivo = (i+_alLista.length) % _alLista.length;
+    document.querySelectorAll('#alSugestoes li').forEach((li,n) => li.setAttribute('aria-selected', n===_alAtivo));
+    document.getElementById('alNome').setAttribute('aria-activedescendant','alOp'+_alAtivo);
+    document.getElementById('alOp'+_alAtivo).scrollIntoView({ block:'nearest' });
+}
+
+function fecharSugestoes() {
+    document.getElementById('alSugestoes').hidden = true;
+    document.getElementById('alNome').setAttribute('aria-expanded','false');
+    document.getElementById('alNome').removeAttribute('aria-activedescendant');
+}
+
+function teclaSugestoes(e) {
+    const aberta = !document.getElementById('alSugestoes').hidden;
+    if(e.key==='ArrowDown' || e.key==='ArrowUp') {
+        e.preventDefault();
+        if(aberta) marcarSugestao(_alAtivo + (e.key==='ArrowDown' ? 1 : -1)); else mostrarSugestoes();
+    }
+    else if(aberta && e.key==='Enter') { e.preventDefault(); escolherAlimento(_alAtivo); }
+    else if(aberta && e.key==='Escape') { e.preventDefault(); fecharSugestoes(); }
+}
+
+function escolherAlimento(i) {
+    _alRef = _alLista[i];
+    _alManter = false;
+    document.getElementById('alNome').value = _alRef[0];
+    preencherMedidas();
+    recalcularAlimento();
+    fecharSugestoes();
+    dicaAlimento();
+    const q = document.getElementById('alQtd');
+    q.focus(); q.select();
 }
 
 function salvarAlimento() {
     const nome = document.getElementById('alNome').value.trim();
     if(!nome) { toast('Informe o nome do alimento.','error'); return; }
+    const qtd = gramasAlimento();
+    if(!(qtd>0)) { toast('Informe uma quantidade maior que zero.','error'); return; }
+    const valores = CAMPOS_MACRO.map(id => lerNumero(document.getElementById(id).value));
+    if(valores.some(isNaN)) { toast('Confira os valores: use só números, como 12,5.','error'); return; }
     const r = gym.refeicoes.find(x=>x.id===_alRefId);
-    if(!r) return;
-    r.alimentos.push({
-        id:gerarId(), nome,
-        qtd:  parseFloat(document.getElementById('alQtd').value)||100,
-        kcal: parseFloat(document.getElementById('alKcal').value)||0,
-        prot: parseFloat(document.getElementById('alProt').value)||0,
-        carb: parseFloat(document.getElementById('alCarb').value)||0,
-        gord: parseFloat(document.getElementById('alGord').value)||0,
-    });
+    if(!r) { toast('Esta refeição foi excluída.','error'); return; }
+    const dados = { nome, qtd };
+    MACROS.forEach((k,i) => dados[k] = valores[i]);
+    const a = r.alimentos.find(x=>x.id===_alId);
+    if(a) Object.assign(a, dados); else r.alimentos.push({ id:gerarId(), ...dados });
     salvarDados(); fecharModal('modalAlimento'); renderDieta();
-    toast('Alimento adicionado!','success');
+    if(valores.some(v=>v>0)) toast(a ? 'Alimento atualizado.' : 'Alimento adicionado!','success');
+    else toast('Alimento salvo sem calorias.','info');
 }
 
 function excluirAlimento(refId, alId) {
@@ -485,14 +644,17 @@ function renderDieta() {
         const alRows = r.alimentos.map(a => `
             <div class="alimento-item">
                 <div>
-                    <div class="alimento-nome">${esc(a.nome)} <span>${a.qtd}g</span></div>
+                    <div class="alimento-nome">${esc(a.nome)} <span>${comVirgula(a.qtd)}g</span></div>
                     <div class="alimento-macros">
                         <span>${Math.round(a.kcal)} kcal</span>
-                        <span>P:<span>${a.prot.toFixed(0)}g</span></span>
-                        <span>C:<span>${a.carb.toFixed(0)}g</span></span>
-                        <span>G:<span>${a.gord.toFixed(0)}g</span></span>
+                        <span>P:<span>${umaCasa(a.prot)}g</span></span>
+                        <span>C:<span>${umaCasa(a.carb)}g</span></span>
+                        <span>G:<span>${umaCasa(a.gord)}g</span></span>
                     </div>
                 </div>
+                <button class="btn-icone" title="Editar" onclick="abrirModalAlimento('${r.id}','${a.id}')">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                </button>
                 <button class="btn-icone del" title="Excluir" onclick="excluirAlimento('${r.id}','${a.id}')">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>
                 </button>
