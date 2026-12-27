@@ -87,6 +87,9 @@ const apps = d => d.meds.flatMap(m => m.apps.map(a => a.id)).sort().join();
     disco.delete('zara_base_gym'); await cel.mudar(d => d.meds[0].apps.push({ id: 'c6' }));
     const antigo = abrir(disco); await antigo.mudar(d => d.meds[0].apps.push({ id: 'v6' }));
     assert(apps(linha.dados).includes('c6') && apps(linha.dados).includes('v6'));
+    // dados sem nenhuma lista preenchida também criam a primeira linha
+    linha = null; const semLista = abrir(); await semLista.mudar(d => { d.dias = { h: { provas: { a: true } } }; });
+    assert.deepEqual(linha.dados.dias, { h: { provas: { a: true } } });
     assert.deepEqual([note, cel, reaberto, antigo, limpo].flatMap(a => a.avisos), []);
     console.log('sync: ok');
 })().catch(e => { console.error(e); process.exit(1); });

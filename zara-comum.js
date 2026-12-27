@@ -82,7 +82,7 @@ function criarSync(tabela, ler, aplicar, avisar) {
         const meu = semHora(ler());
         const deles = data?.dados ? semHora(data.dados) : null;
         const junto = deles ? juntar(comum, meu, deles) : meu;
-        const enviar = deles ? !iguais(junto, deles) : Object.values(meu).some(v => Array.isArray(v) && v.length);
+        const enviar = deles ? !iguais(junto, deles) : !!ler()._localUpdatedAt || Object.values(meu).some(v => Array.isArray(v) && v.length); // nuvem vazia: só envia se já houve uso
         const hora = enviar ? new Date(Math.max(Date.now(), nuvem + 1, ms(ler()._localUpdatedAt))).toISOString()
                             : (data?.updated_at || inicio._localUpdatedAt);
         if (!iguais(junto, meu)) aplicar({ ...copiar(junto), _localUpdatedAt: hora });
