@@ -48,7 +48,23 @@
         }
     };
 
-    let financeiro = JSON.parse(localStorage.getItem('financeiro_v5')) || JSON.parse(JSON.stringify(dadosVazios));
+    // Texto digitado, seguro para entrar no HTML (inclusive dentro de value="...")
+    function esc(s) {
+        return String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+    }
+    const arquivoSeguro = a => typeof a === 'string' && /^(data:(image\/|application\/)|https:\/\/)/i.test(a);
+
+    // Dados que chegam da nuvem, de um backup ou deste aparelho. Os textos digitados ficam como estão e passam por esc()
+    // ao aparecer. O resto (id, data, tipo, valor) entra em botões e estilos: perde os caracteres que virariam código.
+    const CAMPOS_TEXTO = new Set(['descricao', 'categoria', 'observacao', 'motivoAlteracao', 'notaParcela', 'nomeArquivo']);
+    function limparCampos(v, campo = '') {
+        if (Array.isArray(v)) return v.map(x => limparCampos(x, campo));
+        if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k.replace(/[^\w.:-]/g, ''), limparCampos(x, k)]));
+        if (typeof v !== 'string' || CAMPOS_TEXTO.has(campo)) return v;
+        return /^id|id$/i.test(campo) ? v.replace(/[^\w.:-]/g, '') : v.replace(/[<>"'`\\]/g, '');
+    }
+
+    let financeiro = limparCampos(JSON.parse(localStorage.getItem('financeiro_v5'))) || JSON.parse(JSON.stringify(dadosVazios));
     
     // Garantir estrutura completa
     if (!financeiro.arquivados) financeiro.arquivados = JSON.parse(JSON.stringify(dadosVazios.arquivados));
@@ -323,7 +339,7 @@
         const lista = listaAPagar(contas), hoje = hojeISO(), VISIVEIS = 6;
         const linha = x => `<div class="pagar-linha${!x.data || x.data.substring(0, 10) < hoje ? ' vencida' : ''}">
             <span class="pagar-prazo">${prazo(x.data)}<small>${x.data ? formatarData(x.data) : ''}</small></span>
-            <span class="pagar-nome">${x.descricao}</span>
+            <span class="pagar-nome">${esc(x.descricao)}</span>
             <span class="pagar-valor">${formatarMoeda(x.valor)}</span>
             ${x.pagar ? `<button type="button" class="btn-status" onclick="${x.pagar}">Pagar</button>` : ''}
         </div>`;
@@ -453,20 +469,25 @@
     function verComprovante(comprovante) {
         const viewer = document.getElementById('modalComprovanteBody');
         
+        // Só abre arquivo guardado (data:) ou link https; outro endereço poderia executar código
+        const endereco = typeof comprovante === 'string' ? comprovante : comprovante?.arquivo;
+        if (!arquivoSeguro(endereco)) { mostrarStatus('Comprovante inválido', 'error'); return; }
+        window.comprovanteAtual = comprovante; // usado pelo botão de baixar
+
         // Se for string antiga (apenas base64), compatibilidade
         if (typeof comprovante === 'string') {
             if (comprovante.includes('application/pdf')) {
                 viewer.innerHTML = `
-                    <embed src="${comprovante}" type="application/pdf" width="100%" height="450px" style="border-radius:8px;">
+                    <embed src="${esc(comprovante)}" type="application/pdf" width="100%" height="450px" style="border-radius:8px;">
                     <div class="form-buttons" style="margin-top:15px;">
-                        <button class="btn-salvar" onclick="baixarComprovante('${comprovante}', 'comprovante')">Baixar</button>
+                        <button class="btn-salvar" onclick="baixarComprovante(comprovanteAtual, 'comprovante')">Baixar</button>
                     </div>
                 `;
             } else {
                 viewer.innerHTML = `
-                    <img src="${comprovante}" style="max-width:100%; border-radius:8px;">
+                    <img src="${esc(comprovante)}" style="max-width:100%; border-radius:8px;">
                     <div class="form-buttons" style="margin-top:15px;">
-                        <button class="btn-salvar" onclick="baixarComprovante('${comprovante}', 'comprovante')">Baixar</button>
+                        <button class="btn-salvar" onclick="baixarComprovante(comprovanteAtual, 'comprovante')">Baixar</button>
                     </div>
                 `;
             }
@@ -484,20 +505,20 @@
 
         let previewHTML = '';
         if (comprovante.arquivo.includes('application/pdf')) {
-            previewHTML = `<embed src="${comprovante.arquivo}" type="application/pdf" width="100%" height="350px" style="border-radius:8px;">`;
+            previewHTML = `<embed src="${esc(comprovante.arquivo)}" type="application/pdf" width="100%" height="350px" style="border-radius:8px;">`;
         } else {
-            previewHTML = `<img src="${comprovante.arquivo}" style="max-width:100%; border-radius:8px; max-height:350px; object-fit:contain;">`;
+            previewHTML = `<img src="${esc(comprovante.arquivo)}" style="max-width:100%; border-radius:8px; max-height:350px; object-fit:contain;">`;
         }
 
         viewer.innerHTML = `
             <div class="info-box" style="margin-bottom:15px;">
                 <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
-                    <div><strong>Tipo:</strong> ${tiposLabel[comprovante.tipoPagamento] || comprovante.tipoPagamento}</div>
+                    <div><strong>Tipo:</strong> ${esc(tiposLabel[comprovante.tipoPagamento] || comprovante.tipoPagamento)}</div>
                     <div><strong>Valor:</strong> ${formatarMoeda(comprovante.valorPago)}</div>
                     <div><strong>Data:</strong> ${formatarData(comprovante.dataPagamento?.split('T')[0])}</div>
-                    <div><strong>Arquivo:</strong> ${comprovante.nomeArquivo || 'comprovante'}</div>
+                    <div><strong>Arquivo:</strong> ${esc(comprovante.nomeArquivo || 'comprovante')}</div>
                 </div>
-                ${comprovante.descricao ? `<div style="margin-top:8px;"><strong>Ref:</strong> ${comprovante.descricao}</div>` : ''}
+                ${comprovante.descricao ? `<div style="margin-top:8px;"><strong>Ref:</strong> ${esc(comprovante.descricao)}</div>` : ''}
             </div>
             ${previewHTML}
             <div class="form-buttons" style="margin-top:15px;">
@@ -505,13 +526,12 @@
             </div>
         `;
         
-        // Guardar referência para download
-        window.comprovanteAtual = comprovante;
         abrirModal('modalComprovante');
     }
 
     // Baixar comprovante (base64 direto)
     function baixarComprovante(base64, nome) {
+        if (!arquivoSeguro(base64)) return;
         const link = document.createElement('a');
         link.href = base64;
         link.download = nome + (base64.includes('application/pdf') ? '.pdf' : '.jpg');
@@ -522,7 +542,7 @@
 
     // Baixar comprovante (objeto com metadados)
     function baixarComprovanteObj(comprovante) {
-        if (!comprovante?.arquivo) return;
+        if (!arquivoSeguro(comprovante?.arquivo)) return;
         const link = document.createElement('a');
         link.href = comprovante.arquivo;
         
@@ -721,7 +741,7 @@
         const lista = document.getElementById('modalCategoriasLista');
         lista.innerHTML = _categoriaModalLista.map((cat, i) => `
             <span class="categoria-chip">
-                ${cat}
+                ${esc(cat)}
                 <button class="chip-remove" onclick="_categoriaModalLista.splice(${i},1);renderCategoriasModal();" title="Remover">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
                 </button>
@@ -846,11 +866,11 @@
                 if (campo.type === 'select' && campo.categoriaKey) {
                     const opts = getCategorias(campo.categoriaKey);
                     html += `<select id="${campo.id}"><option value="">Selecione...</option>`;
-                    opts.forEach(opt => html += `<option value="${opt}">${opt}</option>`);
+                    opts.forEach(opt => html += `<option value="${esc(opt)}">${esc(opt)}</option>`);
                     html += '</select>';
                 } else if (campo.type === 'select' && campo.options) {
                     html += `<select id="${campo.id}"><option value="">Selecione...</option>`;
-                    campo.options.forEach(opt => html += `<option value="${opt}">${opt}</option>`);
+                    campo.options.forEach(opt => html += `<option value="${esc(opt)}">${esc(opt)}</option>`);
                     html += '</select>';
                 } else {
                     const isDateField = campo.type === 'date';
@@ -1454,7 +1474,7 @@
             <div class="form-row">
                 <div class="form-group">
                     <label>Descrição</label>
-                    <input type="text" id="editDescricao" value="${item.descricao}">
+                    <input type="text" id="editDescricao" value="${esc(item.descricao)}">
                 </div>
                 <div class="form-group">
                     <label>Valor</label>
@@ -1464,7 +1484,7 @@
             <div class="form-row">
                 <div class="form-group">
                     <label>Categoria</label>
-                    <input type="text" id="editCategoria" value="${item.categoria}">
+                    <input type="text" id="editCategoria" value="${esc(item.categoria)}">
                 </div>
                 <div class="form-group">
                     <label>Data</label>
@@ -1676,7 +1696,7 @@
                 Este valor vale <strong>só para este mês</strong>. Os outros meses (passados e futuros) não são alterados.
             </div>
             <div class="info-box">
-                <strong>${item.descricao}</strong><br>
+                <strong>${esc(item.descricao)}</strong><br>
                 <small>Valor padrão: ${formatarMoeda(valorOriginal)}</small>
                 ${diferenca !== 0 ? `<br><small style="color: ${diferenca > 0 ? 'var(--red)' : 'var(--green)'};">Diferença atual: ${diferenca > 0 ? '+' : ''}${formatarMoeda(diferenca)}</small>` : ''}
             </div>
@@ -1686,7 +1706,7 @@
             </div>
             <div class="form-group">
                 <label>Motivo (opcional)</label>
-                <input type="text" id="motivoAlteracao" placeholder="Ex: Conta de água/luz veio mais cara este mês" value="${item.motivoAlteracao || ''}">
+                <input type="text" id="motivoAlteracao" placeholder="Ex: Conta de água/luz veio mais cara este mês" value="${esc(item.motivoAlteracao || '')}">
             </div>
             <div class="form-buttons">
                 <button class="btn-cancelar" onclick="fecharModal('modalEditar')">Cancelar</button>
@@ -1758,7 +1778,7 @@
         const body = document.getElementById('modalEditarBody');
         body.innerHTML = `
             <div class="info-box">
-                <strong>${item.descricao}</strong><br>
+                <strong>${esc(item.descricao)}</strong><br>
                 <small>Parcela ${item.parcelaAtual}/${item.totalParcelas}</small>
             </div>
             <div class="form-group">
@@ -1767,7 +1787,7 @@
             </div>
             <div class="form-group">
                 <label>Motivo (opcional)</label>
-                <input type="text" id="motivoAlteracaoParcela" placeholder="Ex: Juros de atraso, multa, etc." value="${item.motivoAlteracao || ''}">
+                <input type="text" id="motivoAlteracaoParcela" placeholder="Ex: Juros de atraso, multa, etc." value="${esc(item.motivoAlteracao || '')}">
             </div>
             <div class="form-buttons">
                 <button class="btn-cancelar" onclick="fecharModal('modalEditar')">Cancelar</button>
@@ -1810,7 +1830,7 @@
             const body = document.getElementById('modalEditarBody');
             body.innerHTML = `
                 <div class="info-box">
-                    <strong>${item.descricao}</strong>${item.estimado ? ' — o valor abaixo é estimado: digite o que veio na conta' : ''}
+                    <strong>${esc(item.descricao)}</strong>${item.estimado ? ' — o valor abaixo é estimado: digite o que veio na conta' : ''}
                 </div>
                 <div class="form-row">
                     <div class="form-group">
@@ -1944,8 +1964,8 @@
             <div class="edit-preview-card">
                 <div class="edit-preview-icon">${getCategIcon(modelo.categoria || 'Outros')}</div>
                 <div class="edit-preview-info">
-                    <div class="edit-preview-nome">${modelo.descricao}</div>
-                    <div class="edit-preview-meta">${modelo.categoria || 'Outros'} · Dia ${modelo.diaVencimento}</div>
+                    <div class="edit-preview-nome">${esc(modelo.descricao)}</div>
+                    <div class="edit-preview-meta">${esc(modelo.categoria || 'Outros')} · Dia ${modelo.diaVencimento}</div>
                 </div>
                 <div class="edit-preview-valor">${formatarMoeda(modelo.valor)}</div>
             </div>
@@ -1956,7 +1976,7 @@
             <div class="form-row">
                 <div class="form-group">
                     <label>Descrição</label>
-                    <input type="text" id="editDescricao" value="${modelo.descricao}" placeholder="Nome da despesa">
+                    <input type="text" id="editDescricao" value="${esc(modelo.descricao)}" placeholder="Nome da despesa">
                 </div>
                 <div class="form-group">
                     <label>Valor (R$)</label>
@@ -1967,7 +1987,7 @@
                 <div class="form-group">
                     <label>Categoria</label>
                     <select id="editCategoria">
-                        ${cats.map(c => `<option value="${c}" ${c === modelo.categoria ? 'selected' : ''}>${c}</option>`).join('')}
+                        ${cats.map(c => `<option value="${esc(c)}" ${c === modelo.categoria ? 'selected' : ''}>${esc(c)}</option>`).join('')}
                     </select>
                 </div>
                 <div class="form-group">
@@ -2167,7 +2187,7 @@
         body.innerHTML = `
             <div style="background:var(--s3);border:1px solid rgba(var(--rgb-verde),0.15);border-radius:10px;padding:14px;margin-bottom:18px;">
                 <div style="font-size:0.78em;color:var(--text-sub);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:4px;">Editando</div>
-                <div style="font-weight:600;color:var(--text);font-size:0.95em;">${parcela.descricao} — Parcela ${parcela.parcelaAtual}/${parcela.totalParcelas}</div>
+                <div style="font-weight:600;color:var(--text);font-size:0.95em;">${esc(parcela.descricao)} — Parcela ${parcela.parcelaAtual}/${parcela.totalParcelas}</div>
                 <div style="font-size:0.8em;color:var(--text-sub);margin-top:3px;">
                     Valor atual: <strong>${formatarMoeda(parcela.valor)}</strong> &nbsp;·&nbsp;
                     Total do grupo: <strong>${formatarMoeda(somaAtual)}</strong>
@@ -2189,7 +2209,7 @@
 
             <div class="form-group" style="margin-bottom:16px;">
                 <label>Nota (juros, mora, motivo do ajuste)</label>
-                <input type="text" id="parcelaNota" value="${parcela.notaParcela || ''}"
+                <input type="text" id="parcelaNota" value="${esc(parcela.notaParcela || '')}"
                     placeholder="Ex: Acréscimo de R$50 por atraso, juros de 2%...">
             </div>
 
@@ -2306,8 +2326,8 @@
             <div class="edit-preview-card">
                 <div class="edit-preview-icon">${getCategIcon(ref.categoria||'Outros')}</div>
                 <div class="edit-preview-info">
-                    <div class="edit-preview-nome">${ref.descricao}</div>
-                    <div class="edit-preview-meta">${ref.categoria||'Outros'} · ${total}x de ${formatarMoeda(ref.valor)}</div>
+                    <div class="edit-preview-nome">${esc(ref.descricao)}</div>
+                    <div class="edit-preview-meta">${esc(ref.categoria||'Outros')} · ${total}x de ${formatarMoeda(ref.valor)}</div>
                 </div>
                 <div class="edit-preview-valor">${formatarMoeda(valorTotal)}</div>
             </div>
@@ -2331,12 +2351,12 @@
             <div class="form-row">
                 <div class="form-group">
                     <label>Descrição</label>
-                    <input type="text" id="editParcDescricao" value="${ref.descricao}" placeholder="Nome da compra">
+                    <input type="text" id="editParcDescricao" value="${esc(ref.descricao)}" placeholder="Nome da compra">
                 </div>
                 <div class="form-group">
                     <label>Categoria</label>
                     <select id="editParcCategoria">
-                        ${cats.map(c => `<option value="${c}" ${c === ref.categoria ? 'selected' : ''}>${c}</option>`).join('')}
+                        ${cats.map(c => `<option value="${esc(c)}" ${c === ref.categoria ? 'selected' : ''}>${esc(c)}</option>`).join('')}
                     </select>
                 </div>
             </div>
@@ -2384,7 +2404,7 @@
             const body = document.getElementById('modalEditarBody');
             body.innerHTML = `
                 <div class="info-box">
-                    <strong>${item.descricao}</strong> - ${formatarMoeda(item.valor)}
+                    <strong>${esc(item.descricao)}</strong> - ${formatarMoeda(item.valor)}
                 </div>
                 <div class="form-row">
                     <div class="form-group">
@@ -2564,7 +2584,7 @@
             
             body.innerHTML = `
                 <div class="info-box" style="margin-bottom: 15px; padding: 15px; background: rgba(var(--rgb-azul),0.1); border-radius: 10px; border-left: 3px solid var(--blue);">
-                    <strong style="font-size: 1.1em;">${item.descricao}</strong>
+                    <strong style="font-size: 1.1em;">${esc(item.descricao)}</strong>
                     <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px;">
                         <div style="text-align: center;">
                             <div style="color: var(--text-sub); font-size: 0.75em; text-transform: uppercase;">Total</div>
@@ -2589,11 +2609,11 @@
                 <div class="form-row">
                     <div class="form-group">
                         <label>Descrição</label>
-                        <input type="text" id="editDescricao" value="${item.descricao}">
+                        <input type="text" id="editDescricao" value="${esc(item.descricao)}">
                     </div>
                     <div class="form-group">
                         <label>Categoria</label>
-                        <input type="text" id="editCategoria" value="${item.categoria}">
+                        <input type="text" id="editCategoria" value="${esc(item.categoria)}">
                     </div>
                 </div>
                 
@@ -2641,7 +2661,7 @@
                 <div class="form-row">
                     <div class="form-group">
                         <label>Descrição</label>
-                        <input type="text" id="editDescricao" value="${item.descricao}">
+                        <input type="text" id="editDescricao" value="${esc(item.descricao)}">
                     </div>
                     <div class="form-group">
                         <label>Valor</label>
@@ -2651,7 +2671,7 @@
                 <div class="form-row">
                     <div class="form-group">
                         <label>Categoria</label>
-                        <input type="text" id="editCategoria" value="${item.categoria}">
+                        <input type="text" id="editCategoria" value="${esc(item.categoria)}">
                     </div>
                     <div class="form-group">
                         <label>Data</label>
@@ -2982,7 +3002,7 @@
             const body = document.getElementById('modalEditarBody');
             body.innerHTML = `
                 <div class="info-box">
-                    <strong>${item.descricao}</strong> - ${formatarMoeda(item.valor)}
+                    <strong>${esc(item.descricao)}</strong> - ${formatarMoeda(item.valor)}
                 </div>
                 <div class="form-row">
                     <div class="form-group">
@@ -3022,7 +3042,7 @@
             <div class="form-row">
                 <div class="form-group">
                     <label>Descrição</label>
-                    <input type="text" id="editDescricao" value="${item.descricao}">
+                    <input type="text" id="editDescricao" value="${esc(item.descricao)}">
                 </div>
                 <div class="form-group">
                     <label>Valor</label>
@@ -3031,7 +3051,7 @@
                 <div class="form-group">
                     <label>Categoria</label>
                     <select id="editCategoria">
-                        ${['Alimentação', 'Transporte', 'Lazer', 'Compras', 'Saúde', 'Educação', 'Outros'].map(c => `<option value="${c}" ${c === item.categoria ? 'selected' : ''}>${c}</option>`).join('')}
+                        ${['Alimentação', 'Transporte', 'Lazer', 'Compras', 'Saúde', 'Educação', 'Outros'].map(c => `<option value="${esc(c)}" ${c === item.categoria ? 'selected' : ''}>${esc(c)}</option>`).join('')}
                     </select>
                 </div>
                 <div class="form-group">
@@ -3715,7 +3735,7 @@
             <div class="form-row">
                 <div class="form-group">
                     <label>Credor / Descrição</label>
-                    <input type="text" id="editEmpDescricao" value="${emp.descricao}">
+                    <input type="text" id="editEmpDescricao" value="${esc(emp.descricao)}">
                 </div>
                 <div class="form-group">
                     <label>Valor Principal</label>
@@ -3729,7 +3749,7 @@
                 </div>
                 <div class="form-group">
                     <label>Categoria</label>
-                    <input type="text" id="editEmpCategoria" value="${emp.categoria}">
+                    <input type="text" id="editEmpCategoria" value="${esc(emp.categoria)}">
                 </div>
             </div>
             <div class="form-row">
@@ -3875,7 +3895,7 @@
             <div class="exclusao-info">
                 <div class="exclusao-info-item">
                     <label>Descrição</label>
-                    <span>${emp.descricao}</span>
+                    <span>${esc(emp.descricao)}</span>
                 </div>
                 <div class="exclusao-info-item">
                     <label>Valor Original</label>
@@ -4025,7 +4045,7 @@
             <div class="form-row">
                 <div class="form-group">
                     <label>Nome da Reserva</label>
-                    <input type="text" id="editDescricao" value="${item.descricao}">
+                    <input type="text" id="editDescricao" value="${esc(item.descricao)}">
                 </div>
                 <div class="form-group">
                     <label>Categoria</label>
@@ -4261,10 +4281,10 @@
                 </td>
                 <td class="acc-descricao" style="cursor:pointer;" onclick="toggleAccordion('${opts.detailId}')">
                     <div style="display:flex;flex-direction:column;gap:2px;">
-                        <span style="font-weight:600;">${opts.descricao}${opts.extra||''}</span>
+                        <span style="font-weight:600;">${esc(opts.descricao)}${opts.extra||''}</span>
                         <div style="display:flex;align-items:center;gap:6px;margin-top:2px;">
                             <span style="display:inline-flex;align-items:center;gap:4px;color:var(--text-dim);font-size:0.65em;font-weight:600;letter-spacing:.5px;text-transform:uppercase;">
-                                ${icon}<span>${opts.categoria||'Outros'}</span>
+                                ${icon}<span>${esc(opts.categoria||'Outros')}</span>
                             </span>
                             ${progBar}
                         </div>
@@ -4285,8 +4305,8 @@
                 <div class="desp-card-top" onclick="${opts.onclick||''}">
                     <div class="desp-card-icon">${icon}</div>
                     <div class="desp-card-info">
-                        <div class="desp-card-nome">${opts.descricao}${opts.extra||''}</div>
-                        <div class="desp-card-meta">${opts.categoria||'Outros'} · ${dataFmt}</div>
+                        <div class="desp-card-nome">${esc(opts.descricao)}${opts.extra||''}</div>
+                        <div class="desp-card-meta">${esc(opts.categoria||'Outros')} · ${dataFmt}</div>
                         ${progBar}
                     </div>
                     <div class="desp-card-right">
@@ -4359,8 +4379,8 @@
                         <span style="background:rgba(var(--rgb-vermelho),0.15);color:var(--red);padding:2px 8px;border-radius:6px;font-size:0.7em;font-weight:700;">#${_erros.length - i}</span>
                         <span style="color:var(--text-dim);font-size:0.7em;">${e.ts} ${e.local ? '· ' + e.local : ''} ${e.linha ? 'L' + e.linha : ''}</span>
                     </div>
-                    <div style="color:var(--text);font-size:0.85em;font-weight:600;margin-bottom:4px;">${e.msg}</div>
-                    ${e.stack ? `<div style="color:var(--text-dim);font-size:0.68em;font-family:monospace;white-space:pre-wrap;">${e.stack}</div>` : ''}
+                    <div style="color:var(--text);font-size:0.85em;font-weight:600;margin-bottom:4px;">${esc(e.msg)}</div>
+                    ${e.stack ? `<div style="color:var(--text-dim);font-size:0.68em;font-family:monospace;white-space:pre-wrap;">${esc(e.stack)}</div>` : ''}
                 </div>`).join('');
 
         modal.innerHTML = `
@@ -4510,8 +4530,8 @@
                 <td class="rec-check-td">
                     ${botaoStatus(`toggleRecebido(${r.id})`, r.recebido, false, 'Recebido', 'Receber')}
                 </td>
-                <td class="rec-nome">${r.descricao}</td>
-                <td class="rec-cat-td">${r.categoria}</td>
+                <td class="rec-nome">${esc(r.descricao)}</td>
+                <td class="rec-cat-td">${esc(r.categoria)}</td>
                 <td class="rec-data acc-mobile-meta">${formatarData(r.data)}</td>
                 <td class="rec-valor ${r.recebido?'valor-positivo':'valor-pendente'}">${formatarMoeda(r.valor)}</td>
                 <td class="rec-acoes" onclick="event.stopPropagation()">
@@ -4533,8 +4553,8 @@
                 <td class="rec-check-td">
                     ${botaoStatus(`toggleRecebido(${r.id})`, r.recebido, false, 'Recebido', 'Receber')}
                 </td>
-                <td class="rec-nome">${r.descricao}</td>
-                <td class="rec-cat-td">${r.categoria}</td>
+                <td class="rec-nome">${esc(r.descricao)}</td>
+                <td class="rec-cat-td">${esc(r.categoria)}</td>
                 <td class="rec-data acc-mobile-meta">${formatarData(r.data)}</td>
                 <td class="rec-valor ${r.recebido?'valor-positivo':'valor-pendente'}">${formatarMoeda(r.valor)}</td>
                 <td class="rec-acoes" onclick="event.stopPropagation()">
@@ -4600,10 +4620,10 @@
             const icon = getCategIcon(cat);
             htmlFixas += `<tr class="desp-cat-header"><td colspan="6">
                 <span style="display:inline-flex;align-items:center;gap:6px;font-size:0.62em;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-dim);">
-                    ${icon}${cat}
+                    ${icon}${esc(cat)}
                 </span>
             </td></tr>`;
-            htmlMobileFixas += `<div class="desp-cat-label">${icon}<span>${cat}</span></div>`;
+            htmlMobileFixas += `<div class="desp-cat-label">${icon}<span>${esc(cat)}</span></div>`;
 
             catGrupos[cat].forEach(({ modeloId, atual, atrasadas, ref, todasPagas, totalPendente, vencido }) => {
                 const detailId = 'detail-fixa-' + modeloId;
@@ -4714,7 +4734,7 @@
             htmlVariaveis += `
                 <tr class="acc-row">
                     <td></td>
-                    <td class="acc-descricao">${d.descricao}</td>
+                    <td class="acc-descricao">${esc(d.descricao)}</td>
                     <td class="acc-condicao acc-mobile-meta">${formatarData(d.data)}</td>
                     <td class="acc-mobile-meta">${botaoStatus(`togglePagoVariavel(${d.id})`, d.pago, status.classe === 'vencido', 'Pago', 'Pagar')}</td>
                     <td class="${valorClass} acc-mobile-valor" style="text-align:right;">${formatarMoeda(d.valor)}</td>
@@ -4758,7 +4778,7 @@
                         </span>
                     </td>
                     <td class="acc-descricao" style="cursor:pointer;" onclick="toggleAccordion('${detailId}')">
-                        ${primeiraParcela.descricao}
+                        ${esc(primeiraParcela.descricao)}
                         ${estaPausado ? '<span class="badge pausado" style="margin-left:6px;">⏸</span>' : ''}
                         ${atrasadasDoGrupo.length > 0 ? `<span class="desp-atraso-badge">${atrasadasDoGrupo.length} em atraso</span>` : ''}
                     </td>
@@ -4797,7 +4817,7 @@
                                             <div class="parcela-info-box" style="flex:1;">
                                                 <div class="parcela-nome">Parcela ${p.parcelaAtual}/${p.totalParcelas}</div>
                                                 <div class="parcela-data-txt">${formatarData(p.data)}</div>
-                                                ${p.notaParcela ? `<div class="parcela-nota-txt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:11px;height:11px;vertical-align:-1px;margin-right:3px"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg> ${p.notaParcela}</div>` : ''}
+                                                ${p.notaParcela ? `<div class="parcela-nota-txt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:11px;height:11px;vertical-align:-1px;margin-right:3px"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg> ${esc(p.notaParcela)}</div>` : ''}
                                             </div>
                                             <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
                                                 <div class="parcela-valor-txt">${formatarMoeda(p.valor)}</div>
@@ -4835,8 +4855,8 @@
                     <div class="desp-card-top">
                         <div class="desp-card-icon">${icon}</div>
                         <div class="desp-card-info">
-                            <div class="desp-card-nome">${d.descricao}</div>
-                            <div class="desp-card-meta">${d.categoria||'Outros'} · ${formatarData(d.data)}</div>
+                            <div class="desp-card-nome">${esc(d.descricao)}</div>
+                            <div class="desp-card-meta">${esc(d.categoria||'Outros')} · ${formatarData(d.data)}</div>
                         </div>
                         <div class="desp-card-right">
                             <div class="desp-card-valor" style="color:${cor};">${formatarMoeda(d.valor)}</div>
@@ -4869,7 +4889,7 @@
                     <div class="desp-card-top" onclick="var el=document.getElementById('${detailId}');el.style.display=el.style.display==='none'?'block':'none'">
                         <div class="desp-card-icon">${icon}</div>
                         <div class="desp-card-info">
-                            <div class="desp-card-nome">${prim.descricao}${atrasadas.length>0?`<span class="desp-atraso-badge">${atrasadas.length} em atraso</span>`:''}</div>
+                            <div class="desp-card-nome">${esc(prim.descricao)}${atrasadas.length>0?`<span class="desp-atraso-badge">${atrasadas.length} em atraso</span>`:''}</div>
                             <div class="desp-card-meta">${total}x · ${pagas}/${total} pagas</div>
                             <div class="desp-prog-wrap" style="max-width:100%;margin-top:4px;">
                                 <div class="desp-prog-bar" style="width:${pct}%;background:${pct===100?'var(--green)':'var(--gold)'}"></div>
@@ -4923,10 +4943,10 @@
                     ${botaoStatus(`marcarPagoAvulsa(${d.id})`, d.pago, true, 'Pago', 'Pagar')}
                 </td>
                 <td class="acc-descricao">
-                    ${d.descricao}
+                    ${esc(d.descricao)}
                     ${d.pago ? `<span class="badge parcela">de ${mesNome}/${ano}</span>` : `<span class="desp-atraso-badge">Atrasada · ${mesNome}/${ano}</span>`}
                 </td>
-                <td class="rec-cat-td">${d.categoria||'—'}</td>
+                <td class="rec-cat-td">${esc(d.categoria||'—')}</td>
                 <td class="rec-data">${formatarData(d.data)}</td>
                 <td class="rec-valor ${d.pago ? 'valor-positivo' : 'valor-negativo'}">${formatarMoeda(d.valor)}</td>
                 <td>
@@ -4947,8 +4967,8 @@
                     <td>
                         ${botaoStatus(`togglePagoAvulsa(${d.id})`, d.pago, vencida, 'Pago', 'Pagar')}
                     </td>
-                    <td class="acc-descricao">${d.descricao}${vencida ? '<span class="desp-atraso-badge">Vencida</span>' : ''}${pagaFora ? ` <span class="badge parcela">paga em ${nomeMesCurto(mesDe(d.dataPagamento))}</span>` : ''}</td>
-                    <td class="rec-cat-td">${d.categoria}</td>
+                    <td class="acc-descricao">${esc(d.descricao)}${vencida ? '<span class="desp-atraso-badge">Vencida</span>' : ''}${pagaFora ? ` <span class="badge parcela">paga em ${nomeMesCurto(mesDe(d.dataPagamento))}</span>` : ''}</td>
+                    <td class="rec-cat-td">${esc(d.categoria)}</td>
                     <td class="rec-data">${formatarData(d.data)}</td>
                     <td class="rec-valor ${d.pago ? 'valor-positivo' : vencida ? 'valor-negativo' : ''}">${formatarMoeda(d.valor)}</td>
                     <td>
@@ -5034,7 +5054,7 @@
                         </svg>
                         <span>Marcada como sangria</span>
                     </div>
-                    <div class="sangria-nome">${marcada.descricao}</div>
+                    <div class="sangria-nome">${esc(marcada.descricao)}</div>
                     <div class="sangria-linha">
                         ${temJuros ? `
                         <span class="sangria-valor">${formatarMoeda(custoMensal)}<small>/mês só em juros</small></span>
@@ -5162,7 +5182,7 @@
                         </span>
                     </td>
                     <td class="acc-descricao" style="cursor:pointer;" onclick="toggleAccordion('${detailId}')">
-                        <span style="display:block;font-weight:600;">${e.descricao}${e.parcelado ? `<span class="badge parcela">${parcelasPagas}/${e.totalParcelas}</span>` : ''}</span>
+                        <span style="display:block;font-weight:600;">${esc(e.descricao)}${e.parcelado ? `<span class="badge parcela">${parcelasPagas}/${e.totalParcelas}</span>` : ''}</span>
                         ${alertas.length ? `<span class="emp-alertas-row">${alertas.join('')}</span>` : ''}
                     </td>
                     <td class="acc-taxa-val acc-mobile-meta" data-rotulo="Taxa">${e.taxaJuros}% a.m.</td>
@@ -5272,7 +5292,7 @@
                 <div class="reserva-mov-item">
                     <div class="mov-info">
                         <span class="mov-data">${formatarData(diaLocal(m.data))}</span>
-                        <span class="mov-obs">${m.observacao || (m.tipo === 'entrada' ? 'Depósito' : 'Retirada')}</span>
+                        <span class="mov-obs">${esc(m.observacao || (m.tipo === 'entrada' ? 'Depósito' : 'Retirada'))}</span>
                     </div>
                     <span class="mov-valor ${m.tipo === 'entrada' ? 'entrada' : 'saida'}">
                         ${m.tipo === 'entrada' ? '+' : '-'} ${formatarMoeda(m.valor)}
@@ -5284,8 +5304,8 @@
                 <div class="reserva-card" id="reserva-${reserva.id}">
                     <div class="reserva-card-header">
                         <div class="reserva-card-title">
-                            ${reserva.descricao}
-                            <small>${reserva.categoria || 'Reserva'}</small>
+                            ${esc(reserva.descricao)}
+                            <small>${esc(reserva.categoria || 'Reserva')}</small>
                         </div>
                         <div class="reserva-card-acoes">
                             <button class="action-btn btn-edit" onclick="editarEconomia(${reserva.id})" title="Editar">
@@ -5350,11 +5370,11 @@
         document.getElementById('empQuitadasLista').innerHTML = quitadas.map(e => {
             const comMovimento = (e.totalJurosPagos || 0) > 0 || (e.totalAmortizado || 0) > 0;
             const movimentos = [...(e.historicoPagamentos || [])].reverse().map(h =>
-                `<div class="quitada-linha"><span>${formatarData(h.dataPagamento || h.data)} · ${nomes[h.tipo] || h.tipo}</span><span>${formatarMoeda(h.valor)}</span></div>`).join('');
+                `<div class="quitada-linha"><span>${formatarData(h.dataPagamento || h.data)} · ${esc(nomes[h.tipo] || h.tipo)}</span><span>${formatarMoeda(h.valor)}</span></div>`).join('');
             const anexos = (e.historico || []).map((h, i) => h.comprovante
                 ? `<button class="quitada-btn" onclick="verComprovanteHistorico('${e.id}', ${i})">Comprovante de ${formatarMoeda(h.valor)}</button>` : '').join('');
             return `<details class="quitada">
-                <summary><span><strong>${e.descricao}</strong><small>Quitada em ${formatarData(diaLocal(e.arquivadoEm))}</small></span><span class="quitada-valor">${formatarMoeda(e.principalOriginal)}</span></summary>
+                <summary><span><strong>${esc(e.descricao)}</strong><small>Quitada em ${formatarData(diaLocal(e.arquivadoEm))}</small></span><span class="quitada-valor">${formatarMoeda(e.principalOriginal)}</span></summary>
                 <div class="quitada-corpo">
                     <div class="quitada-linha"><span>Valor amortizado</span><span>${formatarMoeda(e.totalAmortizado || 0)}</span></div>
                     <div class="quitada-linha"><span>Juros pagos</span><span>${formatarMoeda(e.totalJurosPagos || 0)}</span></div>
@@ -5481,7 +5501,7 @@
     }
 
     function aplicarDados(d) {
-        financeiro = completarEstrutura(d);
+        financeiro = completarEstrutura(limparCampos(d));
         limparDadosAntigos();
         gerarInstanciasDespesasFixas();
         gravarLocal();
@@ -5759,7 +5779,7 @@
         };
 
         const t = tipo || 'info';
-        status.innerHTML = (icones[t] || icones.info) + `<span>${msg}</span>`;
+        status.innerHTML = (icones[t] || icones.info) + `<span>${esc(msg)}</span>`;
         status.style.background = cores[t] || cores.info;
         status.style.opacity    = '1';
         status.style.transform  = 'translateY(0)';
