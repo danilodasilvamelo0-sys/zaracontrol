@@ -4951,9 +4951,8 @@ body { background: var(--s2) !important; color: var(--text) !important; font-siz
     padding: 8px 4px 12px;
 }
 .mobile-nav-items {
-    display: flex;
-    justify-content: space-around;
-    align-items: center;
+    /* 2+2+1+1: a casa fica no centro da tela */
+    display: grid; grid-template-columns: minmax(0,2fr) minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);
 }
 .mobile-nav-item {
     display: flex; flex-direction: column; align-items: center; gap: 3px;
@@ -5091,7 +5090,7 @@ button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible
 .sidebar-footer { background: none; border-top-color: var(--linha); }
 .sidebar-divider { background: var(--linha); }
 .mobile-nav { background: var(--s1); border-top: 1px solid var(--linha); box-shadow: none; }
-.mobile-nav-item { color: var(--text-dim); font-size: 10px; }
+.mobile-nav-item { padding-inline: 2px; color: var(--text-dim); font-size: 10px; }
 .mobile-nav-item.active { background: none; box-shadow: none; }
 
 /* Topo */
