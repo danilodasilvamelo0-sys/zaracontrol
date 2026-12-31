@@ -57,15 +57,16 @@ const NOITE = [
     'Amanhã, repare em quem ficou do seu lado. Agradeça.',
     'Errou hoje? Anote, corrija e siga. Amanhã é outra mesa.',
     'Descanso não é prêmio. É parte do serviço.',
-    'Ligue para alguém da família. Negócio nenhum paga essa conta.',
+    'Amanhã, ligue para alguém da família. Negócio nenhum paga essa conta.',
     'Se não está claro, não assine.',
     'Comece cinco minutos antes. Quem chega primeiro escolhe a cadeira.',
     'Raiva é informação. Use, mas não obedeça.',
-    'Arrume a mesa antes de sair. Amanhã você começa na frente.',
+    'Deixe a mesa arrumada hoje. Amanhã você começa na frente.',
     'Não espere vontade. Comece, e ela aparece.',
     'Peça ajuda no que você não domina. Orgulho sai caro.',
 ];
 function conselhoDoDia(d = new Date()) {
+    d = new Date(d - 5 * 3600000); // o dia vira às 5h: o aviso das 22h que atrasa continua sendo o da noite
     const lista = d.getHours() < 12 ? MANHA : NOITE;
     return lista[Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000 % lista.length];
 }

@@ -7,5 +7,10 @@ for (const [hora, lista] of [[6, MANHA], [22, NOITE]]) {
     assert(mes.every(c => lista.includes(c)));
     assert(lista.every(c => c.length <= 110));               // cabe na tela bloqueada
 }
+// Entrega atrasada mantém o texto do horário em que saiu
+const em = (dia, h, m = 0) => conselhoDoDia(new Date(2026, 11, dia, h, m));
+assert.equal(em(31, 0, 30), em(30, 22));
+assert.equal(em(31, 4, 10), em(30, 22));
+assert.equal(em(31, 12, 10), em(31, 6));
 assert(!MANHA.some(c => /^amanhã/i.test(c)));
 console.log('conselho: ok');
