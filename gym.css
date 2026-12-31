@@ -75,6 +75,7 @@
 .refeicao-card + .refeicao-card { border-top: 1px solid var(--linha); }
 .refeicao-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 64px; padding: 11px 16px; cursor: pointer; }
 .refeicao-header:hover { background: rgba(var(--rgb-tinta),0.03); }
+.refeicao-header-left .ex-check { flex: none; }
 .refeicao-header-left { display: flex; align-items: center; gap: 14px; min-width: 0; }
 .refeicao-header-right { flex: none; display: flex; align-items: center; gap: 2px; }
 .refeicao-icon, .med-icon { flex: none; display: flex; color: var(--text-dim); }

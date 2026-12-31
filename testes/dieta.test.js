@@ -72,12 +72,19 @@ assert.deepEqual(estado(duasNovas), ['a', 'x', 'y', 'n1', 'n2']);
 const campos = {}, avisos = [];
 const el = id => campos[id] ||= { style: {}, value: '', textContent: '', setAttribute() {}, removeAttribute() {}, focus() {}, select() {} };
 const tela = new Function('gym', 'document', 'esc', 'getRefIcon', 'toast',
-    `const salvarDados=()=>{}, abrirModal=()=>{}, fecharModal=()=>{}, setTimeout=()=>{}, gerarId=()=>'novo';
+    `const salvarDados=()=>{}, abrirModal=()=>{}, fecharModal=()=>{}, setTimeout=()=>{}, gerarId=()=>'novo', hojeKey=()=>gym.hoje;
     ${fonte.slice(i, fonte.indexOf('//  MEDICAMENTOS', i))}
-    return { abrirModalAlimento, salvarAlimento, abrirModalMetas, salvarMetas, renderDieta };`);
+    return { abrirModalAlimento, salvarAlimento, abrirModalMetas, salvarMetas, renderDieta, marcarRefeicao, toggleRefeicao };`);
 const g = clone(ida);
 const t = tela(g, { getElementById: el }, String, () => '', m => avisos.push(m));
+g.hoje = '2026-12-31';
 t.renderDieta();
+const lista = () => campos.refeicoesListEl.innerHTML;
+assert.match(lista(), /alimentos-list" hidden/);        // entra encolhida
+t.toggleRefeicao('r'); assert.doesNotMatch(lista(), /alimentos-list" hidden/);
+t.marcarRefeicao('r', true); assert.match(lista(), /feita hoje" checked/);
+assert.doesNotMatch(lista(), /alimentos-list" hidden/); // marcar não encolhe
+g.hoje = '2027-01-01'; t.renderDieta(); assert.doesNotMatch(lista(), /feita hoje" checked/); // zera no dia seguinte
 assert.equal(campos.macroKcalVal.textContent, 839); // 632 + 206,7: só a opção em uso
 assert.equal(campos.metaAguaVal.textContent, '4');
 el('alMedida').value = '1';

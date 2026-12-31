@@ -69,6 +69,7 @@ function showTab(tab, btn) {
     document.getElementById('tabMeds').style.display   = tab==='meds'   ? '' : 'none';
     document.querySelectorAll('.gym-tab').forEach(b => b.classList.remove('active'));
     if(btn) btn.classList.add('active');
+    if(tab==='dieta') { _refeicoesAbertas.clear(); _trocasAbertas.clear(); renderDieta(); }
 }
 
 // ── ÍCONES DE REFEIÇÃO SVG ──
@@ -458,6 +459,7 @@ function buscarAlimentos(texto, opcoes) {
 const TABELA_ALIMENTOS = typeof ALIMENTOS==='undefined' ? [] : ALIMENTOS; // sem o arquivo, a digitação continua funcionando
 const CAMPOS_MACRO = ['alKcal','alProt','alCarb','alGord'];
 let _alRefId, _alPaiId, _alId;        // refeição, alimento e opção dele em edição (null = novo)
+const _refeicoesAbertas = new Set();  // não é salvo: ao entrar na Dieta, tudo começa encolhido
 const _trocasAbertas = new Set();     // alimentos com a lista de substituições aberta
 let _alRef, _alGramas, _alManter;     // referência do cálculo, última quantidade válida, valores que não podem sumir
 let _alOpcoes = [], _alLista = [], _alAtivo = 0;
@@ -643,6 +645,17 @@ function salvarMetas() {
     salvarDados(); fecharModal('modalMetas'); renderDieta(); toast('Metas salvas!','success');
 }
 
+function toggleRefeicao(id) {
+    if(!_refeicoesAbertas.delete(id)) _refeicoesAbertas.add(id);
+    renderDieta();
+}
+
+// Guarda o dia em que foi feita: no dia seguinte aparece desmarcada sozinha
+function marcarRefeicao(id, feita) {
+    const r = gym.refeicoes.find(x=>x.id===id);
+    if(r) { r.feitaEm = feita ? hojeKey() : ''; salvarDados(); renderDieta(); }
+}
+
 function renderDieta() {
     // Totais
     let totKcal=0, totProt=0, totCarb=0, totGord=0;
@@ -726,12 +739,15 @@ function renderDieta() {
             </div>`;
         }).join('');
 
+        const aberta = _refeicoesAbertas.has(r.id), feita = r.feitaEm===hojeKey();
         return `<div class="refeicao-card">
-            <div class="refeicao-header" onclick="this.nextElementSibling.style.display=this.nextElementSibling.style.display==='none'?'block':'none'">
+            <div class="refeicao-header" onclick="toggleRefeicao('${r.id}')">
                 <div class="refeicao-header-left">
+                    <input type="checkbox" class="ex-check" aria-label="${esc(r.nome)}: feita hoje" ${feita?'checked':''}
+                        onclick="event.stopPropagation()" onchange="marcarRefeicao('${r.id}',this.checked)">
                     <div class="refeicao-icon">${getRefIcon(r.icone||'jantar')}</div>
                     <div>
-                        <div class="refeicao-nome">${esc(r.nome)}</div>
+                        <div class="refeicao-nome${feita?' ex-nome-feito':''}">${esc(r.nome)}</div>
                         <div class="refeicao-hora">${r.hora||'--:--'} · ${r.alimentos.length} alimento${r.alimentos.length!==1?'s':''}</div>
                     </div>
                 </div>
@@ -743,9 +759,12 @@ function renderDieta() {
                     <button class="btn-icone del" title="Excluir" onclick="event.stopPropagation();excluirRefeicao('${r.id}')">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>
                     </button>
+                    <button class="btn-icone" title="${aberta?'Encolher':'Expandir'}" aria-expanded="${aberta}">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="seta${aberta?' aberta':''}"><polyline points="6 9 12 15 18 9"/></svg>
+                    </button>
                 </div>
             </div>
-            <div class="alimentos-list">
+            <div class="alimentos-list" ${aberta?'':'hidden'}>
                 ${alRows}
                 <button class="btn-add-alimento" onclick="abrirModalAlimento('${r.id}')">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
@@ -1015,9 +1034,9 @@ renderDieta();
 renderMeds();
 
 // A página pode ficar aberta de um dia para o outro: refaz o "hoje"
-document.addEventListener('visibilitychange', () => { if(!document.hidden) renderMeds(); });
+document.addEventListener('visibilitychange', () => { if(!document.hidden) { renderMeds(); renderDieta(); } });
 let _diaNaTela = hojeKey();
-setInterval(() => { if(_diaNaTela !== hojeKey()) { _diaNaTela = hojeKey(); renderMeds(); } }, 60000);
+setInterval(() => { if(_diaNaTela !== hojeKey()) { _diaNaTela = hojeKey(); renderMeds(); renderDieta(); } }, 60000);
 
 // ══════════════════════════════════════════════
 //  OBSERVAÇÕES — Cards no topo dos treinos
