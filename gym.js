@@ -773,7 +773,7 @@ function abrirModalMed(medId) {
             document.getElementById('medNome').value = m.nome;
             document.getElementById('medDose').value = m.dose;
             document.getElementById('medFreq').value = m.freq;
-            document.getElementById('medHora').value = m.hora||'08:00';
+            document.getElementById('medHora').value = m.hora??'08:00';
             document.getElementById('medVia').value  = m.via||'oral';
             document.getElementById('medObs').value  = m.obs||'';
         }
@@ -783,9 +783,16 @@ function abrirModalMed(medId) {
         document.getElementById('medHora').value='08:00';
         document.getElementById('medVia').value='oral';
     }
+    const dias = gym.meds.find(x=>x.id===medId)?.dias || [];
+    document.querySelectorAll('#medDias input').forEach(c => c.checked = dias.includes(Number(c.value)));
+    mostrarDiasMed();
     abrirModal('modalMed');
     // Ao editar, não abre o teclado do celular por cima do formulário
     if(!medId) setTimeout(()=>document.getElementById('medNome').focus(),100);
+}
+
+function mostrarDiasMed() {
+    document.getElementById('medDias').hidden = document.getElementById('medFreq').value!=='dias';
 }
 
 function salvarMed() {
@@ -798,7 +805,10 @@ function salvarMed() {
         hora: document.getElementById('medHora').value,
         via:  document.getElementById('medVia').value,
         obs:  document.getElementById('medObs').value.trim(),
+        dias: [...document.querySelectorAll('#medDias input:checked')].map(c=>Number(c.value)),
     };
+    if(obj.freq!=='dias') obj.dias = [];
+    else if(!obj.dias.length) { toast('Escolha pelo menos um dia da semana.','error'); return; }
     if(_medEditandoId) {
         const m = gym.meds.find(x=>x.id===_medEditandoId);
         if(m) Object.assign(m, obj);
@@ -821,7 +831,8 @@ function abrirRegistrarApp(medId) {
     const m = gym.meds.find(x=>x.id===medId);
     if(!m) return;
     document.getElementById('modalAppMedNome').textContent = m.nome + (m.dose ? ' — ' + m.dose : '');
-    const agora = new Date();
+    const agora = new Date(), campoData = document.getElementById('appData');
+    campoData.value = campoData.max = hojeKey();
     document.getElementById('appHora').value = agora.getHours().toString().padStart(2,'0') + ':' + agora.getMinutes().toString().padStart(2,'0');
     document.getElementById('appDose').value  = m.dose||'';
     document.getElementById('appObs').value   = '';
@@ -831,10 +842,12 @@ function abrirRegistrarApp(medId) {
 function salvarApp() {
     const m = gym.meds.find(x=>x.id===_appMedId);
     if(!m) return;
+    const data = document.getElementById('appData').value;
+    if(!data || data>hojeKey()) { toast('Confira a data: use hoje ou um dia anterior.','error'); return; }
     if(!m.apps) m.apps = [];
     m.apps.push({
         id:   gerarId(),
-        data: hojeKey(),
+        data,
         hora: document.getElementById('appHora').value,
         dose: document.getElementById('appDose').value.trim(),
         obs:  document.getElementById('appObs').value.trim(),
@@ -856,6 +869,19 @@ function limparAplicacoes() {
     salvarDados(); renderMeds(); toast('Aplicações limpas.','info');
 }
 
+// Todas as aplicações, da mais nova para a mais antiga
+const appsEmOrdem = m => [...(m.apps||[])].sort((a,b) => ((b.data||'')+(b.hora||'')).localeCompare((a.data||'')+(a.hora||'')));
+const _historicosAbertos = new Set(); // medicamentos com o histórico aberto
+
+const DIAS_SEMANA = ['segunda','terça','quarta','quinta','sexta','sábado','domingo'];
+const diaSemana = data => new Date(data+'T00:00Z').getUTCDay() || 7; // 1 = segunda, 7 = domingo
+const somarDias = (data, n) => new Date(Date.parse(data+'T00:00Z') + n*86400000).toISOString().slice(0,10);
+function frequenciaMed(m) {
+    if(m.freq!=='dias' || !m.dias?.length) return FREQ_LABEL[m.freq] || m.freq;
+    const dias = m.dias.map(d => DIAS_SEMANA[d-1]).join(', ').replace(/, ([^,]*)$/, ' e $1');
+    return dias[0].toUpperCase() + dias.slice(1);
+}
+
 const VEZES_DIA = { diario:1, '2x':2, '3x':3 };
 function situacaoMed(m, hoje) {
     const apps = m.apps||[];
@@ -863,6 +889,12 @@ function situacaoMed(m, hoje) {
     if(vezes) {
         const feitas = apps.filter(a=>a.data===hoje).length;
         return { texto: `${feitas} de ${vezes} hoje`, completo: feitas>=vezes };
+    }
+    if(m.freq==='dias' && m.dias?.length) {
+        const feitas = apps.filter(a => a.data>=somarDias(hoje, 1-diaSemana(hoje)) && a.data<=hoje).length; // desde segunda
+        let falta = apps.some(a=>a.data===hoje) ? 1 : 0;
+        while(!m.dias.includes(diaSemana(somarDias(hoje, falta)))) falta++;
+        return { texto: `${feitas} de ${m.dias.length} na semana · Próxima: ${falta ? DIAS_SEMANA[diaSemana(somarDias(hoje, falta))-1] : 'hoje'}`, completo: feitas>=m.dias.length };
     }
     const chave = a => (a.data||'') + (a.hora||'');
     const ultima = apps.reduce((u,a) => !u || chave(a)>=chave(u) ? a : u, null);
@@ -919,8 +951,8 @@ function renderMeds() {
                         <div class="med-nome">${esc(m.nome)}</div>
                         <div class="med-meta">
                             ${m.dose ? `<span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:11px;height:11px;"><rect x="7" y="2" width="10" height="18" rx="5"/></svg>${esc(m.dose)}</span>` : ''}
-                            <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:11px;height:11px;"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>${m.hora||'--:--'}</span>
-                            <span>${FREQ_LABEL[m.freq]||m.freq}</span>
+                            ${m.hora ? `<span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:11px;height:11px;"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>${esc(m.hora)}</span>` : ''}
+                            <span>${esc(frequenciaMed(m))}</span>
                             ${m.obs ? `<span>${esc(m.obs)}</span>` : ''}
                         </div>
                     </div>
@@ -938,6 +970,18 @@ function renderMeds() {
                     </div>
                 </div>
                 <div class="med-apps-hoje"><span class="med-situacao${sit.completo?' completo':''}">${sit.texto}</span>${chips}</div>
+                ${m.apps?.length ? `<details class="med-historico" ${_historicosAbertos.has(m.id)?'open':''} ontoggle="_historicosAbertos[this.open?'add':'delete']('${m.id}')">
+                    <summary>Histórico (${m.apps.length})</summary>
+                    <div class="med-historico-lista">${appsEmOrdem(m).map(a => `<div class="app-item">
+                        <div class="app-info">
+                            <div class="app-nome">${esc((a.data||'').split('-').reverse().join('/'))}${a.hora ? ' às '+esc(a.hora) : ''}</div>
+                            ${a.dose||a.obs ? `<div class="app-dose">${esc([a.dose,a.obs].filter(Boolean).join(' · '))}</div>` : ''}
+                        </div>
+                        <button class="btn-icone del" title="Excluir aplicação" onclick="excluirApp('${m.id}','${a.id}')">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>
+                        </button>
+                    </div>`).join('')}</div>
+                </details>` : ''}
             </div>`;
         }).join('');
     }
