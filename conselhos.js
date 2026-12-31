@@ -1,5 +1,38 @@
-// Conselho do Thomas: usado pela página inicial e pela notificação (sw.js). Um por dia, sem repetir por 31 dias.
-const CONSELHOS = [
+// Conselhos da notificação (sw.js): de manhã sobre hoje, à noite sobre amanhã. Um por dia, sem repetir por 31 dias.
+const MANHA = [
+    'Levante sem negociar com o despertador. O primeiro acordo do dia é com você.',
+    'Hoje, uma coisa importante antes do meio-dia. O resto vem atrás.',
+    'Água, comida, treino. O básico primeiro, a conversa depois.',
+    'Ninguém precisa saber que você está cansado. Faça assim mesmo.',
+    'Olhe o dia inteiro antes de aceitar o primeiro pedido.',
+    'Ande devagar hoje. Quem tem pressa mostra as cartas.',
+    'Dinheiro que sai hoje precisa de motivo. Pergunte antes.',
+    'Não abra o celular na cama. Os outros esperam.',
+    'O treino de hoje não precisa ser o melhor. Precisa ser feito.',
+    'Escolha uma briga hoje. Só uma, e que valha a pena.',
+    'Comece pelo que incomoda. Depois disso, o dia é seu.',
+    'Ouça até o fim. Metade dos problemas se entrega sozinha.',
+    'Hoje, termine algo que está pela metade.',
+    'Se disser que vai, vá. Palavra é a única moeda que não desvaloriza.',
+    'Coma o que planejou. Improviso custa caro.',
+    'Um problema de cada vez. Fila não assusta ninguém.',
+    'Hoje alguém vai testar sua paciência. Não pague o preço que pedirem.',
+    'Chegue cedo. Dez minutos compram o dia.',
+    'Confira o saldo, confira a agenda. Depois decida.',
+    'Faça bem feito o que ninguém vai ver.',
+    'Menos explicação hoje. Mais entrega.',
+    'Se cair o ritmo, diminua. Não pare.',
+    'Trate bem quem não pode te dar nada em troca.',
+    'Hoje não é dia de provar nada. É dia de fazer.',
+    'Guarde um pouco do que entrar hoje. Pouco também conta.',
+    'Respire antes de responder. Três segundos mudam uma conversa.',
+    'O plano é simples. Difícil é não mexer nele.',
+    'Corte uma distração hoje. Você já sabe qual.',
+    'Postura reta, voz baixa, assunto claro.',
+    'Não carregue o erro de ontem. Pesa e não paga.',
+    'Hoje, faça uma coisa que o você de amanhã agradeça.',
+];
+const NOITE = [
     'Separe hoje a roupa do treino. Amanhã você só precisa sair de casa.',
     'Amanhã, faça primeiro o que você está evitando. O resto do dia fica leve.',
     'Olhe o saldo antes de gastar. Dinheiro não gosta de surpresa.',
@@ -33,5 +66,6 @@ const CONSELHOS = [
     'Peça ajuda no que você não domina. Orgulho sai caro.',
 ];
 function conselhoDoDia(d = new Date()) {
-    return CONSELHOS[Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000 % CONSELHOS.length];
+    const lista = d.getHours() < 12 ? MANHA : NOITE;
+    return lista[Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000 % lista.length];
 }

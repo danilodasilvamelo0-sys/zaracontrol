@@ -53,16 +53,12 @@
 
         footer { margin-top:24px; color:var(--cinza); font-size:13px; }
 
-        .conselho { display:none; }
+        .avisos { display:none; }
         @media (max-width:768px) {
-            .conselho { display:block; margin-top:20px; padding:18px 20px; border-left:3px solid var(--latao); border-radius:4px 18px 18px 4px; background:var(--cartao); text-align:left; }
-            .conselho h2 { margin-bottom:6px; color:var(--latao); font-size:13px; font-weight:600; }
-            .conselho p { font-size:17px; line-height:1.45; }
-            .conselho .aviso { color:var(--cinza); font-size:14px; }
-            .conselho .aviso:not(:empty) { margin-top:10px; }
-            .conselho button { min-height:44px; margin-top:12px; padding:0 18px; border:1px solid var(--latao); border-radius:999px; background:none; color:var(--latao); font:inherit; font-size:14px; font-weight:600; cursor:pointer; }
-            .conselho button:disabled { opacity:0.6; }
-            .conselho button:focus-visible { outline:2px solid var(--latao); outline-offset:2px; }
+            .avisos { display:block; }
+            .avisos button { min-height:44px; padding:0 12px; border:0; background:none; color:var(--cinza); font:inherit; font-size:13px; text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
+            .avisos button:focus-visible { outline:2px solid var(--latao); outline-offset:2px; }
+            .avisos p { color:var(--cinza); font-size:13px; }
         }
         @media (max-width:480px) {
             main { padding:30px 18px 24px; border-radius:24px; }
@@ -92,17 +88,13 @@
         </a>
     </nav>
 
-    <section class="conselho" aria-labelledby="conselhoTitulo">
-        <h2 id="conselhoTitulo">Conselho do Thomas para amanhã</h2>
-        <p id="conselho"></p>
-        <button type="button" id="avisoBotao" hidden></button>
-        <p id="avisoTexto" class="aviso" role="status"></p>
-    </section>
-
     <footer>&copy; 2026</footer>
+    <div class="avisos">
+        <button type="button" id="avisoBotao" hidden>Ativar notificações</button>
+        <p id="avisoTexto" role="status"></p>
+    </div>
 </main>
 
-<script src="conselhos.js?v=1798700500"></script>
 <script>
 // Quanto do mês já passou
 const hoje = new Date(), dia = hoje.getDate(), total = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0).getDate(), faltam = total - dia;
@@ -110,41 +102,24 @@ document.getElementById('estado').textContent = hoje.toLocaleDateString('pt-BR',
     (faltam ? `, ${faltam === 1 ? 'falta 1 dia' : `faltam ${faltam} dias`} no mês` : ', último dia do mês');
 document.getElementById('mes').style.width = dia / total * 100 + '%';
 
-// A página pode ficar aberta de um dia para o outro
-function mostrarConselho() {
-    document.getElementById('conselho').textContent = conselhoDoDia();
-}
-mostrarConselho();
-document.addEventListener('visibilitychange', mostrarConselho);
-
-// Notificação diária às 21h (supabase/functions/conselho)
+// Notificação às 6h e às 22h (supabase/functions/conselho). O botão some depois de ativada; para desligar, use os ajustes do celular.
 const CHAVE_PUSH = 'BDWUeLwGtTqC8otIJDq18cXhCVrNevqfbpIGKHN48pe1P4nieXc37yaLyOQYmKxmSUb4_nhneqBAyvnVl-kI1Gk';
 const avisoBotao = document.getElementById('avisoBotao'), avisoTexto = document.getElementById('avisoTexto');
 const inscricao = async () => (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription();
 async function mostrarAviso() {
-    if (!('serviceWorker' in navigator && 'PushManager' in window)) {
-        avisoBotao.hidden = true;
-        avisoTexto.textContent = /iPhone|iPad/.test(navigator.userAgent)
-            ? 'Para receber no iPhone: toque em Compartilhar, depois em Adicionar à Tela de Início, e abra o site por lá.'
-            : 'Este navegador não recebe notificações.';
-        return;
-    }
-    avisoBotao.hidden = false;
-    avisoBotao.textContent = await inscricao() ? 'Desligar notificação' : 'Receber no celular às 21h';
+    avisoBotao.hidden = !('serviceWorker' in navigator && 'PushManager' in window) || !!await inscricao();
 }
 avisoBotao.onclick = async () => {
     avisoBotao.disabled = true; avisoTexto.textContent = '';
     let nova = null;
     try {
-        const atual = await inscricao();
-        if (atual) { await atual.unsubscribe(); avisoTexto.textContent = 'Notificação desligada.'; }
-        else if (await Notification.requestPermission() !== 'granted') avisoTexto.textContent = 'Notificação bloqueada. Libere nas configurações do navegador e tente de novo.';
+        if (await Notification.requestPermission() !== 'granted') avisoTexto.textContent = 'Notificação bloqueada. Libere nos ajustes do celular e tente de novo.';
         else {
             await navigator.serviceWorker.register('sw.js');
             nova = await (await navigator.serviceWorker.ready).pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: CHAVE_PUSH });
             const r = await fetch('https://ltwamldgdwqzyssoukzl.supabase.co/functions/v1/conselho', { method: 'POST', body: JSON.stringify(nova) });
             if (!r.ok) throw new Error('Servidor respondeu ' + r.status);
-            avisoTexto.textContent = 'Pronto. Um conselho chega agora, para testar.';
+            avisoTexto.textContent = 'Pronto. Um aviso chega agora, para testar.';
         }
     } catch (e) {
         console.error(e);
