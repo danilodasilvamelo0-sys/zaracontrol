@@ -11,7 +11,7 @@
     <title>ZARA | GYM</title>
     <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Baskervville:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="zara-base.css?v=1798700000">
-<link rel="stylesheet" href="gym.css?v=1798700100">
+<link rel="stylesheet" href="gym.css?v=1798700200">
 </head>
 <body>
 
@@ -66,6 +66,26 @@
 
     <!-- ═══════ TAB TREINO ═══════ -->
     <div id="tabTreino">
+
+        <div class="section">
+            <div class="section-header">
+                <div class="section-header-left">
+                    <div>
+                        <div class="section-title">Cardio livre</div>
+                        <div class="section-sub" id="cardioSubtitle"></div>
+                    </div>
+                </div>
+                <label class="cardio-peso">Seu peso (kg) <input type="text" inputmode="decimal" autocomplete="off" id="cardioPeso" placeholder="Ex: 82,5" onchange="salvarPeso(this)"></label>
+            </div>
+            <div class="section-content">
+                <div id="cardioTela"></div>
+                <details class="cardio-historico" id="cardioHistorico" hidden>
+                    <summary>Histórico (<span id="cardioTotal"></span>)</summary>
+                    <div id="cardioLista"></div>
+                </details>
+                <p class="cardio-nota">Calorias estimadas pelo peso e pela intensidade.</p>
+            </div>
+        </div>
 
         <div class="section">
             <div class="section-header">
@@ -516,7 +536,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="zara-comum.js?v=1798300110"></script>
 <script src="alimentos.js?v=1798700100"></script>
-<script src="gym.js?v=1798700100"></script>
+<script src="gym.js?v=1798700200"></script>
 </body>
 </html>
 

@@ -23,7 +23,7 @@ const nuvem = criarSync('gym', () => gym, dados => {
     localStorage.setItem(GYM_KEY, JSON.stringify(gym));
     // Não redesenha por cima de uma observação sendo escrita
     if (!document.querySelector('[id^="obs-edit-"]')) renderTreinos();
-    renderDieta(); renderMeds();
+    renderDieta(); renderMeds(); renderCardio();
     toast('Dados atualizados','success');
 }, msg => toast(msg,'error'));
 
@@ -1050,4 +1050,125 @@ function renderObsCards() {
             </div>` : ''}
         </div>`).join('');
 }
+// ══════════════════════════════════════════
+//  CARDIO LIVRE
+// ══════════════════════════════════════════
+// Níveis: [nome, MET]. Fonte: Compendium of Physical Activities 2024 (caminhada, corrida, bicicleta, escada e elíptico).
+const VELOCIDADES = [['4 km/h',3.5],['5 km/h',3.8],['6 km/h',4.8],['8 km/h',8.5],['10 km/h',9.3],['11 km/h',11],['13 km/h',12]];
+const CARDIOS = {
+    bike:     { nome:'Bike',     rotulo:'Intensidade', niveis:[['Leve',4],['Moderada',6],['Forte',8],['Muito forte',10.8]], icone:'<circle cx="5.5" cy="17" r="3.5"/><circle cx="18.5" cy="17" r="3.5"/><path d="M5.5 17l4-8h6l3 8M9.5 9l3.5 8h-7.5M8 6h3M15.5 9l-1-4h3"/>' },
+    esteira:  { nome:'Esteira',  rotulo:'Velocidade',  niveis:VELOCIDADES, icone:'<path d="M2 19h17l2-14h-4M2 16h14.5"/>' },
+    escada:   { nome:'Escada',   rotulo:'Ritmo',       niveis:[['Devagar',4.5],['Médio',6.8],['Rápido',9.3]], icone:'<path d="M3 20h5v-5h5v-5h5V5h3"/>' },
+    eliptico: { nome:'Elíptico', rotulo:'Intensidade', niveis:[['Moderada',5],['Forte',9]], icone:'<ellipse cx="12" cy="17" rx="9" ry="4"/><path d="M7 17l3-13M17 17l-3-13"/>' },
+    corredor: { nome:'Corredor', rotulo:'Velocidade',  niveis:VELOCIDADES, icone:'<circle cx="14" cy="4" r="2"/><path d="M6 11l4-3 4 2 1 3h4M12 9l-2 6 4 2v5M10 15l-2 3H4"/>' },
+};
+
+// ms = tempo já contado; esforco = soma de MET × ms; desde = início do trecho atual (null = pausado).
+// Conta pela hora do aparelho: tela apagada ou página recarregada não perdem tempo.
+function somarCardio(c, agora) {
+    const trecho = c.desde ? Math.max(0, agora - c.desde) : 0;
+    return { ...c, ms:c.ms+trecho, esforco:c.esforco + trecho*CARDIOS[c.tipo].niveis[c.nivel][1], desde:c.desde ? agora : null };
+}
+const kcalCardio = (c, peso) => c.esforco/3600000*(peso||0); // 1 MET = 1 kcal por kg por hora
+function tempoCardio(ms) {
+    const s = Math.floor(ms/1000), d = n => String(n).padStart(2,'0');
+    return (s>=3600 ? Math.floor(s/3600)+':' : '') + d(Math.floor(s/60)%60) + ':' + d(s%60);
+}
+
+const CARDIO_KEY = 'zara_cardio_v1'; // o cronômetro é deste aparelho; só o cardio finalizado vai para a nuvem
+let _cardioRelogio = 0;
+function lerCardio() {
+    try { const c = JSON.parse(localStorage.getItem(CARDIO_KEY)); return CARDIOS[c?.tipo]?.niveis[c.nivel] ? c : null; } catch { return null; }
+}
+function guardarCardio(c) {
+    if(c) localStorage.setItem(CARDIO_KEY, JSON.stringify(c)); else localStorage.removeItem(CARDIO_KEY);
+    renderCardio();
+}
+function iniciarCardio(tipo) {
+    guardarCardio(lerCardio() || { tipo, nivel:0, ms:0, esforco:0, desde:Date.now() });
+    document.getElementById('cardioPausar').focus();
+}
+function nivelCardio(nivel) {
+    const c = lerCardio();
+    if(c) guardarCardio({ ...somarCardio(c, Date.now()), nivel });
+    document.getElementById('cardioNivel'+nivel)?.focus(); // redesenhar tira o foco
+}
+function pausarCardio() {
+    const c = lerCardio();
+    if(c) guardarCardio({ ...somarCardio(c, Date.now()), desde:c.desde ? null : Date.now() });
+    document.getElementById('cardioPausar')?.focus();
+}
+function finalizarCardio() {
+    const lido = lerCardio();
+    if(!lido) { renderCardio(); return; }
+    const c = somarCardio(lido, Date.now());
+    (gym.cardios ||= []).push({ id:gerarId(), tipo:c.tipo, data:dataLocal(), seg:Math.round(c.ms/1000), kcal:Math.round(kcalCardio(c, gym.peso)) });
+    salvarDados(); guardarCardio(null); toast('Cardio salvo!','success');
+}
+function descartarCardio() {
+    if(confirm('Descartar este cardio sem salvar?')) guardarCardio(null);
+}
+function excluirCardio(id) {
+    if(!confirm('Excluir este cardio?')) return;
+    gym.cardios = gym.cardios.filter(c=>c.id!==id);
+    salvarDados(); renderCardio(); toast('Cardio excluído.','info');
+}
+function salvarPeso(campo) {
+    const peso = lerNumero(campo.value);
+    if(campo.value.trim() && !(peso>=20 && peso<=400)) { toast('Confira o peso: use só números, como 82,5.','error'); return; }
+    gym.peso = peso || null;
+    salvarDados(); renderCardio();
+}
+
+function contarCardio() {
+    const lido = lerCardio();
+    if(!lido) { renderCardio(); return; } // finalizado em outra aba
+    const c = somarCardio(lido, Date.now());
+    document.getElementById('cardioTempo').textContent = tempoCardio(c.ms);
+    document.getElementById('cardioKcal').textContent = gym.peso ? Math.round(kcalCardio(c, gym.peso)) : '--';
+}
+function renderCardio() {
+    const c = lerCardio(), feitos = gym.cardios||[], hoje = feitos.filter(x=>x.data===dataLocal());
+    const min = seg => Math.round(seg/60)+' min', kcal = v => v ? ` · ${v} kcal` : '';
+    const soma = k => hoje.reduce((s,x)=>s+(x[k]||0),0);
+    document.getElementById('cardioSubtitle').textContent = hoje.length ? `Hoje: ${min(soma('seg'))}${kcal(soma('kcal'))}` : 'Nenhum cardio hoje';
+    const campo = document.getElementById('cardioPeso');
+    if(document.activeElement!==campo) campo.value = gym.peso ? comVirgula(gym.peso) : '';
+
+    clearInterval(_cardioRelogio);
+    const tela = document.getElementById('cardioTela');
+    if(c) {
+        const m = CARDIOS[c.tipo];
+        tela.innerHTML = `<div class="cardio-ativo">
+            <div class="cardio-modo">${m.nome}${c.desde ? '' : ' · pausado'}</div>
+            <div class="cardio-numeros">
+                <div><span class="cardio-valor" id="cardioTempo" role="timer"></span><span class="cardio-rotulo">Tempo</span></div>
+                <div><span class="cardio-valor" id="cardioKcal"></span><span class="cardio-rotulo">kcal (${gym.peso ? umaCasa(m.niveis[c.nivel][1]*gym.peso/60)+' por min' : 'informe o peso'})</span></div>
+            </div>
+            <div class="cardio-niveis" role="group" aria-label="${m.rotulo}"><span class="cardio-rotulo">${m.rotulo}</span>
+                ${m.niveis.map((n,i) => `<button class="btn-sec" id="cardioNivel${i}" aria-pressed="${i===c.nivel}" onclick="nivelCardio(${i})">${n[0]}</button>`).join('')}
+            </div>
+            <div class="cardio-acoes">
+                <button class="btn-save" id="cardioPausar" onclick="pausarCardio()">${c.desde ? 'Pausar' : 'Continuar'}</button>
+                <button class="btn-primary" onclick="finalizarCardio()">Finalizar</button>
+                <button class="btn-cancel" onclick="descartarCardio()">Descartar</button>
+            </div>
+        </div>`;
+        contarCardio();
+        if(c.desde) _cardioRelogio = setInterval(contarCardio, 1000);
+    } else {
+        tela.innerHTML = `<div class="cardio-opcoes">${Object.entries(CARDIOS).map(([id,m]) => `<button onclick="iniciarCardio('${id}')" aria-label="Iniciar ${m.nome}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${m.icone}</svg>${m.nome}</button>`).join('')}</div>`;
+    }
+    document.getElementById('cardioHistorico').hidden = !feitos.length;
+    document.getElementById('cardioTotal').textContent = feitos.length;
+    document.getElementById('cardioLista').innerHTML = [...feitos].reverse().map(x => `<div class="app-item">
+        <div class="app-info"><div class="app-nome">${esc(CARDIOS[x.tipo]?.nome || x.tipo)}</div>
+        <div class="app-dose">${esc(String(x.data).split('-').reverse().join('/'))} · ${tempoCardio(x.seg*1000)}${kcal(Number(x.kcal))}</div></div>
+        <button class="btn-icone del" title="Excluir" onclick="excluirCardio('${esc(x.id)}')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>
+        </button></div>`).join('');
+}
+renderCardio();
+
 nuvem.iniciar();
