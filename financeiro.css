@@ -4951,8 +4951,7 @@ body { background: var(--s2) !important; color: var(--text) !important; font-siz
     padding: 8px 4px 12px;
 }
 .mobile-nav-items {
-    /* 2+2+1+1: a casa fica no centro da tela */
-    display: grid; grid-template-columns: minmax(0,2fr) minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);
+    display: grid; grid-template-columns: repeat(3, minmax(0,1fr));
 }
 .mobile-nav-item {
     display: flex; flex-direction: column; align-items: center; gap: 3px;
