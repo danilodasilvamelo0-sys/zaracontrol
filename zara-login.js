@@ -23,8 +23,8 @@ const zaraNuvem = (() => {
 
     /* Trava deste aparelho com Face ID ou digital. Evita que alguém com o celular na mão abra a página;
        quem protege os dados na nuvem continua sendo a senha com as regras do banco. */
-    const BIOMETRIA = 'zara_biometria', ABERTO = 'zara_aberto', ESPERA = 5 * 60000; // fora da tela por mais que isso, trava de novo
-    const abrir = () => sessionStorage.setItem(ABERTO, Date.now());
+    const BIOMETRIA = 'zara_biometria', ABERTO = 'zara_aberto'; // aberto vale até fechar o aplicativo (sessionStorage)
+    const abrir = () => sessionStorage.setItem(ABERTO, '1');
     const credencial = () => { const v = localStorage.getItem(BIOMETRIA); return v === 'nao' ? null : v; };
     const bytes = n => crypto.getRandomValues(new Uint8Array(n));
 
@@ -79,11 +79,7 @@ const zaraNuvem = (() => {
         });
         tela.querySelector('.secundario').addEventListener('click', () => { tela.remove(); localStorage.setItem(BIOMETRIA, 'nao'); });
     }
-    const travado = () => credencial() && !(Date.now() - sessionStorage.getItem(ABERTO) < ESPERA);
-    if (travado()) travar();
-    // Enquanto a página está à vista, renova o prazo; ao voltar depois dele, trava
-    setInterval(() => { if (!document.hidden && !document.getElementById('zaraTrava')) { if (travado()) travar(); else abrir(); } }, 15000);
-    document.addEventListener('visibilitychange', () => { if (document.hidden) { if (!document.getElementById('zaraTrava')) abrir(); } else if (travado()) travar(); });
+    if (credencial() && !sessionStorage.getItem(ABERTO)) travar();
 
     if (!window.supabase && !localStorage.getItem('sb-ltwamldgdwqzyssoukzl-auth-token')) {
         // Ninguém entrou neste aparelho: sem internet, não mostra os dados guardados
