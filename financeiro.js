@@ -9,16 +9,14 @@
     // CONFIGURAÇÃO E INICIALIZAÇÃO
     // ==========================================
     
-    const SUPABASE_URL = 'https://ltwamldgdwqzyssoukzl.supabase.co';
-    const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imx0d2FtbGRnZHdxenlzc291a3psIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjY4NzEzMDUsImV4cCI6MjA4MjQ0NzMwNX0.UVyo0c0BHslB7mCU74Qx8rdo42HA0WPAyDQ6J-FIakE';
     const USER_ID = 'default_user';
     
     let supabaseClient = null;
     let useSupabase = false;
     
     try {
-        supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-        useSupabase = true;
+        supabaseClient = zaraNuvem; // zara-login.js
+        useSupabase = !!supabaseClient;
     } catch (e) {
         console.log('Supabase indisponível, usando localStorage');
     }

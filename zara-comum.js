@@ -56,7 +56,7 @@ function criarSync(tabela, ler, aplicar, avisar) {
     const ms = v => Date.parse(v || '') || 0;
     let sb = null, avisou = false, fila = Promise.resolve();
     try {
-        sb = supabase.createClient('https://ltwamldgdwqzyssoukzl.supabase.co', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imx0d2FtbGRnZHdxenlzc291a3psIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjY4NzEzMDUsImV4cCI6MjA4MjQ0NzMwNX0.UVyo0c0BHslB7mCU74Qx8rdo42HA0WPAyDQ6J-FIakE');
+        sb = zaraNuvem; // zara-login.js
     } catch (e) { console.warn('Supabase offline:', e); }
 
     // Última versão em comum com a nuvem. Fica na memória de cada aba e é gravada junto com os dados dela.
