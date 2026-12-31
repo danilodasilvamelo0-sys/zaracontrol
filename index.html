@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#f3f3f0" data-escuro="#0e0e0f">
     <script src="zara-tema.js?v=1798300050"></script>
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="apple-touch-icon" href="icone-192.png">
     <title>Private Access</title>
     <style>
         * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
@@ -56,6 +58,11 @@
             .conselho { display:block; margin-top:20px; padding:18px 20px; border-left:3px solid var(--latao); border-radius:4px 18px 18px 4px; background:var(--cartao); text-align:left; }
             .conselho h2 { margin-bottom:6px; color:var(--latao); font-size:13px; font-weight:600; }
             .conselho p { font-size:17px; line-height:1.45; }
+            .conselho .aviso { color:var(--cinza); font-size:14px; }
+            .conselho .aviso:not(:empty) { margin-top:10px; }
+            .conselho button { min-height:44px; margin-top:12px; padding:0 18px; border:1px solid var(--latao); border-radius:999px; background:none; color:var(--latao); font:inherit; font-size:14px; font-weight:600; cursor:pointer; }
+            .conselho button:disabled { opacity:0.6; }
+            .conselho button:focus-visible { outline:2px solid var(--latao); outline-offset:2px; }
         }
         @media (max-width:480px) {
             main { padding:30px 18px 24px; border-radius:24px; }
@@ -88,11 +95,14 @@
     <section class="conselho" aria-labelledby="conselhoTitulo">
         <h2 id="conselhoTitulo">Conselho do Thomas para amanhã</h2>
         <p id="conselho"></p>
+        <button type="button" id="avisoBotao" hidden></button>
+        <p id="avisoTexto" class="aviso" role="status"></p>
     </section>
 
     <footer>&copy; 2026</footer>
 </main>
 
+<script src="conselhos.js?v=1798700500"></script>
 <script>
 // Quanto do mês já passou
 const hoje = new Date(), dia = hoje.getDate(), total = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0).getDate(), faltam = total - dia;
@@ -100,46 +110,51 @@ document.getElementById('estado').textContent = hoje.toLocaleDateString('pt-BR',
     (faltam ? `, ${faltam === 1 ? 'falta 1 dia' : `faltam ${faltam} dias`} no mês` : ', último dia do mês');
 document.getElementById('mes').style.width = dia / total * 100 + '%';
 
-// Um conselho por dia, sem repetir por 31 dias. A página pode ficar aberta de um dia para o outro.
-const CONSELHOS = [
-    'Separe hoje a roupa do treino. Amanhã você só precisa sair de casa.',
-    'Amanhã, faça primeiro o que você está evitando. O resto do dia fica leve.',
-    'Olhe o saldo antes de gastar. Dinheiro não gosta de surpresa.',
-    'Durma cedo. Cansado, até homem esperto fecha mau negócio.',
-    'Amanhã alguém vai te apressar. Responda no seu tempo.',
-    'Uma tarefa de cada vez. Quem corre atrás de tudo não pega nada.',
-    'Não discuta de cabeça quente. Amanhã o assunto ainda vai estar lá, e você mais calmo.',
-    'Deixe a comida pronta. Com fome, ninguém segue plano.',
-    'Fale menos na primeira hora. Escute quem tem pressa de falar.',
-    'Amanhã, cumpra uma promessa pequena. É assim que se confia em si mesmo.',
-    'Se a compra pode esperar três dias, deixe esperar.',
-    'Treino marcado é reunião de negócios. Apareça.',
-    'Escolha hoje as três coisas de amanhã. Três. Não dez.',
-    'O dia ruim também conta, se você fizer o básico.',
-    'Não leve o celular para a cama. Nada ali melhora depois da meia-noite.',
-    'Amanhã, diga não uma vez. Sem explicar demais.',
-    'Conta pequena esquecida vira conta grande. Confira os vencimentos.',
-    'Carga boa é a que você controla. O resto é vaidade.',
-    'Resolva cedo a conversa difícil. Ela só cresce à tarde.',
-    'Beba água antes do café. Simples, e quase ninguém faz.',
-    'Não conte o plano. Mostre o resultado.',
-    'Amanhã, repare em quem ficou do seu lado. Agradeça.',
-    'Errou hoje? Anote, corrija e siga. Amanhã é outra mesa.',
-    'Descanso não é prêmio. É parte do serviço.',
-    'Ligue para alguém da família. Negócio nenhum paga essa conta.',
-    'Se não está claro, não assine.',
-    'Comece cinco minutos antes. Quem chega primeiro escolhe a cadeira.',
-    'Raiva é informação. Use, mas não obedeça.',
-    'Arrume a mesa antes de sair. Amanhã você começa na frente.',
-    'Não espere vontade. Comece, e ela aparece.',
-    'Peça ajuda no que você não domina. Orgulho sai caro.',
-];
+// A página pode ficar aberta de um dia para o outro
 function mostrarConselho() {
-    const d = new Date();
-    document.getElementById('conselho').textContent = CONSELHOS[Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000 % CONSELHOS.length];
+    document.getElementById('conselho').textContent = conselhoDoDia();
 }
 mostrarConselho();
 document.addEventListener('visibilitychange', mostrarConselho);
+
+// Notificação diária às 21h (supabase/functions/conselho)
+const CHAVE_PUSH = 'BDWUeLwGtTqC8otIJDq18cXhCVrNevqfbpIGKHN48pe1P4nieXc37yaLyOQYmKxmSUb4_nhneqBAyvnVl-kI1Gk';
+const avisoBotao = document.getElementById('avisoBotao'), avisoTexto = document.getElementById('avisoTexto');
+const inscricao = async () => (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription();
+async function mostrarAviso() {
+    if (!('serviceWorker' in navigator && 'PushManager' in window)) {
+        avisoBotao.hidden = true;
+        avisoTexto.textContent = /iPhone|iPad/.test(navigator.userAgent)
+            ? 'Para receber no iPhone: toque em Compartilhar, depois em Adicionar à Tela de Início, e abra o site por lá.'
+            : 'Este navegador não recebe notificações.';
+        return;
+    }
+    avisoBotao.hidden = false;
+    avisoBotao.textContent = await inscricao() ? 'Desligar notificação' : 'Receber no celular às 21h';
+}
+avisoBotao.onclick = async () => {
+    avisoBotao.disabled = true; avisoTexto.textContent = '';
+    let nova = null;
+    try {
+        const atual = await inscricao();
+        if (atual) { await atual.unsubscribe(); avisoTexto.textContent = 'Notificação desligada.'; }
+        else if (await Notification.requestPermission() !== 'granted') avisoTexto.textContent = 'Notificação bloqueada. Libere nas configurações do navegador e tente de novo.';
+        else {
+            await navigator.serviceWorker.register('sw.js');
+            nova = await (await navigator.serviceWorker.ready).pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: CHAVE_PUSH });
+            const r = await fetch('https://ltwamldgdwqzyssoukzl.supabase.co/functions/v1/conselho', { method: 'POST', body: JSON.stringify(nova) });
+            if (!r.ok) throw new Error('Servidor respondeu ' + r.status);
+            avisoTexto.textContent = 'Pronto. Um conselho chega agora, para testar.';
+        }
+    } catch (e) {
+        console.error(e);
+        await nova?.unsubscribe().catch(() => {}); // sem o cadastro no servidor, não pode parecer ligada
+        avisoTexto.textContent = 'Não deu certo. Verifique a internet e tente de novo.';
+    }
+    avisoBotao.disabled = false;
+    mostrarAviso();
+};
+mostrarAviso();
 </script>
 </body>
 </html>

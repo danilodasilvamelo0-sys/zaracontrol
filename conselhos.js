@@ -1,0 +1,37 @@
+// Conselho do Thomas: usado pela página inicial e pela notificação (sw.js). Um por dia, sem repetir por 31 dias.
+const CONSELHOS = [
+    'Separe hoje a roupa do treino. Amanhã você só precisa sair de casa.',
+    'Amanhã, faça primeiro o que você está evitando. O resto do dia fica leve.',
+    'Olhe o saldo antes de gastar. Dinheiro não gosta de surpresa.',
+    'Durma cedo. Cansado, até homem esperto fecha mau negócio.',
+    'Amanhã alguém vai te apressar. Responda no seu tempo.',
+    'Uma tarefa de cada vez. Quem corre atrás de tudo não pega nada.',
+    'Não discuta de cabeça quente. Amanhã o assunto ainda vai estar lá, e você mais calmo.',
+    'Deixe a comida pronta. Com fome, ninguém segue plano.',
+    'Fale menos na primeira hora. Escute quem tem pressa de falar.',
+    'Amanhã, cumpra uma promessa pequena. É assim que se confia em si mesmo.',
+    'Se a compra pode esperar três dias, deixe esperar.',
+    'Treino marcado é reunião de negócios. Apareça.',
+    'Escolha hoje as três coisas de amanhã. Três. Não dez.',
+    'O dia ruim também conta, se você fizer o básico.',
+    'Não leve o celular para a cama. Nada ali melhora depois da meia-noite.',
+    'Amanhã, diga não uma vez. Sem explicar demais.',
+    'Conta pequena esquecida vira conta grande. Confira os vencimentos.',
+    'Carga boa é a que você controla. O resto é vaidade.',
+    'Resolva cedo a conversa difícil. Ela só cresce à tarde.',
+    'Beba água antes do café. Simples, e quase ninguém faz.',
+    'Não conte o plano. Mostre o resultado.',
+    'Amanhã, repare em quem ficou do seu lado. Agradeça.',
+    'Errou hoje? Anote, corrija e siga. Amanhã é outra mesa.',
+    'Descanso não é prêmio. É parte do serviço.',
+    'Ligue para alguém da família. Negócio nenhum paga essa conta.',
+    'Se não está claro, não assine.',
+    'Comece cinco minutos antes. Quem chega primeiro escolhe a cadeira.',
+    'Raiva é informação. Use, mas não obedeça.',
+    'Arrume a mesa antes de sair. Amanhã você começa na frente.',
+    'Não espere vontade. Comece, e ela aparece.',
+    'Peça ajuda no que você não domina. Orgulho sai caro.',
+];
+function conselhoDoDia(d = new Date()) {
+    return CONSELHOS[Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000 % CONSELHOS.length];
+}
