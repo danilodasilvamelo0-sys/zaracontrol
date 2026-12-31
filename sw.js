@@ -2,7 +2,7 @@
 importScripts('conselhos.js?v=3');
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('push', e => e.waitUntil(self.registration.showNotification('', {
-    body: conselhoDoDia(), icon: 'icone-192.png?v=2', lang: 'pt-BR',
+    body: conselhoDoDia(), icon: 'icone-192.png?v=3', lang: 'pt-BR',
 })));
 self.addEventListener('notificationclick', e => {
     e.notification.close();
