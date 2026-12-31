@@ -72,7 +72,7 @@ assert.deepEqual(estado(duasNovas), ['a', 'x', 'y', 'n1', 'n2']);
 const campos = {}, avisos = [];
 const el = id => campos[id] ||= { style: {}, value: '', textContent: '', setAttribute() {}, removeAttribute() {}, focus() {}, select() {} };
 const tela = new Function('gym', 'document', 'esc', 'getRefIcon', 'toast',
-    `const salvarDados=()=>{}, abrirModal=()=>{}, fecharModal=()=>{}, setTimeout=()=>{}, gerarId=()=>'novo', hojeKey=()=>gym.hoje;
+    `const salvarDados=()=>{}, abrirModal=()=>{}, fecharModal=()=>{}, setTimeout=()=>{}, gerarId=()=>'novo', hojeKey=()=>gym.hoje, registrarRefeicoes=()=>{};
     ${fonte.slice(i, fonte.indexOf('//  MEDICAMENTOS', i))}
     return { abrirModalAlimento, salvarAlimento, abrirModalMetas, salvarMetas, renderDieta, marcarRefeicao, toggleRefeicao };`);
 const g = clone(ida);

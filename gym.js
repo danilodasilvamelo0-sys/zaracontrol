@@ -21,9 +21,8 @@ function dadosVazios() {
 const nuvem = criarSync('gym', () => gym, dados => {
     gym = { ...gym, ...dados };
     localStorage.setItem(GYM_KEY, JSON.stringify(gym));
-    // Não redesenha por cima de uma observação sendo escrita
-    if (!document.querySelector('[id^="obs-edit-"]')) renderTreinos();
-    renderDieta(); renderMeds(); renderCardio();
+    redesenharTreinos();
+    renderDieta(); renderMeds(); renderCardio(); renderEvolucao();
     toast('Dados atualizados','success');
 }, msg => toast(msg,'error'));
 
@@ -59,7 +58,7 @@ document.querySelectorAll('.modal-overlay').forEach(m => {
 
 // ── TABS ──
 function showTab(tab, btn) {
-    ['treino','dieta','meds'].forEach(t => {
+    ['treino','dieta','meds','evolucao'].forEach(t => {
         const el = document.getElementById('tab'+t.charAt(0).toUpperCase()+t.slice(1)) ||
                    document.getElementById('tabMeds');
         if(el) el.style.display = 'none';
@@ -67,9 +66,11 @@ function showTab(tab, btn) {
     document.getElementById('tabTreino').style.display = tab==='treino' ? '' : 'none';
     document.getElementById('tabDieta').style.display  = tab==='dieta'  ? '' : 'none';
     document.getElementById('tabMeds').style.display   = tab==='meds'   ? '' : 'none';
+    document.getElementById('tabEvolucao').style.display = tab==='evolucao' ? '' : 'none';
     document.querySelectorAll('.gym-tab').forEach(b => b.classList.remove('active'));
     if(btn) btn.classList.add('active');
     if(tab==='dieta') { _refeicoesAbertas.clear(); _trocasAbertas.clear(); renderDieta(); }
+    renderEvolucao();
 }
 
 // ── ÍCONES DE REFEIÇÃO SVG ──
@@ -246,7 +247,12 @@ function excluirExercicio(treinoId, exId) {
 function toggleExercicio(treinoId, exId) {
     const t = gym.treinos.find(x=>x.id===treinoId);
     const ex = t?.exercicios.find(x=>x.id===exId);
-    if(ex) { ex.feito=!ex.feito; salvarDados(); renderTreinos(); }
+    if(ex) { ex.feito=!ex.feito; registrarNoDia('ex', exId, ex.feito); salvarDados(); renderTreinos(); }
+}
+
+// Não redesenha por cima de uma observação ou carga sendo escrita
+function redesenharTreinos() {
+    if (!document.querySelector('[id^="obs-edit-"], .ex-carga input:focus')) renderTreinos();
 }
 
 // Render
@@ -297,6 +303,11 @@ function renderTreinos() {
                             <span class="ex-stat-label">Desc</span>
                             <span class="ex-stat-val">${esc(ex.descanso)}min</span>
                         </span>
+                    </div>
+                    <div class="ex-carga">
+                        <label>Carga (kg) <input type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" aria-label="Carga em ${esc(ex.nome)}, em kg" aria-describedby="carga-${ex.id}"
+                            value="${comVirgula(gym.cargas?.[ex.id]?.kg[dataLocal()] ?? '')}" onchange="salvarCarga(this,'${t.id}','${ex.id}')"></label>
+                        <span id="carga-${ex.id}" aria-live="polite">${textoCarga(ex.id)}</span>
                     </div>
                     ${ex.tecnica ? `<div class="ex-tecnica"><strong>Técnica</strong>${esc(ex.tecnica)}</div>` : ''}
                 </div>
@@ -653,7 +664,7 @@ function toggleRefeicao(id) {
 // Guarda o dia em que foi feita: no dia seguinte aparece desmarcada sozinha
 function marcarRefeicao(id, feita) {
     const r = gym.refeicoes.find(x=>x.id===id);
-    if(r) { r.feitaEm = feita ? hojeKey() : ''; salvarDados(); renderDieta(); }
+    if(r) { r.feitaEm = feita ? hojeKey() : ''; registrarRefeicoes(); salvarDados(); renderDieta(); }
 }
 
 function renderDieta() {
@@ -1027,6 +1038,216 @@ function renderMeds() {
     }
 }
 
+// ══════════════════════════════════════════
+//  EVOLUÇÃO
+// ══════════════════════════════════════════
+// Tudo fica em objetos com chave fixa (dia, id do exercício), que a sincronização junta campo a campo, sem duplicar:
+// gym.dias   { 'AAAA-MM-DD': { ex:{ idExercicio:1 }, ref:{ idRefeicao:1 }, total: refeições daquele dia } }
+// gym.pesos  { 'AAAA-MM-DD': kg }
+// gym.cargas { idExercicio: { nome, kg:{ 'AAAA-MM-DD': kg } } }  — o nome continua aqui se o exercício for excluído
+function registrarNoDia(campo, id, feito) {
+    const dia = (gym.dias ||= {})[dataLocal()] ||= {};
+    if(feito) (dia[campo] ||= {})[id] = 1;
+    else delete dia[campo]?.[id];
+    return dia;
+}
+// Refaz o dia inteiro: inclui o que foi marcado hoje antes de este registro existir
+function registrarRefeicoes() {
+    let dia;
+    gym.refeicoes.forEach(r => dia = registrarNoDia('ref', r.id, r.feitaEm===dataLocal()));
+    // O total fica no dia: criar ou excluir refeição depois não muda o passado
+    dia.total = new Set([...gym.refeicoes.map(r=>r.id), ...Object.keys(dia.ref||{})]).size;
+}
+
+const dataBR = data => data.split('-').reverse().join('/');
+const kgTxt = v => comVirgula(Math.round(v*100)/100) + ' kg';
+const mudancaTxt = v => Math.abs(v)<0.005 ? 'sem mudança' : (v>0 ? '+' : '−') + kgTxt(Math.abs(v));
+const datasAte = (obj, hoje) => Object.keys(obj||{}).filter(d => /^\d{4}-\d\d-\d\d$/.test(d) && d<=hoje).sort();
+
+// Valores por data, do mais antigo ao mais novo; a mudança é do último para o anterior
+function lerSerie(porData, hoje) {
+    const pontos = datasAte(porData, hoje).map(data => ({ data, v:porData[data] }));
+    const ultimo = pontos.at(-1), anterior = pontos.at(-2);
+    const recorde = pontos.reduce((r,p) => !r || p.v>r.v ? p : r, null);
+    return { pontos, ultimo, anterior, recorde, mudanca: anterior ? ultimo.v-anterior.v : null };
+}
+
+const TREINOS_SEMANA = 3;
+const plural = (n, um, varios) => n + ' ' + (n===1 ? um : varios);
+const METAS_EVO = {
+    treinos:   { marcos:[1,10,25,50,100,200,300,500,1000], un:['treino','treinos'],  titulo:n => n===1 ? 'Primeiro treino registrado' : n+' treinos' },
+    semanas:   { marcos:[1,4,12,26,52,104], un:['semana','semanas'], titulo:n => (n===1 ? 'Primeira semana' : n+' semanas') + ' com ' + TREINOS_SEMANA + ' treinos' },
+    sequencia: { marcos:[3,7,14,30,60,100,200,365], un:['dia','dias'], titulo:n => n+' dias seguidos com registro' },
+    completos: { marcos:[1,7,30,100,200,365], un:['dia','dias'], titulo:n => n===1 ? 'Primeiro dia com todas as refeições' : n+' dias com todas as refeições' },
+    cardio:    { marcos:[1,60,300,600,1500,3000,6000], un:['min','min'], titulo:n => n===1 ? 'Primeiro cardio' : n===60 ? '1 hora somada de cardio' : n/60+' horas somadas de cardio' },
+};
+
+// As conquistas são sempre recalculadas dos registros, nunca salvas
+function calcularEvolucao(g, hoje) {
+    const quantos = o => Object.keys(o||{}).length;
+    const segCardio = {};
+    (g.cardios||[]).forEach(c => { if(c.seg>=60) segCardio[c.data] = (segCardio[c.data]||0) + c.seg; }); // menos de 1 min é toque sem querer
+    const conquistas = [], atual = {}, maior = {}, semanas = {};
+    Object.keys(METAS_EVO).forEach(k => atual[k] = maior[k] = 0);
+    const chegar = (k, valor, data) => {
+        atual[k] = valor;
+        METAS_EVO[k].marcos.filter(m => m>maior[k] && m<=valor).forEach(m => conquistas.push({ data, titulo:METAS_EVO[k].titulo(m) }));
+        maior[k] = Math.max(maior[k], valor);
+    };
+    const semanaDe = data => somarDias(data, 1-diaSemana(data));
+    const semana = inicio => semanas[inicio] ||= { treinos:0, refeicoes:0, seg:0 };
+    let ultimo = '', seg = 0;
+    datasAte({ ...g.dias, ...segCardio }, hoje).forEach(data => {
+        const dia = g.dias?.[data] || {}, refeicoes = quantos(dia.ref), s = semana(semanaDe(data));
+        if(!quantos(dia.ex) && !refeicoes && !segCardio[data]) return;
+        if(quantos(dia.ex)) {
+            s.treinos++;
+            chegar('treinos', atual.treinos+1, data);
+            if(s.treinos===TREINOS_SEMANA) chegar('semanas', atual.semanas+1, data);
+        }
+        s.refeicoes += refeicoes;
+        if(refeicoes && refeicoes>=dia.total) chegar('completos', atual.completos+1, data);
+        if(segCardio[data]) { s.seg += segCardio[data]; seg += segCardio[data]; chegar('cardio', Math.floor(seg/60), data); }
+        chegar('sequencia', ultimo===somarDias(data,-1) ? atual.sequencia+1 : 1, data);
+        ultimo = data;
+    });
+    // Hoje ainda sem registro não encerra a sequência
+    if(ultimo<somarDias(hoje,-1)) atual.sequencia = 0;
+
+    const cargas = Object.entries(g.cargas||{}).map(([id,c]) => {
+        const treino = g.treinos.find(t => t.exercicios.some(e => e.id===id));
+        return { id, treino:treino?.nome, nome:treino?.exercicios.find(e => e.id===id).nome || c.nome, ...lerSerie(c.kg, hoje) };
+    }).filter(c => c.ultimo).sort((a,b) => b.ultimo.data.localeCompare(a.ultimo.data));
+    cargas.forEach(c => {
+        let recorde = c.pontos[0].v;
+        c.pontos.forEach(p => {
+            if(p.v>recorde) { conquistas.push({ data:p.data, titulo:'Recorde em '+c.nome+': '+kgTxt(p.v), detalhe:mudancaTxt(p.v-recorde) }); recorde = p.v; }
+        });
+    });
+    const primeira = cargas.map(c => c.pontos[0].data).sort()[0];
+    if(primeira) conquistas.push({ data:primeira, titulo:'Primeira carga registrada' });
+    conquistas.sort((a,b) => b.data.localeCompare(a.data));
+
+    const estaSemana = semana(semanaDe(hoje)), semanaPassada = semana(somarDias(semanaDe(hoje),-7));
+    const metas = Object.entries(METAS_EVO).map(([k,m]) => ({ k, valor:atual[k], alvo:m.marcos.find(x => x>maior[k]), un:m.un, titulo:m.titulo }))
+        .filter(m => m.alvo).map(m => ({ ...m, titulo:m.titulo(m.alvo) }));
+    // A primeira semana é contada em treinos, e só vale como próxima meta se ainda couber nesta semana
+    const s = metas.find(m => m.k==='semanas' && m.alvo===1);
+    if(s) {
+        const diasLivres = 7-diaSemana(hoje) + (quantos(g.dias?.[hoje]?.ex) ? 0 : 1);
+        Object.assign(s, { valor:TREINOS_SEMANA-estaSemana.treinos<=diasLivres ? estaSemana.treinos : 0, alvo:TREINOS_SEMANA, un:METAS_EVO.treinos.un });
+    }
+    const proxima = metas.sort((a,b) => b.valor/b.alvo - a.valor/a.alvo)[0];
+    return { vazio:!ultimo, inicioSemana:semanaDe(hoje), estaSemana, semanaPassada, sequencia:atual.sequencia, maiorSequencia:maior.sequencia,
+        conquistas, proxima, cargas, peso:lerSerie(g.pesos, hoje) };
+}
+
+function textoCarga(exId) {
+    const { ultimo, anterior, recorde, mudanca } = lerSerie(gym.cargas?.[exId]?.kg, dataLocal());
+    if(!ultimo) return '';
+    const texto = ultimo.data!==dataLocal() ? 'Última: '+kgTxt(ultimo.v)+' em '+dataBR(ultimo.data)
+        : anterior ? mudancaTxt(mudanca)+' desde '+dataBR(anterior.data) : 'Primeiro registro';
+    return texto + ' · Recorde: ' + kgTxt(recorde.v);
+}
+// Não redesenha a lista: o toque que tirou o foco do campo se perderia
+function salvarCarga(campo, treinoId, exId) {
+    const ex = gym.treinos.find(x=>x.id===treinoId)?.exercicios.find(x=>x.id===exId);
+    const kg = Math.round(lerNumero(campo.value)*100)/100, hoje = dataLocal();
+    if(!ex) return;
+    if(campo.value.trim() && !(kg>0 && kg<=1000)) { toast('Confira a carga: use só números, como 22,5.','error'); return; }
+    const antes = lerSerie(gym.cargas?.[exId]?.kg, somarDias(hoje,-1)).recorde;
+    const c = (gym.cargas ||= {})[exId] ||= { kg:{} };
+    c.nome = ex.nome;
+    if(kg) c.kg[hoje] = kg; else delete c.kg[hoje];
+    salvarDados();
+    // Depois do toque em curso: a linha nova empurra a lista e ele cairia fora do lugar
+    setTimeout(() => { const el = document.getElementById('carga-'+exId); if(el) el.textContent = textoCarga(exId); }, 300);
+    if(antes && kg>antes.v) toast('Novo recorde: '+kgTxt(kg),'success');
+}
+
+function registrarPeso(e) {
+    e.preventDefault();
+    const campo = document.getElementById('evoPeso');
+    if(!campo.value.trim()) { toast('Informe o peso.','error'); return; }
+    if(salvarPeso(campo)) { campo.value = ''; toast('Peso registrado.','success'); }
+}
+// Sem exId: peso corporal
+function excluirRegistro(data, exId) {
+    if(!confirm('Excluir o registro de '+dataBR(data)+'?')) return;
+    if(exId) delete gym.cargas[exId].kg[data];
+    else {
+        const era = gym.pesos[data];
+        delete gym.pesos[data];
+        if(gym.peso===era) gym.peso = lerSerie(gym.pesos, dataLocal()).ultimo?.v || null;
+        renderCardio();
+    }
+    salvarDados(); redesenharTreinos(); renderEvolucao();
+}
+
+// O texto ao lado e a lista de registros trazem os mesmos valores
+function graficoSerie({ pontos }, nome) {
+    if(pontos.length<2) return '';
+    const dia = p => Date.parse(p.data)/86400000, valores = pontos.map(p=>p.v);
+    const min = Math.min(...valores), max = Math.max(...valores), ini = dia(pontos[0]), fim = dia(pontos.at(-1));
+    const xy = pontos.map(p => ((dia(p)-ini)/(fim-ini)*100).toFixed(2)+' '+(max>min ? 34-(p.v-min)/(max-min)*28 : 20).toFixed(2));
+    return '<figure class="evo-grafico"><svg viewBox="0 0 100 40" preserveAspectRatio="none" role="img" aria-label="'+esc(nome)+': de '+kgTxt(pontos[0].v)+' em '+dataBR(pontos[0].data)+' a '+kgTxt(pontos.at(-1).v)+' em '+dataBR(pontos.at(-1).data)+'">'
+        + '<path d="M'+xy.join('L')+'"/><path class="evo-ponto" d="M'+xy.at(-1)+'h0"/></svg>'
+        + '<figcaption><span>'+dataBR(pontos[0].data)+'</span><span>'+(max>min ? 'de '+kgTxt(min)+' a '+kgTxt(max) : kgTxt(min))+'</span><span>'+dataBR(pontos.at(-1).data)+'</span></figcaption></figure>';
+}
+const listaSerie = ({ pontos }, exId) => '<div class="evo-registros">' + [...pontos].reverse().map(p => `<div class="app-item">
+        <div class="app-info"><div class="app-nome">${kgTxt(p.v)}</div><div class="app-dose">${dataBR(p.data)}</div></div>
+        <button class="btn-icone del" title="Excluir" aria-label="Excluir registro de ${dataBR(p.data)}" onclick="excluirRegistro('${p.data}'${exId ? `,'${esc(exId)}'` : ''})">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>
+        </button></div>`).join('') + '</div>';
+
+const _evoAbertos = new Set(); // listas abertas na aba
+const abertoEvo = chave => `${_evoAbertos.has(chave)?'open':''} ontoggle="_evoAbertos[this.open?'add':'delete']('${esc(chave)}')"`;
+
+function renderEvolucao() {
+    if(document.getElementById('tabEvolucao').style.display==='none') return;
+    const e = calcularEvolucao(gym, dataLocal());
+    const html = (id, texto) => document.getElementById(id).innerHTML = texto;
+    const numero = (nome, valor, nota) => `<div class="numero"><div class="numero-nome">${nome}</div><div class="numero-valor">${valor}</div><div class="evo-nota">${nota}</div></div>`;
+    const min = seg => Math.round(seg/60)+'&nbsp;min', passada = v => 'Semana passada: '+v;
+
+    document.getElementById('evoPeriodo').textContent = dataBR(e.inicioSemana)+' a '+dataBR(somarDias(e.inicioSemana,6));
+    html('evoSemana', e.vazio ? '<div class="section-content vazio">Os registros começam agora. Marque um exercício, uma refeição ou faça um cardio, como já faz hoje, e o dia entra aqui sozinho.</div>'
+        : '<div class="numeros">'
+        + numero('Treinos', e.estaSemana.treinos, passada(e.semanaPassada.treinos))
+        + numero('Refeições', e.estaSemana.refeicoes, passada(e.semanaPassada.refeicoes))
+        + numero('Cardio', min(e.estaSemana.seg), passada(min(e.semanaPassada.seg)))
+        + numero('Dias seguidos', e.sequencia, 'Maior sequência: '+e.maiorSequencia) + '</div>');
+
+    const p = e.proxima;
+    html('evoMeta', !p ? '' : `<div class="evo-meta">
+        <div class="evo-nota">Próxima meta</div>
+        <div class="evo-meta-titulo">${p.titulo}</div>
+        <div class="barra"><div style="width:${p.valor/p.alvo*100}%"></div></div>
+        <div class="evo-nota">${p.valor} de ${plural(p.alvo, ...p.un)} · ${p.alvo-p.valor===1 ? 'falta' : 'faltam'} ${p.alvo-p.valor}</div>
+    </div>`);
+
+    const linha = c => `<li class="app-item"><div class="app-info"><div class="app-nome">${esc(c.titulo).replace(/ kg$/,'&nbsp;kg')}</div><div class="app-dose">${dataBR(c.data)}</div></div>${c.detalhe ? `<span class="etiqueta">${c.detalhe}</span>` : ''}</li>`;
+    const total = e.conquistas.length, recentes = 8;
+    document.getElementById('evoConquistasSub').textContent = total ? plural(total,'conquista','conquistas') : 'As pequenas também contam';
+    html('evoConquistas', (total ? '<ul class="evo-lista">'+e.conquistas.slice(0,recentes).map(linha).join('')+'</ul>' : '<div class="vazio">Nenhuma ainda. A primeira vem com o primeiro registro.</div>')
+        + (total>recentes ? `<details class="cardio-historico" ${abertoEvo('conquistas')}><summary>Anteriores (${total-recentes})</summary><ul class="evo-lista">${e.conquistas.slice(recentes).map(linha).join('')}</ul></details>` : ''));
+
+    const { ultimo, anterior, mudanca, pontos } = e.peso;
+    html('evoPesoLista', !ultimo ? '<div class="vazio">Nenhum peso registrado com data.</div>'
+        : `<div class="evo-peso"><div class="evo-valor">${kgTxt(ultimo.v)}</div><div class="evo-nota">${dataBR(ultimo.data)}${anterior ? ' · '+mudancaTxt(mudanca)+' desde '+dataBR(anterior.data) : ''}</div>${graficoSerie(e.peso,'Peso')}</div>
+        <details class="cardio-historico" ${abertoEvo('peso')}><summary>Registros (${pontos.length})</summary>${listaSerie(e.peso)}</details>`);
+
+    html('evoCargas', e.cargas.map(c => `<details class="evo-carga" ${abertoEvo(c.id)}>
+        <summary class="app-item">
+            <span class="app-info"><span class="app-nome">${esc(c.nome)}</span>
+                <span class="app-dose">${c.treino ? esc(c.treino)+'<br>' : ''}Recorde: ${kgTxt(c.recorde.v)} em ${dataBR(c.recorde.data)}</span></span>
+            <span class="evo-carga-valor">${kgTxt(c.ultimo.v)}<span class="evo-nota">${c.anterior ? mudancaTxt(c.mudanca) : '1º registro'}</span></span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="seta" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+        </summary>
+        ${graficoSerie(c,c.nome)}${listaSerie(c,c.id)}
+    </details>`).join('') || '<div class="vazio">Nenhuma carga ainda. Na aba Treinos, preencha <strong>Carga (kg)</strong> no exercício.</div>');
+}
+
 // Render inicial
 if(!gym.meds) gym.meds = [];
 renderTreinos();
@@ -1034,9 +1255,12 @@ renderDieta();
 renderMeds();
 
 // A página pode ficar aberta de um dia para o outro: refaz o "hoje"
-document.addEventListener('visibilitychange', () => { if(!document.hidden) { renderMeds(); renderDieta(); } });
+document.addEventListener('visibilitychange', () => { if(!document.hidden) { renderMeds(); renderDieta(); virarDia(); } });
 let _diaNaTela = hojeKey();
-setInterval(() => { if(_diaNaTela !== hojeKey()) { _diaNaTela = hojeKey(); renderMeds(); renderDieta(); } }, 60000);
+function virarDia() {
+    if(_diaNaTela !== hojeKey()) { _diaNaTela = hojeKey(); redesenharTreinos(); renderMeds(); renderDieta(); renderEvolucao(); }
+}
+setInterval(virarDia, 60000);
 
 // ══════════════════════════════════════════════
 //  OBSERVAÇÕES — Cards no topo dos treinos
@@ -1178,7 +1402,9 @@ function salvarPeso(campo) {
     const peso = lerNumero(campo.value);
     if(campo.value.trim() && !(peso>=20 && peso<=400)) { toast('Confira o peso: use só números, como 82,5.','error'); return; }
     gym.peso = peso || null;
-    salvarDados(); renderCardio();
+    if(peso) (gym.pesos ||= {})[dataLocal()] = peso; else delete gym.pesos?.[dataLocal()];
+    salvarDados(); renderCardio(); renderEvolucao();
+    return true;
 }
 
 function contarCardio() {
