@@ -130,6 +130,10 @@ avisoBotao.onclick = async () => {
     mostrarAviso();
 };
 mostrarAviso();
+// Traz a versão nova do sw.js ao abrir e ao voltar; o iPhone pode manter a antiga por muito tempo
+const atualizarAviso = () => { if (!document.hidden) navigator.serviceWorker?.getRegistration().then(r => r?.update()).catch(() => {}); };
+atualizarAviso();
+document.addEventListener('visibilitychange', atualizarAviso);
 </script>
 </body>
 </html>
