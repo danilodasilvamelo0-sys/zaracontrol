@@ -126,7 +126,7 @@
 /* ── Cardio livre ── */
 .cardio-peso { display: flex; align-items: center; gap: 8px; color: var(--text-sub); font-size: 13px; }
 .cardio-peso input { width: 92px; height: 36px; padding: 0 10px; border: 1px solid var(--border); border-radius: 2px; background: var(--s2); color: var(--text); font: inherit; font-size: 16px; }
-.cardio-opcoes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1px; background: var(--linha); }
+.cardio-opcoes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; background: var(--linha); }
 .cardio-opcoes button { min-height: 92px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; border: 0; background: var(--s2); color: var(--text); font-size: 14px; font-weight: 600; }
 .cardio-opcoes button:hover { background: var(--s4); }
 .cardio-opcoes button:focus-visible { outline-offset: -3px; }
@@ -154,9 +154,8 @@
 .cardio-nota { margin: 0; padding: 10px 16px; border-top: 1px solid var(--linha); color: var(--text-dim); font-size: 13px; }
 
 @media (max-width: 768px) {
-    .cardio-opcoes { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-    .cardio-opcoes button { grid-column: span 2; min-height: 84px; }
-    .cardio-opcoes button:nth-child(n+4) { grid-column: span 3; }
+    .cardio-opcoes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .cardio-opcoes button { min-height: 84px; }
     .cardio-ativo { padding: 16px 12px; }
     .treino-card-header, .refeicao-header { padding: 11px 4px 11px 12px; gap: 6px; }
     .treino-card-nome { font-size: 14px; line-height: 1.35; }

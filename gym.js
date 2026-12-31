@@ -1097,14 +1097,12 @@ function renderObsCards() {
 // ══════════════════════════════════════════
 //  CARDIO LIVRE
 // ══════════════════════════════════════════
-// Níveis: [nome, MET]. Fonte: Compendium of Physical Activities 2024 (caminhada, corrida, bicicleta, escada e elíptico).
-const VELOCIDADES = [['4 km/h',3.5],['5 km/h',3.8],['6 km/h',4.8],['8 km/h',8.5],['10 km/h',9.3],['11 km/h',11],['13 km/h',12]];
+// Níveis: [nome, MET]. Fonte: Compendium of Physical Activities 2024 (caminhada, corrida, bicicleta e escada).
 const CARDIOS = {
     bike:     { nome:'Bike',     rotulo:'Intensidade', niveis:[['Leve',4],['Moderada',6],['Forte',8],['Muito forte',10.8]], icone:'<circle cx="5.5" cy="17" r="3.5"/><circle cx="18.5" cy="17" r="3.5"/><path d="M5.5 17l4-8h6l3 8M9.5 9l3.5 8h-7.5M8 6h3M15.5 9l-1-4h3"/>' },
-    esteira:  { nome:'Esteira',  rotulo:'Velocidade',  niveis:VELOCIDADES, icone:'<path d="M2 19h17l2-14h-4M2 16h14.5"/>' },
+    esteira:  { nome:'Esteira',  rotulo:'Velocidade',  niveis:[['4 km/h',3.5],['5 km/h',3.8],['6 km/h',4.8],['8 km/h',8.5],['10 km/h',9.3],['11 km/h',11],['13 km/h',12]], icone:'<path d="M2 19h17l2-14h-4M2 16h14.5"/>' },
     escada:   { nome:'Escada',   rotulo:'Ritmo',       niveis:[['Devagar',4.5],['Médio',6.8],['Rápido',9.3]], icone:'<path d="M3 20h5v-5h5v-5h5V5h3"/>' },
-    eliptico: { nome:'Elíptico', rotulo:'Intensidade', niveis:[['Moderada',5],['Forte',9]], icone:'<ellipse cx="12" cy="17" rx="9" ry="4"/><path d="M7 17l3-13M17 17l-3-13"/>' },
-    corredor: { nome:'Corredor', rotulo:'Velocidade',  niveis:VELOCIDADES, icone:'<circle cx="14" cy="4" r="2"/><path d="M6 11l4-3 4 2 1 3h4M12 9l-2 6 4 2v5M10 15l-2 3H4"/>' },
+    caminhada: { nome:'Caminhada', rotulo:'Velocidade', niveis:[['4 km/h',3],['5 km/h',3.8],['6 km/h',4.8],['7 km/h',5.5]], icone:'<circle cx="12.5" cy="4" r="2"/><path d="M12 8.5l-1 6 3.5 2.5 1 4M11 14.5L8.5 21M12 8.5l-3.5 2-.5 3M12.5 9l2 2.5 2.5 1"/>' },
 };
 
 // ms = tempo já contado; esforco = soma de MET × ms; desde = início do trecho atual (null = pausado).

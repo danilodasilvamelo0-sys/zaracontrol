@@ -1,7 +1,7 @@
 // Tempo e calorias do cardio livre. Rodar: node testes/cardio.test.js
 const fs = require('fs'), path = require('path'), assert = require('assert');
 const fonte = fs.readFileSync(path.join(__dirname, '..', 'gym.js'), 'utf8');
-const i = fonte.indexOf('const VELOCIDADES'), f = fonte.indexOf('const CARDIO_KEY', i);
+const i = fonte.indexOf('const CARDIOS'), f = fonte.indexOf('const CARDIO_KEY', i);
 assert(i >= 0 && f > i, 'Trecho não encontrado');
 const { CARDIOS, somarCardio, kcalCardio, tempoCardio } = new Function(fonte.slice(i, f) + '\nreturn { CARDIOS, somarCardio, kcalCardio, tempoCardio };')();
 
