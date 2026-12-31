@@ -11,7 +11,7 @@
     <title>ZARA | GYM</title>
     <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Baskervville:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="zara-base.css?v=1798700000">
-<link rel="stylesheet" href="gym.css?v=1798300090">
+<link rel="stylesheet" href="gym.css?v=1798700100">
 </head>
 <body>
 
@@ -132,6 +132,7 @@
                     <div class="barra"><div id="macroGordBar" style="width:0%"></div></div>
                 </div>
             </div>
+            <div class="meta-agua" id="metaAguaLinha" hidden>Água: <strong><span id="metaAguaVal"></span> L</strong> por dia</div>
         </div>
 
         <!-- Refeições -->
@@ -391,7 +392,7 @@
     <div class="modal-box">
         <div class="modal-title">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-            Metas Diárias de Macros
+            Metas Diárias
         </div>
         <div class="form-row">
             <div class="form-group">
@@ -411,6 +412,12 @@
             <div class="form-group">
                 <label>Gordura (g)</label>
                 <input type="number" id="metaGord" placeholder="70">
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label for="metaAgua">Água (litros)</label>
+                <input type="text" inputmode="decimal" autocomplete="off" id="metaAgua" placeholder="Ex: 2,5">
             </div>
         </div>
         <div class="modal-btns">
@@ -508,8 +515,8 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="zara-comum.js?v=1798300110"></script>
-<script src="alimentos.js?v=1798300090"></script>
-<script src="gym.js?v=1798300090"></script>
+<script src="alimentos.js?v=1798700100"></script>
+<script src="gym.js?v=1798700100"></script>
 </body>
 </html>
 

@@ -65,6 +65,13 @@
 .macro-val { display: inline-block; margin-top: 4px; font-size: 25px; font-weight: 600; line-height: 1.3; }
 .macro-unit { display: inline-block; margin-left: 2px; color: var(--text-dim); font-size: 13px; }
 .macro-card .barra { margin-top: 10px; }
+.macro-prot { --cor-macro: var(--blue); }
+.macro-carb { --cor-macro: var(--ambar); }
+.macro-gord { --cor-macro: var(--red); }
+.macro-card .macro-val, .alimento-macros > span { color: var(--cor-macro, inherit); }
+.macro-card .barra > div { background: var(--cor-macro, var(--acao)); }
+.meta-agua { padding: 12px 24px; background: var(--s2); border: 1px solid var(--linha); border-top: 0; color: var(--text-sub); }
+.meta-agua strong { color: var(--text); font-weight: 600; }
 .refeicao-card + .refeicao-card { border-top: 1px solid var(--linha); }
 .refeicao-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 64px; padding: 11px 16px; cursor: pointer; }
 .refeicao-header:hover { background: rgba(var(--rgb-tinta),0.03); }
@@ -76,9 +83,15 @@
 .refeicao-hora { color: var(--text-dim); font-size: 13px; }
 .refeicao-kcal { margin-right: 10px; font-size: 14px; font-weight: 600; white-space: nowrap; }
 .alimentos-list { padding: 4px 16px 12px 50px; border-top: 1px solid var(--linha); background: var(--s1); }
-.alimento-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--linha); }
+.alimento-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0 0; }
 .alimento-item > div { flex: 1; min-width: 0; }
 .alimento-item .btn-icone + .btn-icone { margin-left: -10px; }
+.alimento-trocas { padding-bottom: 4px; border-bottom: 1px solid var(--linha); }
+.alimento-trocas .btn-add-alimento { margin-top: 0; font-weight: 500; }
+.alimento-trocas .alimento-item { padding: 8px 0 8px 14px; border-top: 1px solid var(--linha); }
+.alimento-trocas summary { width: fit-content; padding: 10px 0; color: var(--gold); font-size: 13px; font-weight: 500; cursor: pointer; }
+.alimento-trocas summary:hover { text-decoration: underline; }
+.alimento-trocas summary:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .alimento-nome { font-size: 14px; font-weight: 500; overflow-wrap: anywhere; }
 .alimento-nome span { color: var(--text-dim); font-weight: 400; }
 .alimento-macros { display: flex; flex-wrap: wrap; gap: 2px 14px; color: var(--text-dim); font-size: 13px; }
@@ -126,6 +139,8 @@
     .macro-card:nth-child(3) { border-left: 0; }
     .macro-card:nth-child(n+3) { border-top: 1px solid var(--linha); }
     .macro-val { font-size: 20px; }
+    .meta-agua { padding: 12px; }
+    .alimento-trocas .alimento-item { gap: 8px; padding-left: 8px; }
     .alimentos-list { padding: 2px 8px 10px 16px; }
     .refeicao-icon { display: none; }
     /* Dados e ícones em cima; situação do dia e Aplicar embaixo */

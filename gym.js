@@ -402,6 +402,22 @@ const semAcento = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLower
 const comVirgula = v => String(v).replace('.',',');
 const umaCasa = v => comVirgula(Math.round((v||0)*10)/10);
 
+// Substituições: "uso" guarda o id da opção em uso e nenhum dado muda de lugar. Assim, juntar dois aparelhos não duplica nem perde opção.
+const opcoesDe = a => [a, ...(a.trocas||[])];
+const emUso = a => opcoesDe(a).find(o => o.id===a.uso) || a;
+const trocasDe = a => opcoesDe(a).filter(o => o!==emUso(a) && !(o===a && a.semOriginal));
+
+function usarOpcao(a, id) {
+    if(emUso(a)===a) delete a.semOriginal; // o original em uso volta para a lista
+    a.uso = id;
+}
+
+// O original guarda a lista: excluído, só deixa de aparecer
+function tirarOpcao(a, id) {
+    if(id===a.id) a.semOriginal = true;
+    else a.trocas = a.trocas.filter(o => o.id!==id);
+}
+
 // Vazio vale 0; texto inválido ou negativo vira NaN
 function lerNumero(texto) {
     const n = Number(texto.trim().replace(',','.'));
@@ -423,7 +439,7 @@ function referenciaDe(a, tabela) {
 // Os já cadastrados que não vêm da tabela aparecem primeiro; com nome repetido vale o último
 function opcoesAlimentos(refeicoes, tabela) {
     const meus = new Map();
-    refeicoes.forEach(r => r.alimentos.forEach(a => {
+    refeicoes.forEach(r => r.alimentos.flatMap(opcoesDe).forEach(a => {
         if(!(a.qtd>0) || !MACROS.some(k => a[k]>0)) return;
         const ref = referenciaDe(a, tabela);
         if(!tabela.includes(ref)) meus.set(semAcento(a.nome), ref);
@@ -441,19 +457,23 @@ function buscarAlimentos(texto, opcoes) {
 
 const TABELA_ALIMENTOS = typeof ALIMENTOS==='undefined' ? [] : ALIMENTOS; // sem o arquivo, a digitação continua funcionando
 const CAMPOS_MACRO = ['alKcal','alProt','alCarb','alGord'];
-let _alRefId, _alId;                  // refeição e alimento em edição (null = novo)
+let _alRefId, _alPaiId, _alId;        // refeição, alimento e opção dele em edição (null = novo)
+const _trocasAbertas = new Set();     // alimentos com a lista de substituições aberta
 let _alRef, _alGramas, _alManter;     // referência do cálculo, última quantidade válida, valores que não podem sumir
 let _alOpcoes = [], _alLista = [], _alAtivo = 0;
 
-function abrirModalAlimento(refId, alId) {
-    const a = alId && gym.refeicoes.find(x=>x.id===refId)?.alimentos.find(x=>x.id===alId);
+// Só refId: alimento novo. Sem opId: substituição nova para o alimento
+function abrirModalAlimento(refId, alId, opId) {
+    const pai = alId && gym.refeicoes.find(x=>x.id===refId)?.alimentos.find(x=>x.id===alId);
+    const a = pai && opcoesDe(pai).find(x=>x.id===opId);
     _alRefId = refId;
-    _alId = a ? alId : null;
+    _alPaiId = alId || null;
+    _alId = a ? opId : null;
     _alRef = a && a.qtd>0 ? referenciaDe(a, TABELA_ALIMENTOS) : null;
     _alGramas = a ? a.qtd : 100;
     _alManter = !!a;
     _alOpcoes = opcoesAlimentos(gym.refeicoes, TABELA_ALIMENTOS);
-    document.getElementById('modalAlTitulo').textContent = a ? 'Editar Alimento' : 'Adicionar Alimento';
+    document.getElementById('modalAlTitulo').textContent = a ? 'Editar Alimento' : alId ? 'Adicionar Substituição' : 'Adicionar Alimento';
     document.getElementById('alSalvar').textContent = a ? 'Salvar' : 'Adicionar';
     document.getElementById('alNome').value = a ? a.nome : '';
     CAMPOS_MACRO.forEach((id,i) => document.getElementById(id).value = a ? comVirgula(a[MACROS[i]]||0) : '');
@@ -571,20 +591,35 @@ function salvarAlimento() {
     if(valores.some(isNaN)) { toast('Confira os valores: use só números, como 12,5.','error'); return; }
     const r = gym.refeicoes.find(x=>x.id===_alRefId);
     if(!r) { toast('Esta refeição foi excluída.','error'); return; }
+    const pai = r.alimentos.find(x=>x.id===_alPaiId);
+    if(_alPaiId && !_alId && !pai) { toast('Este alimento foi excluído.','error'); return; }
     const dados = { nome, qtd };
     MACROS.forEach((k,i) => dados[k] = valores[i]);
-    const a = r.alimentos.find(x=>x.id===_alId);
-    if(a) Object.assign(a, dados); else r.alimentos.push({ id:gerarId(), ...dados });
+    const a = pai && opcoesDe(pai).find(x=>x.id===_alId);
+    if(a) Object.assign(a, dados);
+    else if(pai) { (pai.trocas ||= []).push({ id:gerarId(), ...dados }); _trocasAbertas.add(pai.id); }
+    else r.alimentos.push({ id:gerarId(), ...dados });
     salvarDados(); fecharModal('modalAlimento'); renderDieta();
-    if(valores.some(v=>v>0)) toast(a ? 'Alimento atualizado.' : 'Alimento adicionado!','success');
+    if(valores.some(v=>v>0)) toast(a ? 'Alimento atualizado.' : pai ? 'Substituição adicionada!' : 'Alimento adicionado!','success');
     else toast('Alimento salvo sem calorias.','info');
 }
 
 function excluirAlimento(refId, alId) {
     const r = gym.refeicoes.find(x=>x.id===refId);
-    if(!r) return;
-    r.alimentos = r.alimentos.filter(a=>a.id!==alId);
+    const a = r?.alimentos.find(x=>x.id===alId);
+    if(!a) return;
+    if(trocasDe(a).length && !confirm('Excluir este alimento e as substituições dele?')) return;
+    r.alimentos = r.alimentos.filter(x=>x!==a);
     salvarDados(); renderDieta();
+}
+
+function mudarTroca(acao, refId, alId, opId) {
+    const a = gym.refeicoes.find(x=>x.id===refId)?.alimentos.find(x=>x.id===alId);
+    if(!a) return;
+    acao(a, opId);
+    salvarDados(); renderDieta();
+    // Redesenhar tira o foco de quem usa o teclado
+    document.querySelector(`#trocas-${CSS.escape(alId)} :is(summary, .btn-add-alimento)`)?.focus({ preventScroll:true });
 }
 
 function abrirModalMetas() {
@@ -592,22 +627,26 @@ function abrirModalMetas() {
     document.getElementById('metaProt').value = gym.metas.prot;
     document.getElementById('metaCarb').value = gym.metas.carb;
     document.getElementById('metaGord').value = gym.metas.gord;
+    document.getElementById('metaAgua').value = gym.metas.agua>0 ? comVirgula(gym.metas.agua) : '';
     abrirModal('modalMetas');
 }
 function salvarMetas() {
+    const agua = lerNumero(document.getElementById('metaAgua').value);
+    if(isNaN(agua)) { toast('Confira a água: use só números, como 2,5.','error'); return; }
     gym.metas = {
         kcal: parseFloat(document.getElementById('metaKcal').value)||2000,
         prot: parseFloat(document.getElementById('metaProt').value)||150,
         carb: parseFloat(document.getElementById('metaCarb').value)||250,
         gord: parseFloat(document.getElementById('metaGord').value)||70,
     };
+    if(agua>0) gym.metas.agua = agua;
     salvarDados(); fecharModal('modalMetas'); renderDieta(); toast('Metas salvas!','success');
 }
 
 function renderDieta() {
     // Totais
     let totKcal=0, totProt=0, totCarb=0, totGord=0;
-    gym.refeicoes.forEach(r => r.alimentos.forEach(a => {
+    gym.refeicoes.forEach(r => r.alimentos.map(emUso).forEach(a => {
         totKcal+=a.kcal||0; totProt+=a.prot||0; totCarb+=a.carb||0; totGord+=a.gord||0;
     }));
 
@@ -626,6 +665,8 @@ function renderDieta() {
     document.getElementById('macroProtBar').style.width = pct(totProt,m.prot)+'%';
     document.getElementById('macroCarbBar').style.width = pct(totCarb,m.carb)+'%';
     document.getElementById('macroGordBar').style.width = pct(totGord,m.gord)+'%';
+    document.getElementById('metaAguaLinha').hidden = !(m.agua>0);
+    document.getElementById('metaAguaVal').textContent = comVirgula(m.agua||'');
 
     // Refeições
     const el = document.getElementById('refeicoesListEl');
@@ -639,26 +680,51 @@ function renderDieta() {
         </div>`; return;
     }
 
-    el.innerHTML = gym.refeicoes.map(r => {
-        const rKcal = r.alimentos.reduce((s,a)=>s+(a.kcal||0),0);
-        const alRows = r.alimentos.map(a => `
-            <div class="alimento-item">
-                <div>
+    const dadosAlimento = a => `<div>
                     <div class="alimento-nome">${esc(a.nome)} <span>${comVirgula(a.qtd)}g</span></div>
                     <div class="alimento-macros">
                         <span>${Math.round(a.kcal)} kcal</span>
-                        <span>P:<span>${umaCasa(a.prot)}g</span></span>
-                        <span>C:<span>${umaCasa(a.carb)}g</span></span>
-                        <span>G:<span>${umaCasa(a.gord)}g</span></span>
+                        <span class="macro-prot">P:<span>${umaCasa(a.prot)}g</span></span>
+                        <span class="macro-carb">C:<span>${umaCasa(a.carb)}g</span></span>
+                        <span class="macro-gord">G:<span>${umaCasa(a.gord)}g</span></span>
                     </div>
-                </div>
-                <button class="btn-icone" title="Editar" onclick="abrirModalAlimento('${r.id}','${a.id}')">
+                </div>`;
+
+    el.innerHTML = gym.refeicoes.map(r => {
+        const rKcal = r.alimentos.reduce((s,a)=>s+(emUso(a).kcal||0),0);
+        const alRows = r.alimentos.map(a => {
+            const trocas = trocasDe(a);
+            const btnAdd = `<button class="btn-add-alimento" onclick="abrirModalAlimento('${r.id}','${a.id}')">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                    Adicionar substituição
+                </button>`;
+            return `
+            <div class="alimento-item">
+                ${dadosAlimento(emUso(a))}
+                <button class="btn-icone" title="Editar" onclick="abrirModalAlimento('${r.id}','${a.id}','${emUso(a).id}')">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
                 </button>
                 <button class="btn-icone del" title="Excluir" onclick="excluirAlimento('${r.id}','${a.id}')">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>
                 </button>
-            </div>`).join('');
+            </div>
+            <div class="alimento-trocas" id="trocas-${a.id}">
+                ${trocas.length ? `<details ${_trocasAbertas.has(a.id)?'open':''} ontoggle="_trocasAbertas[this.open?'add':'delete']('${a.id}')">
+                    <summary>Substituições (${trocas.length})</summary>
+                    ${trocas.map(o => `<div class="alimento-item">
+                        ${dadosAlimento(o)}
+                        <button class="btn-sec" aria-label="Usar ${esc(o.nome)}" onclick="mudarTroca(usarOpcao,'${r.id}','${a.id}','${o.id}')">Usar</button>
+                        <button class="btn-icone" title="Editar substituição" onclick="abrirModalAlimento('${r.id}','${a.id}','${o.id}')">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                        </button>
+                        <button class="btn-icone del" title="Excluir substituição" onclick="mudarTroca(tirarOpcao,'${r.id}','${a.id}','${o.id}')">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>
+                        </button>
+                    </div>`).join('')}
+                    ${btnAdd}
+                </details>` : btnAdd}
+            </div>`;
+        }).join('');
 
         return `<div class="refeicao-card">
             <div class="refeicao-header" onclick="this.nextElementSibling.style.display=this.nextElementSibling.style.display==='none'?'block':'none'">

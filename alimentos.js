@@ -174,6 +174,7 @@ const ALIMENTOS = [
   ['Coração de frango grelhado', 207, 22.4, 0.6, 12.1, { unidade: 5 }],
   ['Peru assado', 163, 26.2, 0, 5.7],
   ['Lombo suíno assado', 210, 35.7, 0, 6.4],
+  ['Filé-mignon suíno assado', 143, 26.2, 0, 3.5], // USDA FDC 168250
   ['Bisteca suína grelhada', 280, 28.9, 0, 17.4],
   ['Pernil suíno assado', 262, 32.1, 0, 13.9],
   ['Costela suína assada', 402, 30.2, 0, 30.3, { pedaço: 25 }],
